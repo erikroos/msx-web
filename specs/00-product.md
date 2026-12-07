@@ -1,7 +1,7 @@
 # Product-spec — msx-web
 
 > **Fase 0.** Gate = scope en out-of-scope zijn expliciet.
-> **Status:** concept (2026-12-07). Op akkoord van de gebruiker → `geaccepteerd`.
+> **Status:** geaccepteerd (2026-12-07).
 
 ## Probleem
 
@@ -99,7 +99,7 @@ met AI-agents, in dezelfde stijl als `recepten-app`.
   boekenlistings zonder licentie. *Beheersing:* expliciet uit scope (zie
   boven); een bijdrage die een listing toevoegt, documenteert de licentie in
   dezelfde commit.
-- **Leukdoel vs. doorbouwen.** Project is "klaar" zodra listings uit een
+- **Leuk doel vs. doorbouwen.** Project is "klaar" zodra listings uit een
   typisch MSX-basiscursusboek lopen. Niet jagen op 100% compatibiliteit;
   slices zijn de rem.
 - **Te vroeg beginnen met grafiek/canvas.** Risico dat canvas-werk de REPL en
