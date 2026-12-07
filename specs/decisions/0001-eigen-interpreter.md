@@ -17,14 +17,14 @@ Het project is primair een nostalgie-/leerproject (`[00-product.md]`) en tegelij
 
 ## Beslissing
 
-**Optie 3 — hybride.** Fase 1–6 bouwen een eigen BASIC-interpreter in TypeScript. Een eventuele WebMSX-integratie is expliciet **buiten scope** van dit project (`[00-product.md Out of scope]`).
+**Optie 3 — hybride.** De slices 1–6 (zoals later in `03-plan.md` genummerd) bouwen een eigen BASIC-interpreter in TypeScript. Een eventuele WebMSX-integratie is expliciet **buiten scope** van dit project (`[00-product.md Out of scope]`).
 
-De interpreter leeft als zelfstandige module (`src/interpreter/`) die niets van de DOM weet; de UI-schil (`src/ui/`, `src/screen/`) is de enige laag die de browser aanraakt. Deze scheiding is wat het later mogelijk maakt een core onder dezelfde schil te hangen, zonder dat het nu al voorbereiding kost.
+De interpreter leeft als zelfstandige module (`src/interpreter/`) die niets van de DOM weet; de UI-schil (`src/ui/`, `src/screen/`) is de enige laag die de browser aanraakt. Het break-protocol (zie `[02-technical.md]`) gebruikt een `AbortSignal` om die scheiding niet te breken. Deze scheiding is wat het later mogelijk maakt een core onder dezelfde schil te hangen, zonder dat het nu al voorbereiding kost.
 
 ## Gevolgen
 
 - Dialect-scope is bewust beperkt tot wat `[01-functional.md]` noemt; geen jacht op volledige MSX-BASIC-compatibiliteit.
 - Geen Z80, geen VDP, geen PSG, geen sprites, geen cartridges, geen `.CAS`, geen diskette, geen printer.
-- Grafiek en geluid vragen eigen implementatie; tot slice 5 (grafiek light) blijft het bij tekstmodus.
-- Testbaarheid is hoog: de interpreter kan volledig headless getest worden (Vitest zonder jsdom).
+- Grafiek en geluid vragen eigen implementatie; tot de grafiek-slice blijft het bij tekstmodus.
+- Testbaarheid is hoog: de interpreter kan volledig headless getest worden (Vitest zonder jsdom), met een `AbortSignal` als enige externe afhankelijkheid voor break.
 - Als de scope-grens later knelt, kan via een nieuwe ADR de deur naar WebMSX worden opengezet; de UI-schil is al bedoeld om dat mogelijk te maken, maar verdere architectuur-wijzigingen zijn dan nodig (event-bus, synchrone vs. asynchrone uitvoering).

@@ -17,7 +17,7 @@
 
 **Optie 1 (Biome 1.9+).**
 
-Config: `biome.json` in de projectroot met `linter.enabled: true` en `formatter.enabled: true`. Standaard-config aanpassen waar nodig voor TypeScript-strict en voor dit project (bv. `useTemplate: error`, `useSingleCharArrayItems`).
+Config: `biome.json` in de projectroot met `linter.enabled: true` en `formatter.enabled: true`. We starten met Biome's **recommended** preset; aanpassingen daaraan maken we per concreet knelpunt dat in een slice naar boven komt, niet op voorhand.
 
 Biome draait:
 - Lokaal via `npm run lint` en `npm run format`.
@@ -27,5 +27,5 @@ Biome draait:
 
 - Eén dev-dependency (`@biomejs/biome`) i.p.v. ESLint + Prettier + plugins.
 - Snellere lint-runs (Biome is in Rust geschreven; typisch 10×+ sneller dan ESLint).
-- Minder plugin-ecosystem dan ESLint; als we een regel willen die Biome niet heeft (bv. een MSX-specifieke project-regel), schrijven we die zelf of leunen we op TypeScript's eigen checker.
-- Als Biome later niet meer onderhouden wordt (risico bij relatief jonge tools), is de switch naar ESLint + Prettier via een nieuwe ADR mogelijk; de code zelf hoeft daarvoor niet te veranderen.
+- Minder plugin-ecosystem dan ESLint; als we een regel willen die Biome niet heeft (bv. een XSS-specifieke check op `innerHTML`-assignments), leunen we op TypeScript of op een extra grep-check in CI (`02-technical.md` §Security).
+- Als Biome later niet meer onderhouden wordt, is de switch naar ESLint + Prettier via een nieuwe ADR mogelijk; de code zelf hoeft daarvoor niet te veranderen.

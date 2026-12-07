@@ -1,32 +1,41 @@
 # Technische spec — msx-web
 
 > **Fase 2.** Gate = elke tech-keuze is herleidbaar naar een eis uit fase 1.
-> **Status:** concept (2026-12-07). Op akkoord + spec-review → `geaccepteerd`.
+> **Status:** concept (2026-12-07). Spec-review 2026-12-07 verwerkt (zie onderaan). Op akkoord gebruiker → `geaccepteerd`.
 
-Verwijzingen tussen `[haakjes]` zijn naar fase 1 (`01-functional.md`, BR/AC/US) of fase 0 (`00-product.md`).
+Verwijzingen tussen `[haakjes]` zijn naar fase 1 (`01-functional.md`, BR/AC/US), fase 0 (`00-product.md`) of de kick-off-dialoog (`[Dialoog 2026-12-07]` — tech-stack-afspraken die vóór fase 2 zijn gemaakt maar niet in fase 0 of 1 zijn genoteerd).
+
+## Vooraf afgesproken (dialoog 2026-12-07)
+
+Tijdens de kick-off zijn de volgende tech-stack-keuzes afgesproken (zie ook ADR-0001 voor "eigen interpreter vs. WebMSX"); deze dienen als anker `[Dialoog 2026-12-07]` voor de keuzes hieronder:
+
+- **TypeScript** (geen JavaScript-first).
+- **Vite + Vanilla DOM** (geen React, geen Astro, geen ander framework).
+- **Canvas** pas vanaf de grafiek-slice (latere slice).
+- **Statische hosting** — GitHub Pages als voorkeur, maar elke statische host zou werken.
 
 ## Stack
 
 | Onderdeel | Keuze | Motivatie |
 |-----------|-------|-----------|
-| Taal (app) | **TypeScript 5.6+**, strict mode | `[Fase 0 scope]` eist "eigen MSX-BASIC-interpreter in TypeScript". Strict mode voorkomt silent type-conversies die MSX-BASIC's eigen type-strictheid (`[BR-4]`) zouden maskeren. Zie ADR-0001. |
-| Runtime (app) | Browser (Chrome ≥ 110, Firefox ≥ 110, Safari ≥ 16) | `[Fase 0 Aannames]`: "recente Chrome, Firefox, Safari; geen polyfill-jacht". |
-| Runtime (dev/build) | **Node.js 20 LTS** | LTS-support tot april 2026; draait Vite en Vitest native. |
-| Build-tool | **Vite 6.x** | `[Fase 0 scope]`: "Vite + TypeScript + Vanilla DOM"; snelle dev-server, statische build. |
-| UI-framework | **Geen** — Vanilla DOM + Canvas | `[Fase 0]`: expliciete keuze tegen React/Astro. Canvas pas vanaf latere slice (grafiek); tekstmodus `[US-006]` via DOM met `data-fg`/`data-bg` attributen `[AC-006.3]`. |
-| State/opslag | **`localStorage`** (geen DB) | `[BR-12]` en `[Band]` in domeinmodel; app is client-side-only. |
+| Taal (app) | **TypeScript 5.6+**, strict mode | `[Dialoog 2026-12-07]`; strict mode voorkomt silent type-conversies die MSX-BASIC's eigen type-strictheid `[BR-4]` zouden maskeren. Zie ADR-0001. |
+| Runtime (app) | Browser (Chrome ≥ 110, Firefox ≥ 110, Safari ≥ 16) | `[00-product.md Aannames]` zegt "recente Chrome, Firefox, Safari"; wij concretiseren dat hier als eigen fase-2-keuze op deze minimum-versies (2022–2023). Alle API's in §Dependencies zijn op die versies beschikbaar zonder polyfill. |
+| Runtime (dev/build) | **Node.js 22 LTS** | Active LTS tot okt 2027; eigen fase-2-keuze. Vite 6 en Vitest 2 draaien native. |
+| Build-tool | **Vite 6.x** | `[Dialoog 2026-12-07]`; snelle dev-server, out-of-the-box TypeScript, statische build naar `dist/`. |
+| UI-framework | **Geen** — Vanilla DOM + Canvas-later | `[Dialoog 2026-12-07]`; tekstmodus `[US-006]` via DOM met `data-fg`/`data-bg` `[AC-006.3]`; Canvas pas vanaf de grafiek-slice. |
+| State/opslag | **`localStorage`** (geen DB) | `[BR-12]` en `[Band]` in fase-1-domeinmodel; app is client-side-only. |
 | Tests (unit + integration) | **Vitest 2.x + jsdom 25.x** | Vitest is de native Vite-companion; jsdom biedt `localStorage` `[BR-12]`, DOM-attribuut-inspectie `[AC-006.3, AC-008.*]` en `KeyboardEvent` `[BR-13, AC-010.4]`. Zie ADR-0003. |
-| Tests (E2E) | **Uitgesteld tot latere slice** (ADR-0003) | Vereist pas wanneer we real-browser-afwijkingen moeten valideren (Esc-handling per browser, `localStorage` quota-behavior). |
-| Linter + formatter | **Biome 1.9+** (ADR-0004) | Eén tool voor lint + format; snel; minder config dan ESLint + Prettier. |
-| CI | **GitHub Actions** | Standaard-koppel met GitHub Pages. |
-| Hosting | **GitHub Pages** (statisch) | `[Fase 0]`: "statisch, hostbaar als statische site". Geen runtime-dependencies op de hosting. |
+| Tests (E2E) | **Uitgesteld tot latere slice** (ADR-0003) | Wordt pas ingezet voor real-browser-afwijkingen (Esc-handling, echte `localStorage`-quota). |
+| Linter + formatter | **Biome 1.9+** (ADR-0004) | Eigen fase-2-keuze: één tool voor lint + format; snel; minder config dan ESLint + Prettier. |
+| CI | **GitHub Actions** | Eigen fase-2-keuze: standaard-koppel met GitHub Pages. |
+| Hosting | **GitHub Pages** (statisch) | `[Dialoog 2026-12-07]`; geen runtime-dependencies op de hosting. |
 
 **Niet gekozen (expliciet):**
 
-- **Geen WebAssembly MSX-core** in deze fase — `[Fase 0 Out of scope]` + ADR-0001.
-- **Geen framework** (React/Vue/Svelte) — `[Fase 0]`.
-- **Geen remote telemetry**, geen externe analytics — `[Fase 0]`.
-- **Geen i18n-library** — `[Fase 0]`.
+- **Geen WebAssembly MSX-core** in deze fase — `[00-product.md Out of scope]` + ADR-0001.
+- **Geen framework** (React/Vue/Svelte) — `[Dialoog 2026-12-07]`.
+- **Geen remote telemetry**, geen externe analytics — `[00-product.md Out of scope]`.
+- **Geen i18n-library** — `[00-product.md Out of scope]`.
 
 ## Datamodel
 
@@ -34,37 +43,48 @@ Er is geen database. Alle persistente state zit in `localStorage`.
 
 ### `localStorage`-schema
 
-In de kolom *Afdwinging* staat **V** (validator in de code) of **Storage** (browser-API). Een V-regel zonder validatie betekent dat foute waarden het storage-pad bereiken; dit wordt per rij genoemd.
+In de kolom *Afdwinging* staat **V** (validator in de code) of **Storage** (browser-API). Een V-regel zonder validatie betekent dat foute waarden het storage-pad bereiken; dit wordt per regel apart genoemd.
 
-| Key | Waarde | Toelichting | Afdwinging |
-|-----|--------|-------------|-----------|
-| `msx-web:tape:<NAAM>` | JSON van `TapeEntry` | Eén entry per bewaard programma. `<NAAM>` is 1–6 tekens `[A-Z0-9_]` `[BR-12, Band]`. | **V** (SAVE-parser matcht `^[A-Z0-9_]{1,6}$`); **Storage** (`localStorage.setItem` werpt `QuotaExceededError` → `Device I/O error`). |
-| `msx-web:prefs:lastProgramName` | string of leeg | Laatste `SAVE`-naam; gebruikt bij `.BAS`-download-filename (`[Band]`). | **V** (zelfde patroon als `<NAAM>`). |
+| Key | Waarde | Toelichting |
+|-----|--------|-------------|
+| `msx-web:tape:<NAAM>` | JSON van `TapeEntry` | Eén entry per bewaard programma. `<NAAM>` is 1–6 tekens `[A-Z0-9_]` `[BR-12, Band]`. |
+| `msx-web:prefs:lastProgramName` | string of leeg | Laatste `SAVE`-naam; gebruikt bij `.BAS`-download-filename `[Band]`. |
 
-> **SCREEN/COLOR-persistentie** (eerder voorgestelde key `msx-web:prefs:screen`) is in fase 1 bewust **niet** geïmplementeerd: elke pagina-load start op `SCREEN 0` met default-kleur. Zie *Gesloten vragen*.
+**Regels en hun afdwinging** (per regel één mechanisme; ADR-0001 scheidt interpreter en storage, lessen uit `recepten-app` zeggen dat dubbele afdwinging één pad ongetest maakt):
+
+| # | Regel | Afdwinging |
+|---|-------|-----------|
+| D1 | `<NAAM>` matcht `^[A-Z0-9_]{1,6}$` | **V** (SAVE/LOAD-parser). `localStorage` zelf legt dit niet op — een key met een spatie zou zonder validatie wél accepteren. |
+| D2 | `TapeEntry.source` ≤ 65_536 bytes (UTF-8); zie D5 | **V** (SAVE-helper berekent `new Blob([text]).size` vóór `setItem`). |
+| D3 | `localStorage`-quota (~5–10 MB, browser-afhankelijk) | **Storage** (`localStorage.setItem` werpt `QuotaExceededError` → afgevangen → `Device I/O error` `[BR-12]`). |
+| D4 | `lastProgramName` matcht `^[A-Z0-9_]{1,6}$` of is leeg | **V** bij schrijven; **V** bij lezen (ongeldig/ontbrekend → fallback `"UNTITLED"`). |
+| D5 | `.BAS`-upload ≤ 64 KB = 65_536 bytes UTF-8 (zie §Weergave) | **V** (upload-handler meet via `File.size` of `new Blob([text]).size`). |
 
 ### TypeScript-types (normatief)
 
 ```ts
 type TapeEntry = {
-  source: string;     // 0..65_536 bytes (max .BAS-upload, [Band])
+  source: string;     // 0..65_536 bytes UTF-8 (new Blob([source]).size <= 65_536)
   savedAt: string;    // ISO 8601 UTC
-  size: number;       // bytes van source (UTF-8)
+  // size wordt NIET los opgeslagen (afgeleide state); UI leest via helper:
+  //   getSize(entry) === new Blob([entry.source]).size
 };
 
 type ProgramLine = {
   line: number;       // 0..65529 [BR-1]
-  source: string;     // 0..255 tekens [Regel]
+  source: string;     // 0..255 tekens (code-points) [Regel]
 };
 
 type ScreenCell = {
   char: number;       // 0..255 [Scherm]
-  fg: number;         // 0..15
+  fg: number;         // 0..15 [Palet]
   bg: number;         // 0..15
 };
 
-type ScreenMode = 0 | 1;  // [BR-16, Scherm]; andere modes → Illegal function call [AC-006.9]
+type ScreenMode = 0 | 1;  // [Scherm, AC-006.4, AC-006.9]; andere modes → Illegal function call
 ```
+
+> **Eenheid-discipline:** tekens voor `Regel.source` (zoals `[BR-1]` dat zegt), bytes (UTF-8) voor `.BAS`-upload en `TapeEntry.source`. Reden: bestandsgroottes zijn in bytes gegeven in fase 1 `[Band]`; regellengte in MSX-BASIC was altijd "tekens" op het invoerscherm. Zie §Weergave voor het mechanisme (`new Blob([text]).size`).
 
 ### Runtime-state (in-memory, geen opslag)
 
@@ -75,8 +95,22 @@ type ScreenMode = 0 | 1;  // [BR-16, Scherm]; andere modes → Illegal function 
 | `forStack` | array van FOR-frames | max 16 | `[FOR-stack, BR-8]` |
 | `gosubStack` | array van return-posities | max 16 | `[GOSUB-stack, BR-9]` |
 | `cursor` | `{ col: 1..width, row: 1..24 }` | mode-afhankelijk | `[Cursor, AC-006.5–.7]` |
+| `currentLine` | `number \| null` (0 in direct mode is apart, `null` = direct mode) | voor `in <regelnummer>`-suffix `[BR-7]` en voor `Break in <regelnummer>` `[BR-13]` | — |
+| `breakSignal` | `AbortSignal` (zie Break-protocol) | — | `[BR-13]` |
 
-**Validatie:** éénmaal in de parser (BR-3, BR-11, BR-18). Runtime vertrouwt daarop; dubbele checks worden vermeden (lessen uit `recepten-app`). Uitzondering: `localStorage.setItem` wordt `try`-gewrapped omdat de storage-grens buiten de validator ligt (`[BR-12]`).
+### Break-protocol (`[BR-13]`)
+
+ADR-0001 houdt `src/interpreter/` DOM-vrij. Het protocol tussen interpreter en UI:
+
+- De interpreter neemt bij constructie een `AbortSignal` (`new AbortController().signal`); de UI-laag houdt de bijbehorende `AbortController`.
+- Esc of klik op `[STOP]`-knop roept `controller.abort()`.
+- De interpreter-hoofdloop checkt `signal.aborted` bij elk yield-punt (zie §Niet-functionele eisen → Performance). Bij `true`: schrijf `` `Break in <currentLine>` `` naar het scherm, stop de loop, laat `variables`/`dataPointer` intact `[BR-13]`.
+- In direct mode (geen `currentLine`): `` `Break` `` zonder `in …`.
+- Tests voor `[AC-010.4]`: injecteer een eigen `AbortController`, run een lang programma, call `abort()`, assert de foutmelding en dat het programma gestopt is.
+
+Dit contract is **de enige manier** waarop de buitenwereld de interpreter onderbreekt. Geen `setTimeout`-trukjes, geen globale flags.
+
+**Validatie:** éénmaal in de parser (BR-3, BR-11, BR-18). Runtime vertrouwt daarop; dubbele checks worden vermeden. Uitzondering: `localStorage.setItem` wordt `try`-gewrapped omdat de storage-grens buiten de validator ligt (D3).
 
 ## Projectstructuur
 
@@ -84,6 +118,7 @@ type ScreenMode = 0 | 1;  // [BR-16, Scherm]; andere modes → Illegal function 
 msx-web/
 ├── index.html
 ├── package.json
+├── package-lock.json              # vastgezette versies; CI gebruikt `npm ci`
 ├── tsconfig.json
 ├── vite.config.ts
 ├── biome.json
@@ -93,23 +128,23 @@ msx-web/
 │   ├── main.ts                    # entry: bootstraps UI + REPL
 │   ├── style.css
 │   ├── interpreter/
-│   │   ├── index.ts               # publiek API: parse, run, step
+│   │   ├── index.ts               # publiek API: parse, run, step; neemt AbortSignal
 │   │   ├── lexer.ts               # tokeniser; case-insensitief [BR-17]
 │   │   ├── parser.ts              # recursive-descent; case-insensitief
 │   │   ├── ast.ts                 # AST-node types
-│   │   ├── runtime.ts             # evaluator + state; break-handling [BR-13]
+│   │   ├── runtime.ts             # evaluator; yield-loop; break-check (Break-protocol)
 │   │   ├── numbers.ts             # PRINT-formattering [BR-11]
 │   │   ├── functions.ts           # BR-18 (INT, ABS, SGN, SQR, RND + strings)
 │   │   ├── errors.ts              # foutmeldingen uit bijlage B
 │   │   └── types.ts               # TapeEntry, ProgramLine, enz.
 │   ├── screen/
 │   │   ├── screen.ts              # tekst-grid, cursor, scroll, CLS/LOCATE/COLOR
-│   │   └── palette.ts             # TMS9918 RGB-tabel (ADR-0002)
+│   │   └── palette.ts             # TMS9918 RGB-tabel + SCREEN 0 defaults (ADR-0002)
 │   ├── tape/
-│   │   ├── storage.ts             # localStorage-backend (setItem/getItem, QuotaError → Device I/O)
+│   │   ├── storage.ts             # localStorage-backend; wrapper rond setItem (injecteerbaar in tests)
 │   │   └── bas.ts                 # .BAS import/export (LF/CRLF, trailing \n)
 │   └── ui/
-│       ├── terminal.ts            # REPL: toetsenbord-input, Esc-break, history
+│       ├── terminal.ts            # REPL: toetsenbord, Esc-break (AbortController), history
 │       ├── library.ts             # bibliotheekpaneel [US-008]
 │       └── stopButton.ts          # [STOP]-UI [BR-13]
 └── tests/
@@ -135,7 +170,7 @@ msx-web/
 **Vuistregels:**
 
 - Eén module per BR/subdomein; geen "utils.ts"-zwarte-gat.
-- `src/interpreter/` kent niets van de DOM; alleen de `screen/` en `ui/` lagen raken de DOM aan. Dit maakt de interpreter headless-testbaar met `vitest` zonder jsdom.
+- `src/interpreter/` kent niets van de DOM; alleen `screen/` en `ui/` raken de DOM aan.
 - `tests/` schaduwt `src/`; bestandsnaam vermeldt de BR/US/AC die het dekt.
 
 ## Dependencies
@@ -152,14 +187,16 @@ msx-web/
 | `jsdom` | ^25.0 | DOM-emulatie in tests `[AC-006.3, US-008]` |
 | `@biomejs/biome` | ^1.9 | Lint + format (ADR-0004) |
 
+**Reproducible builds:** `package-lock.json` wordt in de repo gecommit. CI gebruikt `npm ci`, niet `npm install`, zodat versies vastliggen.
+
 **Browser-API's** die de app gebruikt (geen polyfills):
 
 - `localStorage` + `QuotaExceededError` `[BR-12]`.
-- `File` + `FileReader` (upload `.BAS`) `[US-009]`.
-- `Blob` + `URL.createObjectURL` (download `.BAS`) `[AC-009.2]`.
+- `File` + `FileReader.readAsText` (upload `.BAS`) `[US-009]`.
+- `Blob` + `URL.createObjectURL` + `Blob([text]).size` (download `.BAS`; grens-meting) `[AC-009.2, D5]`.
 - `KeyboardEvent.key` (Esc, Enter, karakter-invoer) `[BR-13, REPL]`.
+- `AbortController` + `AbortSignal` (break-protocol) `[BR-13]`.
 - `requestAnimationFrame` (eventuele cursor-knipper; niet normatief).
-- `CustomEvent` voor interne event-bus tussen interpreter en UI (break-signaal).
 
 Geen `eval` of `new Function()`; de interpreter voert BASIC uit via de eigen AST.
 
@@ -173,60 +210,65 @@ Geen `eval` of `new Function()`; de interpreter voert BASIC uit via de eigen AST
   - Geen `.env`-secrets: alle logica is client-side en niet-vertrouwelijk.
 
 - **Performance:**
-  - Doel (niet AC): `FOR I = 1 TO 10000 : PRINT I : NEXT` draait binnen 2 s op een moderne laptop.
-  - Een lopende `RUN` mag de UI niet langer dan **100 ms** blokkeren zonder een yield-punt. De interpreter voegt een yield in bij elke 1000ste statement of bij elke `PRINT`-wrap, afhankelijk van wat eerst komt. Dit maakt Esc-break `[BR-13]` responsief.
+  - **Doel (lokaal, developer-machine):** `FOR I = 1 TO 10000 : PRINT I : NEXT` draait binnen 2 s. Dit is géén AC maar een `vitest bench`-doel dat op een developer-machine wordt gevalideerd — niet in CI.
+  - **CI-grens:** dezelfde benchmark mag op GitHub Actions ≤ 5 s duren (losser; shared-runner-fluctuaties). Overschrijding faalt de CI.
+  - **Yield-strategie:** een lopende `RUN` yield elke **1000 statements** of bij elke `PRINT`-wrap, afhankelijk van wat eerst komt. Yield gebeurt via `await new Promise(resolve => queueMicrotask(resolve))` (microtask-yield; houdt call-stack platt, geeft event-loop ruimte voor Esc).
   - Scherm-render per cel via DOM-attributen; geen full-re-render.
 
 - **Security:**
-  - **XSS-regel:** nooit `innerHTML` met user-strings (string-literals, variabelen, listings); altijd `textContent`. Reviewers controleren deze regel bij elke code-review.
-  - Geen remote resources geladen op pagina-load.
+  - **XSS-regel:** nooit `innerHTML` met user-strings (string-literals, variabelen, listings); altijd `textContent`.
+  - Afdwinging in CI via `biome.json` (geen custom rule beschikbaar; `biome lint` wordt aangevuld met een grep-check in de workflow: `! grep -rE "\.innerHTML\s*=" src/` → faalt de build als iemand het alsnog introduceert).
+  - Geen remote resources op pagina-load.
   - `.BAS`-upload: content wordt als tekst gelezen met `FileReader.readAsText` (UTF-8); geen `script`-executie.
   - CSP (optioneel, slice-doc latere slice): `default-src 'self'; script-src 'self'; style-src 'self'`.
 
 - **Observability:**
   - `console.error` voor runtime-exceptions van de interpreter in dev-build.
-  - Query `?debug=1` toont een dev-panel met laatste tokens, laatste AST-knoop, laatste runtime-state (handig voor slice-tests).
+  - Query `?debug=1` toont een dev-panel met laatste tokens, laatste AST-knoop, laatste runtime-state.
   - Productie-build logt niets naar de console.
 
 - **Toegankelijkheid (minimum):**
   - Alle tekst in de REPL is tekst, niet een canvas-afbeelding, zodat screenreaders meekomen.
-  - Kleurcontrast volgens TMS9918 kan laag zijn (donkere kleuren op donkere achtergrond); we accepteren dit als onderdeel van de MSX-ervaring, maar de `[STOP]`-knop en de bibliotheek-UI buiten de MSX-weergave volgen WCAG AA-contrast.
+  - Kleurcontrast binnen TMS9918 kan laag zijn; we accepteren dit voor de MSX-weergave. UI buiten de MSX-weergave (`[STOP]`-knop, bibliotheekpaneel) volgt WCAG AA-contrast.
 
 ## Weergave van getallen en tekst
 
-- Eén centrale module `src/interpreter/numbers.ts` is de **enige** plek die een getal naar zijn PRINT-representatie vertaalt, zodat `[BR-11]` niet op twee plekken gereconstrueerd kan worden. Zowel `PRINT`, `STR$` als de dev-panel-weergave gebruikt deze module.
+- Eén centrale module `src/interpreter/numbers.ts` is de **enige** plek die een getal naar zijn PRINT-representatie vertaalt (`[BR-11]`). Zowel `PRINT`, `STR$` als de dev-panel-weergave gebruikt deze module.
 - De formatter is **locale-onafhankelijk**. Nooit `Number.prototype.toLocaleString` of `Intl.NumberFormat`.
-- **E-notatie:** `1E+10`-stijl met expliciet `+` of `-` bij de exponent, minimale cijfers (geen `1E+010`). Exacte drempels en afronding worden in het slice-doc van slice 1 met testvoorbeelden vastgelegd `[Open vragen 01-functional.md]`.
-- **Float-valkuilen:** `0.1 + 0.2 !== 0.3` wordt niet goedgemaakt met rationale-math; MSX-BASIC had vergelijkbare precisie-artefacten. Slice-doc slice 1 noemt expliciet welke PRINT-outputs we níét garanderen.
+- **E-notatie:** `1E+10`-stijl met expliciet `+` of `-` bij de exponent, minimale cijfers (geen `1E+010`). Exacte drempels en afronding worden in het slice-doc van slice 1 met testvoorbeelden vastgelegd `[01-functional.md Open vragen]`.
+- **Float-valkuilen:** `0.1 + 0.2 !== 0.3` wordt niet goedgemaakt met rationale-math; MSX-BASIC had vergelijkbare precisie-artefacten.
 - **Strings** zijn UTF-8 in de bron; alleen ASCII in literals is binnen scope `[Fase 1 Edge cases]`. Niet-ASCII in een literal is toegestaan maar niet gegarandeerd correct in alle screen-cellen (de screen-cel heeft char 0–255).
+- **Byte-meting (D2, D5):** altijd via `new Blob([text]).size` — dit is de officiële manier om UTF-8-bytes uit een JS-string te halen zonder handmatige encoding-tabel.
 
 ## Teststrategie
 
 | Laag | Tool | Wat we testen |
 |------|------|----------------|
-| Unit | Vitest | Pure functies: lexer per token-type; parser per statement; `numbers.ts` (BR-11); `functions.ts` (BR-18); `errors.ts` (bijlage B); `palette.ts` (RGB-mapping). |
-| Integration (headless) | Vitest | Interpreter end-to-end voor elk AC uit fase 1: feed broncode, assert PRINT-output en foutmeldingen. Geen DOM nodig. |
-| DOM-integration | Vitest + jsdom | Scherm-grid-update met `data-fg`/`data-bg` `[AC-006.3]`; cursor-positie; scroll; bibliotheekpaneel klik → LOAD `[AC-008.2]`; verwijderen `[AC-008.3]`; .BAS upload/download `[US-009]`; Esc-break `[AC-010.4]`. |
+| Unit | Vitest | Pure functies: lexer per token-type; parser per statement; `numbers.ts` (BR-11); `functions.ts` (BR-18); `errors.ts` (bijlage B); `palette.ts` (RGB-mapping + SCREEN 0 defaults); `bas.ts` (LF/CRLF-parsing). |
+| Integration (headless) | Vitest | Interpreter end-to-end voor alle AC's uit US-001, US-002, US-003, US-005, US-010: feed broncode, injecteer `AbortSignal`, assert PRINT-output en foutmeldingen. Geen DOM nodig. |
+| DOM-integration | Vitest + jsdom | US-004 (`INPUT` — synthetic keyboard events in REPL); AC-006.3 (`data-fg`/`data-bg`); cursor-positie; scroll; US-008 (bibliotheekpaneel klik → LOAD; verwijderen); US-009 (`.BAS` upload/download via `FileReader`/`Blob`); AC-010.4 (Esc-break via `AbortController`). |
 | Handmatig | — | Hoofdpaden per slice, vóór groen melding `[CLAUDE.md]`. |
 | E2E | **Uitgesteld** (ADR-0003) | Playwright wordt in een latere slice toegevoegd wanneer real-browser-afwijkingen onderzocht moeten worden. |
 
 **Vaste regels:**
 
 - **Elk AC uit fase 1 krijgt minstens één test.** Bestandsnaam-conventie: `runtime.us-NNN.spec.ts` (zie Projectstructuur).
+- **BR-12 quota-mock** (ADR-0003 §Gevolgen): `src/tape/storage.ts` neemt een optionele `setItem`-override mee (default: `localStorage.setItem.bind(localStorage)`). Tests injecteren een override die `QuotaExceededError` gooit en checken dat de helper `Device I/O error` propageert. De echte browser-quota-overflow blijft gedekt door de code-review (en in toekomstige Playwright-slice).
+- **AC-010.19 flakiness-beheersing:** test neemt *drie* `RND(1)`-samples; assert alle drie in `[0, 1)` én minstens twee waarden zijn verschillend. Geen seeding in fase 1 (zie `01-functional.md` Open vragen).
 - **Validatie volgt domeinmodel-grenzen.** Een PR die een grens aanpast, past tegelijk de validator én een grens-test aan.
 - **Eén gedeelde test-fixture** in `tests/setup.ts`:
   - reset `localStorage` vóór én na elke test;
-  - bouwt een verse interpreter-instance;
+  - bouwt een verse interpreter-instance mét een eigen `AbortController`;
   - cleant `document.body` voor jsdom-tests.
-- **Fixtures die bewijzen wat ze moeten bewijzen:** bijv. `LIST`-sorteer-test `[AC-002.5]` krijgt invoer die al niet gesorteerd is.
-- **Case-insensitiviteit `[BR-17]`** wordt per statement minstens één keer in lowercase gedraaid (`AC-001.9` is de start; `print`, `for`, `goto` enz. in volgende slice-specs).
-- **Tijdsgebonden tests** (STEP 0 `[US-003 edge]`, performance-doel) gebruiken een iteratie-teller of `Promise.race` met een harde timeout; geen bare `setTimeout`.
+- **Fixtures die bewijzen wat ze moeten bewijzen:** `LIST`-sorteer-test `[AC-002.5]` krijgt invoer die al niet gesorteerd is.
+- **Case-insensitiviteit `[BR-17]`** wordt per statement minstens één keer in lowercase gedraaid (`AC-001.9` is de start).
+- **Tijdsgebonden tests** (`STEP 0` `[US-003 edge]`, performance-doel) gebruiken een iteratie-teller of `Promise.race` met een harde timeout; geen bare `setTimeout`.
 - **Spec-review per slice-doc** `[CLAUDE.md]`: verse subagent, geen fork; uitkomst in het slice-doc.
 
 ## Beslissingen die een ADR verdienen
 
 - **ADR-0001 — Eigen MSX-BASIC-interpreter in TypeScript (geen WebMSX in scope).** Status: `geaccepteerd`. Zie [`decisions/0001-eigen-interpreter.md`](decisions/0001-eigen-interpreter.md).
-- **ADR-0002 — TMS9918 palet-tabel (RGB-waarden kleurnummer 0–15).** Status: `geaccepteerd`. Zie [`decisions/0002-tms9918-palet.md`](decisions/0002-tms9918-palet.md). Sluit de laatste open vraag uit `00-product.md`.
+- **ADR-0002 — TMS9918 palet-tabel + SCREEN 0/1 defaults.** Status: `geaccepteerd`. Zie [`decisions/0002-tms9918-palet.md`](decisions/0002-tms9918-palet.md). Sluit de laatste open vraag uit `00-product.md`.
 - **ADR-0003 — Teststack: Vitest + jsdom in fase 1; Playwright uitgesteld.** Status: `geaccepteerd`. Zie [`decisions/0003-teststack.md`](decisions/0003-teststack.md).
 - **ADR-0004 — Linter/formatter: Biome 1.x i.p.v. ESLint + Prettier.** Status: `geaccepteerd`. Zie [`decisions/0004-linter-biome.md`](decisions/0004-linter-biome.md).
 
@@ -234,14 +276,47 @@ Geen `eval` of `new Function()`; de interpreter voert BASIC uit via de eigen AST
 
 **Fase 0-niveau:**
 
-- **MSX-kleur-palet-definitie** → **ADR-0002** (TMS9918-tabel overgenomen uit publieke documentatie).
+- **MSX-kleur-palet-definitie** → **ADR-0002** (TMS9918-tabel + SCREEN 0/1 defaults).
 
 **Fase 2-niveau (beantwoord 2026-12-07):**
 
 - **Teststack** → **ADR-0003** (Vitest + jsdom in fase 1; Playwright uitgesteld tot een latere slice).
 - **Linter/formatter** → **ADR-0004** (Biome 1.x; één tool, snel, één config).
-- **`msx-web:prefs:screen`-persistentie** → **niet persisteren in fase 1**. Elke pagina-load start op `SCREEN 0` met default-kleur. Als dat later irritant blijkt, bepaalt een nieuwe ADR of slice-doc de persistentie-regel.
+- **`msx-web:prefs:screen`-persistentie** → **niet persisteren in fase 1**. Elke pagina-load start op `SCREEN 0` met default-kleur (ADR-0002).
+- **Node-versie** → **Node 22 LTS** (Active LTS tot okt 2027; spec-review 2026-12-07).
+- **Byte- vs. tekens-eenheid** → **bytes (UTF-8) voor `.BAS`-upload en `TapeEntry.source`** via `new Blob([text]).size`; **tekens voor `Regel.source`** (volgt `[BR-1]`). Zie §Datamodel D2/D5 en §Weergave.
+- **Default kleur SCREEN 0** → `COLOR 15, 4, 4` (wit op donkerblauw; ADR-0002).
 
 ## Open vragen (voor fase 3 / latere slices)
 
 Alle fase-2-niveau-vragen zijn beantwoord via ADR-0001 t/m ADR-0004 (zie boven). Latere slice-docs leggen UX-details vast die hier niet horen; zie ook `[01-functional.md Open vragen]` voor fase-1-overloop (PRINT E-notatie-drempels, `CONT`-gedrag, `LIST`-bereik, `RND`-seed, UI-strings).
+
+---
+
+## Spec-review (2026-12-07)
+
+Gereviewd door een verse general-purpose subagent, op basis van `CLAUDE.md`, `00-product.md`, `01-functional.md`, dit document (concept-versie vóór deze verwerking) en de vier ADRs. Advies: `fix-eerst`.
+
+| # | Bevinding | Verwerkt in dit doc |
+|---|-----------|---------------------|
+| B1 | Gefabriceerde "Fase 0"-quotes in Stack-tabel | Sectie *Vooraf afgesproken (dialoog 2026-12-07)* toegevoegd; Stack-tabel-rijen verwijzen naar `[Dialoog 2026-12-07]` i.p.v. verzonnen quotes; browser-versies expliciet als eigen fase-2-keuze. |
+| B2 | Node 20 LTS reeds in maintenance-fase | **Node 22 LTS** gekozen (Active LTS tot okt 2027). Opgenomen onder Gesloten vragen. |
+| B3 | `TapeEntry.source` bytes/tekens/KB-inconsistentie | Eenheid-discipline onder TypeScript-types: *bytes (UTF-8) voor `.BAS`-upload + `TapeEntry.source`*, *tekens voor `Regel.source`*. D2/D5 in `localStorage`-schema vermelden `new Blob([text]).size`. |
+| B4 | `ScreenMode` fout BR-anker | `[Scherm, AC-006.4, AC-006.9]` i.p.v. `[BR-16, Scherm]`. |
+| B5 | Break-mechanisme architectuur onbepaald | Subsectie *Break-protocol* toegevoegd: interpreter neemt `AbortSignal`; UI houdt `AbortController`; yield-loop checkt `signal.aborted`. `currentLine` in runtime-state voor `Break in <regelnummer>`. |
+| B6 | Quota-mock niet in teststrategie | §Teststrategie noemt BR-12-mock expliciet; `storage.ts` neemt injecteerbare `setItem`-override; `localStorage`-schema regel D3 verwijst daar impliciet naar via "Storage werpt QuotaExceededError". |
+| B7 | Afdwinging-kolom mixte twee regels | `localStorage`-schema gesplitst in een keys-tabel + een aparte *Regels en hun afdwinging*-tabel (D1–D5). Elk regel heeft één mechanisme. |
+| B8 | `TapeEntry.size` afleidbare state | `size`-veld geschrapt uit `TapeEntry`; expliciet gemarkeerd als afleide (`getSize(entry) = new Blob([entry.source]).size`). UI haalt het via die helper (`[AC-008.1]`). |
+| B9 | Palet-default "border/achtergrond-default" niet gespecificeerd | ADR-0002 uitgebreid met **SCREEN 0 default** `COLOR 15, 4, 4` (wit op donkerblauw) en **SCREEN 1 default** idem. Opgenomen onder Gesloten vragen. |
+| K1 | Fase-anker ontbreekt op Node/CI/Hosting | *Vooraf afgesproken* + motivatie "eigen fase-2-keuze" toegevoegd. |
+| K2 | Performance-doel zonder referentie-hardware | Doel gesplitst: lokale `vitest bench` ≤ 2 s, CI ≤ 5 s. |
+| K3 | XSS-regel alleen in code-review | §Security noemt expliciet grep-check in CI-workflow (`! grep -rE "\.innerHTML\s*=" src/`). |
+| K4 | `requestAnimationFrame` yield-strategie vaag | §Performance: yield via `queueMicrotask`; rAF alleen voor cosmetische cursor-knipper. |
+| K5 | AC-010.19 flakiness | AC-010.19 herzien in `01-functional.md` (3 samples, minstens 2 verschillend); §Teststrategie bevestigt. |
+| K6 | INPUT-AC's niet gealloceerd | §Teststrategie wijst US-004 expliciet toe aan DOM-integration (synthetic keyboard events). |
+| K7 | ADR-0001 "fase 1–6" i.p.v. "slices" | ADR-0001 bijgewerkt. |
+| K8 | ADR-0004 non-default Biome-regels zonder reden | ADR-0004 bijgewerkt (regels geschrapt). |
+| K9 | Palet-vraag nog open in `00-product.md` | 00-product.md bijgewerkt (verplaatst naar Gesloten vragen). |
+| K10 | Palet-open-punt in `01-functional.md` | 01-functional.md bijgewerkt (verplaatst naar Gesloten vragen). |
+| K11 | `lastProgramName` corrupt/leeg | D4 toegevoegd: fallback `"UNTITLED"` bij ongeldig/leeg. |
+| K12 | Geen afspraak over `package-lock.json` / reproducible builds | §Dependencies: lockfile in repo, CI gebruikt `npm ci`. |

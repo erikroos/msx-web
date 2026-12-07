@@ -302,7 +302,7 @@
 - **AC-010.16** — Given een leeg scherm, when ik `PRINT SGN(-2)` + Enter typ, then verschijnt `` `-1 ` ``.
 - **AC-010.17** — Given een leeg scherm, when ik `PRINT SQR(9)` + Enter typ, then verschijnt `` ` 3 ` ``.
 - **AC-010.18** — Given een leeg scherm, when ik `PRINT SQR(-1)` + Enter typ, then verschijnt `` `Illegal function call` ``.
-- **AC-010.19** — Given een leeg scherm, when ik twee keer `PRINT RND(1)` + Enter typ, then verschijnen twee getallen in `[0, 1)` die verschillen *(de spec legt niet vast welke exact; test controleert de range en dat de twee waarden niet gelijk zijn).*
+- **AC-010.19** — Given een leeg scherm, when ik drie keer `PRINT RND(1)` + Enter typ, then verschijnen drie getallen in `[0, 1)`, waarvan minstens twee verschillen *(voorkomt theoretische flakiness als twee samples toevallig gelijk zijn; de spec legt niet vast welke getallen exact — alleen range + distinctness).*
 
 ## Edge cases over stories heen
 
@@ -366,9 +366,10 @@ Beantwoord in dialoog op 2026-12-07 (vragen uit `00-product.md`):
 - `.BAS`-exportformaat: `\n` per regel, inclusief trailing `\n`; importer accepteert ook `\r\n`.
 - `.BAS`-import: alles-of-niets — bij de eerste onacceptabele regel wordt niets geladen.
 
-## Open vragen (voor fase 2, slice-doc of later)
+## Open vragen (voor slice-doc of later)
 
-- **Palet (RGB-waarden kleurnummer 0–15):** TMS9918-waarden overnemen, exacte tabel vastleggen in `02-technical.md` of in een ADR. `data-fg`/`data-bg` dragen alleen het kleurnummer, de RGB-mapping is dus volledig fase-2-materie.
+*Fase-2-gesloten:* palet (RGB-waarden kleurnummer 0–15 + SCREEN 0/1 defaults) → beantwoord in **ADR-0002**.
+
 - **`CONT` na `Break`:** MSX kent `CONT` voor hervatten na break; is dat voor de doel-listings nodig? Besluit valt in een slice-doc (uiterlijk slice 2); `CONT` staat voorlopig in bijlage A als "later".
 - **`LIST`-bereik (`LIST 20-50`):** MSX ondersteunde ranges; voorlopig aanname "wordt ondersteund", maar zonder hard AC. Scherp maken in slice 2 of een ADR.
 - **PRINT-formattering van E-notatie:** drempels (`|x| ≥ 10⁸` of `|x| < 10⁻⁴`) en exacte vorm (`1E+10` of `1E10`, `E-5` vs `E-05`) worden met testvoorbeelden vastgezet in het slice-doc van slice 1 (BR-11).

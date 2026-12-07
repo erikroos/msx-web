@@ -124,14 +124,17 @@ Op 2026-12-07 beantwoord in dialoog en verwerkt in
 - **localStorage-adresseerbaarheid:** zowel per naam (`LOAD "CAS:NAAM"`) als
   via een bladerbaar paneel.
 
-## Open vragen (voor fase 2 of later)
+## Gesloten vragen (verwerkt in fase 2)
 
-Fase-1-niveau-vragen staan in [`01-functional.md`](01-functional.md) onder
-*Open vragen*. Op fase-0-niveau staat nog open:
+- **MSX-kleur-palet-definitie** (RGB-waarden per kleurnummer 0–15) →
+  beantwoord in **ADR-0002** (TMS9918-tabel + SCREEN 0/1 defaults
+  `COLOR 15, 4, 4`).
 
-- **MSX-kleur-palet-definitie** (RGB-waarden per kleurnummer 0–15): originele
-  TMS9918-waarden overnemen; exacte tabel vastleggen in `02-technical.md` of
-  in een ADR.
+## Open vragen (voor latere slices)
+
+Alle fase-0-niveau-vragen zijn beantwoord. Fase-1-niveau-vragen staan in
+[`01-functional.md`](01-functional.md) onder *Open vragen*; fase-2-niveau
+in [`02-technical.md`](02-technical.md).
 
 ## Verwijzingen
 
