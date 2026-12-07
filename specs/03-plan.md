@@ -1,7 +1,7 @@
 # Implementatie-plan — msx-web
 
 > **Fase 3.** Gate = slice 1 is de kleinst mogelijke end-to-end feature.
-> **Status:** concept (2026-12-07). Spec-review 2026-12-07 verwerkt (zie onderaan). Op akkoord gebruiker → `geaccepteerd`.
+> **Status:** geaccepteerd (2026-12-07). Spec-review 2026-12-07 verwerkt (zie onderaan).
 
 Verwijzingen tussen `[haakjes]` zijn naar fase 1 (`01-functional.md`, BR/AC/US) of fase 2 (`02-technical.md`, ADRs).
 
