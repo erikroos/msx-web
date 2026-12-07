@@ -106,22 +106,29 @@ met AI-agents, in dezelfde stijl als `recepten-app`.
   interpreter-kern overschaduwt. *Beheersing:* grafiek pas vanaf een latere
   slice, na de walking skeleton.
 
-## Open vragen (voor fase 1 of later)
+## Gesloten vragen (verwerkt in fase 1)
 
-- Welke concrete statements en functies horen tot de "kernsubset"? Minstens:
-  `PRINT`, `LET`, `INPUT`, `IF…THEN(…ELSE)`, `FOR…NEXT`, `GOTO`,
-  `GOSUB/RETURN`, `END`, `REM`, `DIM`, `DATA/READ/RESTORE`, numerieke en
-  string-expressies, vergelijkingen, basisfuncties (`ABS`, `INT`, `RND`,
-  `LEFT$`, `RIGHT$`, `MID$`, `LEN`, `STR$`, `VAL`, `CHR$`, `ASC`). Scherp
-  maken in fase 1.
-- Welke types ondersteunen we — alleen "number + string", of ook `%` (integer),
-  `!` (single), `#` (double), `$` (string) zoals MSX-BASIC zelf? Fase 1.
-- Hoe gedraagt de datarecorder zich bij onbekende commando's, kapotte
-  invoerbestanden, te lange listings? Fase 1.
-- Welke MSX-kleur-palet-definitie nemen we als referentie (originele TMS9918
-  waarden)? Fase 2 of ADR.
-- Wordt de geschiedenis van `localStorage` doorzoekbaar in de UI, of alleen
-  per naam adresseerbaar via `LOAD`? Fase 1.
+Op 2026-12-07 beantwoord in dialoog en verwerkt in
+[`01-functional.md`](01-functional.md), sectie *Gesloten vragen*:
+
+- **Kernsubset-breedte in fase 1:** minimale set + scherm/kleur-commando's
+  (`CLS`, `LOCATE`, `COLOR`, `SCREEN 0/1`). Grafiek en `PRINT USING` schuiven
+  door naar latere slices.
+- **Variabele-types:** alleen number + string; numerieke suffixen `%`, `!`,
+  `#` worden geaccepteerd maar geven geen apart gedrag; `$` maakt een
+  string-variabele.
+- **Datarecorder-foutgedrag en -UI:** `SAVE`/`LOAD` met `CAS:`-prefix +
+  `CSAVE`/`CLOAD`; zichtbaar bibliotheekpaneel; foutmeldingen in MSX-stijl
+  (`Device I/O error`, `Illegal function call`); overschrijven zonder
+  waarschuwing.
+- **localStorage-adresseerbaarheid:** zowel per naam (`LOAD "CAS:NAAM"`) als
+  via een bladerbaar paneel.
+
+## Open vragen (voor fase 2 of later)
+
+- **MSX-kleur-palet-definitie** (RGB-waarden per kleurnummer 0–15): originele
+  TMS9918-waarden overnemen; exacte tabel vastleggen in `02-technical.md` of
+  in een ADR.
 
 ## Verwijzingen
 
