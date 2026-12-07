@@ -126,6 +126,9 @@ Op 2026-12-07 beantwoord in dialoog en verwerkt in
 
 ## Open vragen (voor fase 2 of later)
 
+Fase-1-niveau-vragen staan in [`01-functional.md`](01-functional.md) onder
+*Open vragen*. Op fase-0-niveau staat nog open:
+
 - **MSX-kleur-palet-definitie** (RGB-waarden per kleurnummer 0–15): originele
   TMS9918-waarden overnemen; exacte tabel vastleggen in `02-technical.md` of
   in een ADR.

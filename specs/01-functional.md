@@ -1,9 +1,15 @@
 # Functionele spec — msx-web
 
 > **Fase 1.** Gate = elk acceptance-criterium is als test te schrijven, met concrete invoer; edge cases en grenzen benoemd.
-> **Status:** concept (2026-12-07). Na akkoord en spec-review → `geaccepteerd`.
+> **Status:** concept (2026-12-07). Bevindingen uit spec-review 2026-12-07 verwerkt (zie onderaan). Op akkoord van de gebruiker → `geaccepteerd`.
 
-**Notatie in deze spec:** getallen worden geschreven met een decimaalpunt (`3.14`), zonder duizendtalscheiding. Regelnummers staan tussen tekst als `10` of `100`. BASIC-commando's en codefragmenten zijn in `monospace`. "Enter" = de Enter/Return-toets.
+**Notatie in deze spec:**
+
+- Getallen in de spec-tekst zelf: decimaalpunt (`3.14`), zonder duizendtalscheiding.
+- Regelnummers tussen tekst: `10`, `100`.
+- BASIC-commando's en codefragmenten: in `monospace`.
+- "Enter" = de Enter/Return-toets.
+- **Verwachte PRINT-output in AC's**: binnen `` `monospace` `` zijn spaties letterlijk zichtbaar. `` ` 4 ` `` betekent spatie-vier-spatie. Elke `PRINT`-regel eindigt met een newline die in de AC-tekst niet apart wordt genoteerd; waar meer dan één regel verschijnt, worden ze in volgorde opgesomd.
 
 ## Domeinmodel
 
@@ -29,6 +35,7 @@
   - `naam$` → string (0–255 tekens).
   - `naam%`, `naam!`, `naam#` → gedrag identiek aan `naam` (suffix wordt geaccepteerd voor compatibiliteit, maar geeft geen apart type).
 - **Initialisatie:** 0 (number) of `""` (string) bij eerste gebruik. Variabelen worden stilzwijgend aangemaakt (MSX-stijl).
+- **Validatie:** éénmaal in de parse-fase; de runtime vertrouwt daarop en valideert niet opnieuw.
 - **Reserved words:** zie bijlage A; mogen niet als variabelenaam voorkomen.
 
 ### Runtime-state
@@ -41,33 +48,33 @@
 ### Scherm
 
 - Tekst-grid: 40×24 cellen in `SCREEN 0`, 32×24 in `SCREEN 1`.
-- Elke cel: character (0–255) + voorgrondkleur (0–15) + achtergrondkleur (0–15).
+- Elke cel: character (0–255) + voorgrondkleur (0–15) + achtergrondkleur (0–15). Weergave in het DOM: elke cel is een element met attributen `data-fg="<n>"` en `data-bg="<n>"` voor de kleurnummers 0–15; concrete RGB-waarden worden pas in fase 2 (`02-technical.md` of ADR) vastgelegd.
 - **Border**-kleur geldt rond het grid (zichtbaar in `SCREEN 1`); range 0–15.
-- Kleurnummers 0–15 refereren naar de MSX-TMS9918-palet; concrete RGB-waarden staan **in fase 2 / ADR**.
+- Kleurnummers 0–15 refereren naar de MSX-TMS9918-palet.
 - **Scrollen:** schrijven voorbij de laatste rij schuift de inhoud 1 rij omhoog.
 
 ### Band (datarecorder)
 
-- Verzameling bewaarde programma's in `localStorage` onder key-prefix `msx-web:tape:<NAAM>`; waarde = JSON met `source` (string), `savedAt` (ISO-datum), `size` (bytes).
-- **Interface in BASIC:** `SAVE "CAS:NAAM"` / `LOAD "CAS:NAAM"`; aliassen `CSAVE "NAAM"` en `CLOAD "NAAM"` zijn syntactisch gelijkwaardig (prefix `CAS:` wordt stilzwijgend toegevoegd).
+- Verzameling bewaarde programma's in `localStorage` onder key-prefix `msx-web:tape:<NAAM>`; waarde = JSON met `source` (string), `savedAt` (ISO-datum, UTC), `size` (bytes).
+- **Interface in BASIC:** `SAVE "CAS:NAAM"` / `LOAD "CAS:NAAM"`; aliassen `CSAVE "NAAM"` en `CLOAD "NAAM"` zijn syntactisch gelijkwaardig (prefix `CAS:` wordt stilzwijgend toegevoegd). Een bestandsnaam zonder prefix (`SAVE "NAAM"` / `LOAD "NAAM"`) wordt gelijkgesteld aan `CAS:NAAM` (coherent met de alias-afspraak; geen diskdrive in scope).
 - **Interface in UI (bibliotheekpaneel):** lijst met alle bewaarde programma's (naam, datum, grootte); klik = `LOAD`; kruisje = verwijder.
 - **Overschrijven:** `SAVE` op een bestaande naam overschrijft zonder waarschuwing (MSX-gedrag).
 - **`LOAD` op niet-bestaande naam:** `Device I/O error`.
-- **Import (upload `.BAS`):** `.BAS`-tekstbestand van 0–64 KB. Groter → UI-melding, bestand niet ingeladen.
-- **Export (download `.BAS`):** actieve programma als tekstbestand; naam = `<programmanaam>.BAS`, of `UNTITLED.BAS` als nog niets opgeslagen is.
+- **Import (upload `.BAS`):** `.BAS`-tekstbestand van 0–64 KB. Groter → UI-melding, bestand niet ingeladen. Exacte UI-strings worden vastgelegd in het slice-doc van de import/export-slice.
+- **Export (download `.BAS`):** actieve programma als tekstbestand; naam = `<programmanaam>.BAS`, of `UNTITLED.BAS` als nog niets opgeslagen is. Regelscheiding: één `\n` per regel, **inclusief** achter de laatste regel. Importer accepteert zowel `\n` als `\r\n`.
 
 ## Business rules
 
 - **BR-1 Regelnummer-range.** Regelnummer is een integer in `[0, 65529]`. Buiten range bij invoer → `Syntax error`; de regel wordt niet toegevoegd.
 - **BR-2 Regel-invoer.** `N tekst` → vervang/voeg toe. `N` + Enter zonder tekst → verwijder (geen fout als niet bestond). Geen regelnummer → direct mode: uitvoeren.
-- **BR-3 Variabelenaamgeving.** Letter, gevolgd door 0–39 letters/cijfers, optioneel `%`, `!`, `#` of `$` als suffix. Case-insensitief. Reserved words (bijlage A) zijn geen geldige variabelenamen → `Syntax error`.
+- **BR-3 Variabelenaamgeving.** Letter, gevolgd door 0–39 letters/cijfers, optioneel `%`, `!`, `#` of `$` als suffix. Case-insensitief. Reserved words (bijlage A) zijn geen geldige variabelenamen → `Syntax error`. Validatie één keer in de parser; runtime valideert niet opnieuw.
 - **BR-4 Type-conversie.** Toekennen van number aan string of andersom → `Type mismatch`. Vergelijking tussen number en string → `Type mismatch`. Alleen `$` maakt een string-variabele; `%`, `!`, `#` wijzigen type noch gedrag.
 - **BR-5 Expressie-evaluatie.** Operator-prioriteit (hoog → laag):
   1. `( … )`
   2. unaire `-`, `+`
   3. `^` (machtsverheffen)
   4. `*`, `/`
-  5. `\` (integer-deling, resultaat = `INT(a/b)`), `MOD`
+  5. `\` (integer-deling, resultaat = `INT(a/b)` — zie BR-18 voor `INT`), `MOD`
   6. `+`, `-` (numbers); `+` op strings = concatenatie
   7. `=`, `<>`, `<`, `>`, `<=`, `>=`
   8. `NOT`
@@ -76,13 +83,33 @@
 
   Logische operatoren werken bitwise (MSX-conventie): `FALSE = 0`, `TRUE = -1`.
 - **BR-6 Delen door nul.** `/`, `\` en `MOD` met noemer 0 → `Division by 0`. In programmamodus: met `in <regelnummer>` erachter.
-- **BR-7 Foutmelding-formaat.** Runtime-fout in programmamodus: exact `<Foutmelding> in <regelnummer>` op een nieuwe regel. In direct mode: exact `<Foutmelding>` zonder `in …`. De volledige foutenlijst staat in bijlage B.
-- **BR-8 FOR-NEXT.** `FOR V = A TO B [STEP S]`: V wordt A; na elke `NEXT` wordt V met S verhoogd (default 1); lus eindigt als `V > B` (S > 0) of `V < B` (S < 0); het statement direct na de `NEXT` wordt uitgevoerd. `STEP 0` → oneindige lus (gebruiker moet breken). `NEXT` zonder matching `FOR` → `NEXT without FOR`.
+- **BR-7 Foutmelding-formaat.** Runtime-fout in programmamodus: exact `<Foutmelding> in <regelnummer>` op een nieuwe regel. In direct mode: exact `<Foutmelding>` zonder `in …`. **Uitzondering:** `?Redo from start` (INPUT-herinvoer) krijgt géén `in <regelnummer>`-suffix en wordt in beide modes exact zo getoond; zie bijlage B.
+- **BR-8 FOR-NEXT.** `FOR V = A TO B [STEP S]`: V wordt A; na elke `NEXT` wordt V met S verhoogd (default 1); lus eindigt als `V > B` (S > 0) of `V < B` (S < 0); het statement direct na de `NEXT` wordt uitgevoerd. `STEP 0` → oneindige lus (gebruiker moet breken via Esc of `[STOP]`). `NEXT` zonder matching `FOR` → `NEXT without FOR`.
 - **BR-9 GOSUB.** `GOSUB regelnr` stapelt de huidige positie en springt. `RETURN` haalt van de stack. `RETURN` zonder voorgaande `GOSUB` → `RETURN without GOSUB`. `GOSUB` naar niet-bestaand regelnummer → `Undefined line number`.
 - **BR-10 DATA/READ/RESTORE.** DATA-items staan in regelvolgorde in één gedeelde lijst. `READ V` neemt het volgende item; type-mismatch → `Type mismatch`. `RESTORE` zet pointer op begin; `RESTORE N` op eerste DATA ≥ regel N; `RESTORE N` waar geen DATA ≥ N bestaat → pointer na einde (volgende `READ` → `Out of DATA`). Meer `READ`s dan items → `Out of DATA`.
-- **BR-11 PRINT-gedrag.** `PRINT expr` + newline; `PRINT expr;` laat cursor direct na expr; `PRINT expr,` springt naar volgende tab-kolom (elke 14 kolommen vanaf 1). Wrap bij de laatste kolom van de huidige scherm-mode. Scroll op laatste rij.
-- **BR-12 Datarecorder-persistentie.** Opslag via `localStorage` met key `msx-web:tape:<NAAM>`. Naam volgt het patroon uit het domeinmodel (1–6 `[A-Z0-9_]`). Quota-overschrijding → `Device I/O error`.
-- **BR-13 Break.** De `[STOP]`-knop in de UI of `Ctrl+C` tijdens `RUN` → `Break in <regelnummer>` en programma stopt; variabelen en DATA-pointer blijven bewaard. (`CONT` is een open vraag, zie onder.)
+- **BR-11 PRINT-gedrag.**
+  - `PRINT expr` → print het resultaat gevolgd door een newline.
+  - `PRINT expr;` → cursor blijft direct achter expr (geen newline).
+  - `PRINT expr,` → cursor springt naar de volgende tab-kolom (elke 14 kolommen vanaf 1); geen newline.
+  - Wrap bij de laatste kolom van de huidige scherm-mode; scroll op de laatste rij.
+  - **Formattering van getallen (MSX-conform):**
+    - Positief of nul → leidende spatie, trailing spatie: `PRINT 4` → `` ` 4 ` `` (plus newline).
+    - Negatief → geen leidende spatie (`-` neemt die plaats in), trailing spatie: `PRINT -3` → `` `-3 ` ``.
+    - Floats zonder trailing nullen: `PRINT 3.14` → `` ` 3.14 ` ``; `PRINT 0.5` → `` ` 0.5 ` ``.
+    - E-notatie wanneer |x| ≥ 10⁸ of (x ≠ 0 en |x| < 10⁻⁴): `PRINT 1E10` → `` ` 1E+10 ` `` *(aanname; definitieve drempels en afdruk-vorm van E-notatie worden met testvoorbeelden vastgezet in het slice-doc van slice 1)*.
+  - **Strings:** geen extra spaties: `PRINT "A"` → `` `A` ``.
+- **BR-12 Datarecorder-persistentie.** Opslag via `localStorage.setItem` met key `msx-web:tape:<NAAM>`. Als `setItem` een exception raised (quota overschreden; browsers geven ~5–10 MB) → `Device I/O error`. Er is géén aparte max op het aantal entries.
+- **BR-13 Break.** `[STOP]`-knop in de UI of de **Esc**-toets tijdens `RUN` → `Break in <regelnummer>`; programma stopt, variabelen en DATA-pointer blijven bewaard. `Ctrl+C` is géén break-combinatie (zou de browser-copy-shortcut overschrijven); toetsenbord-break gaat via Esc.
+- **BR-14 END.** `END` beëindigt `RUN` zonder foutmelding, zonder extra tekens op het scherm; variabelen en scherm-mode blijven. `END` in direct mode heeft geen effect (cursor gaat naar nieuwe regel).
+- **BR-15 NEW.** `NEW` wist het programma én de volledige runtime-state: alle variabelen, FOR-stack, GOSUB-stack, DATA-pointer. Scherm-mode en scherm-inhoud blijven ongewijzigd; cursor blijft waar hij stond.
+- **BR-16 RUN.** `RUN` resette aan het begin van elke draai de volledige runtime-state (variabelen, FOR-stack, GOSUB-stack, DATA-pointer) en start uitvoering bij het laagste regelnummer. Scherm-mode en scherm-inhoud blijven ongewijzigd (gebruiker roept zelf `CLS` aan waar nodig).
+- **BR-17 Case-insensitiviteit.** Statements, functies, reserved words en variabelenamen zijn case-insensitief. `LIST` normaliseert alle keywords en variabelenamen naar hoofdletters; stringliterals en REM-commentaar blijven letterlijk zoals getypt.
+- **BR-18 Numerieke functies (gedrag).**
+  - `INT(x)` = grootste gehele getal ≤ x (**floor**, MSX-conform). `INT(3.7)` = 3, `INT(-3.5)` = −4. Dit is wat BR-5's `\` gebruikt.
+  - `ABS(x)` = |x|.
+  - `SGN(x)` = −1 (x<0), 0 (x=0), 1 (x>0).
+  - `SQR(x)` = √x; `x < 0` → `Illegal function call`.
+  - `RND(x)` = pseudo-random in [0, 1). Argument `x` wordt geaccepteerd maar heeft in fase 1 geen aparte betekenis (MSX gebruikte `x` voor seed-controle; dat valt in slice-doc of uitgestelde beslissing).
 
 ## User stories
 
@@ -92,17 +119,21 @@
 
 **Acceptance criteria**
 
-- **AC-001.1** — Given een leeg scherm, when ik `PRINT 2+2` + Enter typ, then verschijnt `4` op een nieuwe regel.
-- **AC-001.2** — Given een leeg scherm, when ik `A = 10` + Enter en daarna `PRINT A*3` + Enter typ, then verschijnt `30`.
-- **AC-001.3** — Given een leeg scherm, when ik `PRINT "HELLO"` + Enter typ, then verschijnt `HELLO`.
-- **AC-001.4** — Given een leeg scherm, when ik `PRINT "A" + "B"` + Enter typ, then verschijnt `AB`.
-- **AC-001.5** — Given een leeg scherm, when ik `PRINT 10 \ 3` + Enter typ, then verschijnt `3`.
-- **AC-001.6** — Given een leeg scherm, when ik `PRINT 10 MOD 3` + Enter typ, then verschijnt `1`.
+- **AC-001.1** — Given een leeg scherm, when ik `PRINT 2+2` + Enter typ, then verschijnt `` ` 4 ` `` op een nieuwe regel.
+- **AC-001.2** — Given een leeg scherm, when ik `A = 10` + Enter en daarna `PRINT A*3` + Enter typ, then verschijnt `` ` 30 ` `` op een nieuwe regel.
+- **AC-001.3** — Given een leeg scherm, when ik `PRINT "HELLO"` + Enter typ, then verschijnt `` `HELLO` `` (geen leidende/trailing spatie).
+- **AC-001.4** — Given een leeg scherm, when ik `PRINT "A" + "B"` + Enter typ, then verschijnt `` `AB` ``.
+- **AC-001.5** — Given een leeg scherm, when ik `PRINT 10 \ 3` + Enter typ, then verschijnt `` ` 3 ` ``.
+- **AC-001.6** — Given een leeg scherm, when ik `PRINT 10 MOD 3` + Enter typ, then verschijnt `` ` 1 ` ``.
+- **AC-001.7** — Given een leeg scherm, when ik `PRINT -3` + Enter typ, then verschijnt `` `-3 ` `` (geen leidende spatie, wél trailing spatie).
+- **AC-001.8** — Given een leeg scherm, when ik `PRINT 3.14` + Enter typ, then verschijnt `` ` 3.14 ` ``.
+- **AC-001.9** — Given een leeg scherm, when ik `print 2+2` + Enter typ (kleine letters), then verschijnt `` ` 4 ` `` (case-insensitief, BR-17).
+- **AC-001.10** — Given een leeg scherm, when ik `PRINT INT(-3.5)` + Enter typ, then verschijnt `` `-4 ` `` (BR-18 floor).
 
 **Edge cases**
 
-- `PRINT 1/0` → `Division by 0`.
-- `PRINT A$` zonder eerdere toewijzing → lege regel (string-default is `""`).
+- `PRINT 1/0` → `Division by 0` (direct mode, geen `in …`).
+- `PRINT A$` zonder eerdere toewijzing → lege regel (string-default is `""`, strings krijgen geen spatie-padding).
 - `PRINT A + B$` → `Type mismatch`.
 - Enter zonder tekst → cursor op nieuwe regel, geen fout.
 - `PRINT` zonder expressie → één lege regel.
@@ -113,11 +144,13 @@
 
 **Acceptance criteria**
 
-- **AC-002.1** — Given een leeg programma, when ik `10 PRINT "HI"` + Enter, `20 PRINT 2+2` + Enter, en `RUN` + Enter typ, then verschijnen `HI` en `4` op volgorde.
-- **AC-002.2** — Given een programma `10 PRINT "A"`, when ik `10 PRINT "B"` + Enter typ, then `LIST` toont `10 PRINT "B"` (de regel is vervangen).
+- **AC-002.1** — Given een leeg programma, when ik `10 PRINT "HI"` + Enter, `20 PRINT 2+2` + Enter, en `RUN` + Enter typ, then verschijnen achtereenvolgens `` `HI` `` en `` ` 4 ` ``.
+- **AC-002.2** — Given een programma `10 PRINT "A"`, when ik `10 PRINT "B"` + Enter typ, then `LIST` toont `` `10 PRINT "B"` `` (de regel is vervangen).
 - **AC-002.3** — Given een programma `10 PRINT "A"`, when ik `10` + Enter typ (alleen regelnummer), then `LIST` toont niets (regel 10 is verwijderd).
 - **AC-002.4** — Given een programma met regels 10, 20, 30, when ik `NEW` + Enter typ, then `LIST` toont niets.
 - **AC-002.5** — Given regels 30, 10, 20 (in die invoervolgorde), when ik `LIST` typ, then verschijnen de regels op regelnummer gesorteerd: 10, 20, 30.
+- **AC-002.6** — Given een programma `10 A = 5` dat gedraaid is, when ik `NEW` + Enter typ en daarna `PRINT A` + Enter typ, then verschijnt `` ` 0 ` `` (NEW heeft ook variabelen gewist, BR-15).
+- **AC-002.7** — Given `10 A = 1 : 20 A = A + 1`, when ik `RUN` + Enter en nogmaals `RUN` + Enter typ en daarna `PRINT A` + Enter typ, then verschijnt `` ` 2 ` `` (RUN resette A naar 0 bij elke draai; na de laatste RUN is A=2, BR-16).
 
 **Edge cases**
 
@@ -128,24 +161,25 @@
 
 ### US-003 — Besturing
 
-**Als** gebruiker **wil ik** `GOTO`, `IF…THEN(…ELSE)`, `FOR…NEXT` en `GOSUB/RETURN` kunnen gebruiken **zodat** ik volwaardige listings kan draaien.
+**Als** gebruiker **wil ik** `GOTO`, `IF…THEN(…ELSE)`, `FOR…NEXT`, `GOSUB/RETURN` en `END` kunnen gebruiken **zodat** ik volwaardige listings kan draaien.
 
 **Acceptance criteria**
 
-- **AC-003.1** — Given `10 GOTO 30` / `20 PRINT "SKIP"` / `30 PRINT "OK"`, when `RUN`, then verschijnt `OK` (niet `SKIP`).
-- **AC-003.2** — Given `10 IF 5 > 3 THEN PRINT "YES" ELSE PRINT "NO"`, when `RUN`, then verschijnt `YES`.
-- **AC-003.3** — Given `10 FOR I = 1 TO 3` / `20 PRINT I` / `30 NEXT I`, when `RUN`, then verschijnen achtereenvolgens `1`, `2`, `3`.
-- **AC-003.4** — Given `10 FOR I = 10 TO 1 STEP -2` / `20 PRINT I` / `30 NEXT`, when `RUN`, then verschijnen `10`, `8`, `6`, `4`, `2`.
-- **AC-003.5** — Given `10 GOSUB 100` / `20 END` / `100 PRINT "SUB"` / `110 RETURN`, when `RUN`, then verschijnt `SUB` en het programma stopt.
-- **AC-003.6** — Given `10 NEXT I` (zonder voorafgaande `FOR`), when `RUN`, then verschijnt `NEXT without FOR in 10`.
-- **AC-003.7** — Given `10 RETURN` (zonder voorafgaande `GOSUB`), when `RUN`, then verschijnt `RETURN without GOSUB in 10`.
-- **AC-003.8** — Given `10 GOTO 999` zonder regel 999, when `RUN`, then verschijnt `Undefined line number in 10`.
+- **AC-003.1** — Given `10 GOTO 30` / `20 PRINT "SKIP"` / `30 PRINT "OK"`, when `RUN`, then verschijnt `` `OK` `` (niet `SKIP`).
+- **AC-003.2** — Given `10 IF 5 > 3 THEN PRINT "YES" ELSE PRINT "NO"`, when `RUN`, then verschijnt `` `YES` ``.
+- **AC-003.3** — Given `10 FOR I = 1 TO 3` / `20 PRINT I` / `30 NEXT I`, when `RUN`, then verschijnen achtereenvolgens `` ` 1 ` ``, `` ` 2 ` ``, `` ` 3 ` ``.
+- **AC-003.4** — Given `10 FOR I = 10 TO 1 STEP -2` / `20 PRINT I` / `30 NEXT`, when `RUN`, then verschijnen `` ` 10 ` ``, `` ` 8 ` ``, `` ` 6 ` ``, `` ` 4 ` ``, `` ` 2 ` ``.
+- **AC-003.5** — Given `10 GOSUB 100` / `20 END` / `100 PRINT "SUB"` / `110 RETURN`, when `RUN`, then verschijnt `` `SUB` `` en het programma stopt daarna zonder extra tekens op het scherm (BR-14).
+- **AC-003.6** — Given `10 NEXT I` (zonder voorafgaande `FOR`), when `RUN`, then verschijnt `` `NEXT without FOR in 10` ``.
+- **AC-003.7** — Given `10 RETURN` (zonder voorafgaande `GOSUB`), when `RUN`, then verschijnt `` `RETURN without GOSUB in 10` ``.
+- **AC-003.8** — Given `10 GOTO 999` zonder regel 999, when `RUN`, then verschijnt `` `Undefined line number in 10` ``.
+- **AC-003.9** — Given `10 PRINT "A" : 20 END : 30 PRINT "B"`, when `RUN`, then verschijnt alleen `` `A` ``; regel 30 wordt niet uitgevoerd.
 
 **Edge cases**
 
 - FOR-stack met > 16 geneste niveaus → `Out of memory in <regelnummer>`.
 - GOSUB-stack met > 16 geneste niveaus → `Out of memory in <regelnummer>`.
-- `STEP 0` → oneindige lus; gebruiker moet `[STOP]` indrukken (zie US-010).
+- `STEP 0` → oneindige lus; de test stelt vast dat binnen 100 ms minstens 100 iteraties zijn afgerond, en breekt daarna met Esc/`[STOP]`.
 
 ### US-004 — INPUT
 
@@ -153,9 +187,9 @@
 
 **Acceptance criteria**
 
-- **AC-004.1** — Given `10 INPUT A` / `20 PRINT A*2`, when `RUN` + gebruiker typt `7` + Enter, then verschijnt `14`.
-- **AC-004.2** — Given `10 INPUT "NAAM? ", N$` / `20 PRINT "HI " + N$`, when `RUN` + gebruiker typt `ANN` + Enter, then verschijnt `NAAM? ANN` (prompt) en daarna `HI ANN`.
-- **AC-004.3** — Given `10 INPUT A`, when `RUN` + gebruiker typt `abc` + Enter, then verschijnt `?Redo from start` en de prompt wacht opnieuw (MSX-gedrag).
+- **AC-004.1** — Given `10 INPUT A` / `20 PRINT A*2`, when `RUN` + gebruiker typt `7` + Enter, then verschijnt `` ` 14 ` ``.
+- **AC-004.2** — Given `10 INPUT "NAAM? ", N$` / `20 PRINT "HI " + N$`, when `RUN` + gebruiker typt `ANN` + Enter, then verschijnt eerst `` `NAAM? ` `` als prompt en daarna `` `HI ANN` ``.
+- **AC-004.3** — Given `10 INPUT A`, when `RUN` + gebruiker typt `abc` + Enter, then verschijnt `` `?Redo from start` `` (zonder `in <regelnr>`-suffix; zie BR-7 en bijlage B) en de prompt wacht opnieuw.
 
 **Edge cases**
 
@@ -168,11 +202,11 @@
 
 **Acceptance criteria**
 
-- **AC-005.1** — Given `10 DATA 1,2,3` / `20 READ A,B,C` / `30 PRINT A+B+C`, when `RUN`, then verschijnt `6`.
-- **AC-005.2** — Given `10 DATA 1` / `20 READ A,B`, when `RUN`, then verschijnt `Out of DATA in 20`.
-- **AC-005.3** — Given `10 DATA 1,2,3` / `20 READ A` / `30 RESTORE` / `40 READ B` / `50 PRINT A,B`, when `RUN`, then verschijnt `1` en daarna `1` (RESTORE zet pointer op begin).
-- **AC-005.4** — Given `10 DATA 1,2` / `20 DATA 3,4` / `30 READ A` / `40 RESTORE 20` / `50 READ B` / `60 PRINT A,B`, when `RUN`, then verschijnt `1` en daarna `3`.
-- **AC-005.5** — Given `10 DATA "HELLO"` / `20 READ A`, when `RUN`, then verschijnt `Type mismatch in 20`.
+- **AC-005.1** — Given `10 DATA 1,2,3` / `20 READ A,B,C` / `30 PRINT A+B+C`, when `RUN`, then verschijnt `` ` 6 ` ``.
+- **AC-005.2** — Given `10 DATA 1` / `20 READ A,B`, when `RUN`, then verschijnt `` `Out of DATA in 20` ``.
+- **AC-005.3** — Given `10 DATA 1,2,3` / `20 READ A` / `30 RESTORE` / `40 READ B` / `50 PRINT A;B`, when `RUN`, then verschijnt `` ` 1  1 ` `` (A=1 en B=1 na RESTORE; `;` zet ze direct achter elkaar, elk met leidende én trailing spatie per BR-11).
+- **AC-005.4** — Given `10 DATA 1,2` / `20 DATA 3,4` / `30 READ A` / `40 RESTORE 20` / `50 READ B` / `60 PRINT A;B`, when `RUN`, then verschijnt `` ` 1  3 ` ``.
+- **AC-005.5** — Given `10 DATA "HELLO"` / `20 READ A`, when `RUN`, then verschijnt `` `Type mismatch in 20` ``.
 
 ### US-006 — Scherm & kleur
 
@@ -182,15 +216,16 @@
 
 - **AC-006.1** — Given willekeurige inhoud op het scherm, when ik `CLS` + Enter typ, then is het scherm leeg en staat de cursor op (1, 1).
 - **AC-006.2** — Given een leeg scherm (`SCREEN 0`), when ik `LOCATE 10, 5` + Enter en `PRINT "X"` + Enter typ, then verschijnt `X` op kolom 10, rij 5.
-- **AC-006.3** — Given een leeg scherm, when ik `COLOR 15, 4` + Enter en `PRINT "A"` + Enter typ, then verschijnt `A` in kleur 15 op kleur 4 (visueel + DOM-attribuut).
+- **AC-006.3** — Given een leeg scherm, when ik `COLOR 15, 4` + Enter en `PRINT "A"` + Enter typ, then heeft de cel die `A` bevat de DOM-attributen `data-fg="15"` en `data-bg="4"`.
 - **AC-006.4** — Given `SCREEN 0`, when ik `SCREEN 1` + Enter typ, then wordt het grid 32×24 en wordt het scherm gewist.
-- **AC-006.5** — Given `SCREEN 0` (40×24), when ik `LOCATE 100, 1` + Enter typ, then verschijnt `Illegal function call`.
-- **AC-006.6** — Given een leeg scherm, when ik `COLOR 16` + Enter typ, then verschijnt `Illegal function call`.
-- **AC-006.7** — Given een leeg scherm, when ik `SCREEN 2` + Enter typ, then verschijnt `Illegal function call` (fase 1 ondersteunt geen grafische modes).
+- **AC-006.5** — Given `SCREEN 0` (40×24), when ik `LOCATE 41, 1` + Enter typ (net buiten de breedte), then verschijnt `` `Illegal function call` ``.
+- **AC-006.6** — Given `SCREEN 1` (32×24), when ik `LOCATE 33, 1` + Enter typ (net buiten de breedte), then verschijnt `` `Illegal function call` ``.
+- **AC-006.7** — Given een leeg scherm, when ik `LOCATE 0, 0` + Enter typ, then verschijnt `` `Illegal function call` `` (1-based).
+- **AC-006.8** — Given een leeg scherm, when ik `COLOR 16` + Enter typ, then verschijnt `` `Illegal function call` ``.
+- **AC-006.9** — Given een leeg scherm, when ik `SCREEN 2` + Enter typ, then verschijnt `` `Illegal function call` `` (fase 1 ondersteunt geen grafische modes).
 
 **Edge cases**
 
-- `LOCATE 0, 0` → `Illegal function call` (1-based).
 - `COLOR` zonder argumenten → huidig fg/bg blijven ongewijzigd; geen fout.
 - Scrollen op de onderste rij wist de bovenste rij, cursor blijft op laatste rij.
 
@@ -200,12 +235,13 @@
 
 **Acceptance criteria**
 
-- **AC-007.1** — Given een programma `10 PRINT "A"`, when ik `SAVE "CAS:DEMO"` + Enter typ, then verschijnt `OK` en staat `DEMO` in het bibliotheekpaneel met de datum/tijd van opslaan.
+- **AC-007.1** — Given een programma `10 PRINT "A"`, when ik `SAVE "CAS:DEMO"` + Enter typ, then verschijnt `` `Ok` `` en staat `DEMO` in het bibliotheekpaneel met de datum/tijd van opslaan. *(Aanname: `Ok` is de bevestigings-prompt; zie open vragen.)*
 - **AC-007.2** — Given een bewaard programma `DEMO`, when ik `NEW` + Enter en `LOAD "CAS:DEMO"` + Enter typ, then toont `LIST` dezelfde regels als vóór `NEW`.
 - **AC-007.3** — Given een programma, when ik `CSAVE "X"` + Enter typ, then is het effect identiek aan `SAVE "CAS:X"`.
 - **AC-007.4** — Given een programma op band onder naam `X`, when ik `CLOAD "X"` + Enter typ, then is het effect identiek aan `LOAD "CAS:X"`.
-- **AC-007.5** — Given een leeg programma, when ik `LOAD "CAS:ONBEKEND"` + Enter typ, then verschijnt `Device I/O error`.
+- **AC-007.5** — Given een leeg programma, when ik `LOAD "CAS:ONBEKEND"` + Enter typ, then verschijnt `` `Device I/O error` ``.
 - **AC-007.6** — Given een bewaard programma `DEMO` met inhoud A, en een huidig programma met inhoud B, when ik `SAVE "CAS:DEMO"` + Enter typ, then overschrijft het zonder waarschuwing; `LOAD "CAS:DEMO"` levert daarna inhoud B.
+- **AC-007.7** — Given een programma, when ik `SAVE "DEMO"` + Enter typ (zonder `CAS:`-prefix), then is het effect identiek aan `SAVE "CAS:DEMO"`.
 
 **Edge cases**
 
@@ -222,7 +258,7 @@
 - **AC-008.1** — Given minstens één bewaard programma, when ik het bibliotheekpaneel open, then zie ik een lijst met per item: naam, datum, grootte in bytes.
 - **AC-008.2** — Given een lijstitem `DEMO`, when ik erop klik, then is het effect identiek aan `LOAD "CAS:DEMO"` (inclusief dezelfde foutmeldingen in randgevallen).
 - **AC-008.3** — Given een lijstitem `DEMO`, when ik op het verwijder-icoon klik en bevestig, then verdwijnt `DEMO` uit het paneel én uit `localStorage` (`LOAD "CAS:DEMO"` → `Device I/O error`).
-- **AC-008.4** — Given een leeg paneel, when ik het open, then zie ik een expliciete "geen listings opgeslagen"-melding, niet een leeg vlak.
+- **AC-008.4** — Given een leeg paneel, when ik het open, then zie ik een expliciete "geen listings opgeslagen"-melding, niet een leeg vlak. *(De exacte tekst wordt in het slice-doc van de datarecorder-slice vastgelegd.)*
 
 ### US-009 — Import/export `.BAS`
 
@@ -238,39 +274,60 @@
   ```
 
   when ik het upload, then wordt het zichtbaar als actief programma (`LIST` toont beide regels) en is `RUN` mogelijk.
-- **AC-009.2** — Given een actief programma, when ik "download als .BAS" klik, then krijg ik een tekstbestand terug waarvan de inhoud exact de `LIST`-output is (regelnummer + spatie + source + LF per regel).
-- **AC-009.3** — Given een `.BAS`-bestand > 64 KB, when ik upload, then toont de UI "bestand te groot" en wordt niets ingeladen; het actieve programma blijft ongewijzigd.
-- **AC-009.4** — Given een `.BAS`-bestand met een regel langer dan 255 tekens, when ik upload, then toont de UI de foutregel en het regelnummer; geen enkele regel wordt ingeladen (alles-of-niets).
+- **AC-009.2** — Given een actief programma, when ik "download als .BAS" klik, then krijg ik een tekstbestand terug waarvan de inhoud exact de `LIST`-output is (regelnummer + spatie + source + `\n` per regel), **inclusief** een afsluitende `\n` na de laatste regel.
+- **AC-009.3** — Given een `.BAS`-bestand > 64 KB, when ik upload, then toont de UI een "bestand te groot"-melding en wordt niets ingeladen; het actieve programma blijft ongewijzigd. *(Exacte UI-tekst in het slice-doc van de import/export-slice.)*
+- **AC-009.4** — Given een `.BAS`-bestand met een regel langer dan 255 tekens, when ik upload, then toont de UI het regelnummer van de foutregel en wordt niets ingeladen (alles-of-niets). *(Exacte UI-tekst in het slice-doc van de import/export-slice.)*
 
-### US-010 — Foutmeldingen in MSX-stijl
+### US-010 — Foutmeldingen in MSX-stijl, functies, break
 
-**Als** gebruiker **wil ik** foutmeldingen in de vertrouwde MSX-vorm zien **zodat** het echt als een MSX voelt.
+**Als** gebruiker **wil ik** foutmeldingen in de vertrouwde MSX-vorm zien, de minimale BASIC-functies kunnen gebruiken, en een lopend programma kunnen breken **zodat** het echt als een MSX voelt.
 
 **Acceptance criteria**
 
-- **AC-010.1** — Given een lopend programma dat een fout triggert, when de fout optreedt op regel 20, then verschijnt exact `<Foutmelding> in 20` op een nieuwe regel en stopt `RUN`.
-- **AC-010.2** — Given direct mode, when een fout optreedt bij het typen (`PRINT A + B$`), then verschijnt exact `<Foutmelding>` zonder `in …`.
-- **AC-010.3** — Given direct mode, when ik een nieuwe regel met syntax-fout invoer, then verschijnt `Syntax error` en wordt de regel niet aan het programma toegevoegd.
-- **AC-010.4** — Given `RUN` in gang, when ik op `[STOP]` klik of `Ctrl+C` druk, then verschijnt `Break in <regelnummer>` en stopt het programma; `LIST` toont het programma nog steeds.
+- **AC-010.1** — Given een lopend programma dat een fout triggert, when de fout optreedt op regel 20, then verschijnt exact `` `<Foutmelding> in 20` `` op een nieuwe regel en stopt `RUN`.
+- **AC-010.2** — Given direct mode, when een fout optreedt bij het typen (`PRINT A + B$`), then verschijnt exact `` `<Foutmelding>` `` zonder `in …`.
+- **AC-010.3** — Given direct mode, when ik een nieuwe regel met syntax-fout invoer, then verschijnt `` `Syntax error` `` en wordt de regel niet aan het programma toegevoegd.
+- **AC-010.4** — Given `RUN` in gang, when ik op `[STOP]` klik of `Esc` druk, then verschijnt `` `Break in <regelnummer>` `` en stopt het programma; `LIST` toont het programma nog steeds.
+- **AC-010.5** — Given een leeg scherm, when ik `PRINT 1 <> 2` + Enter typ, then verschijnt `` `-1 ` `` (TRUE, BR-5).
+- **AC-010.6** — Given een leeg scherm, when ik `PRINT 1 = 2` + Enter typ, then verschijnt `` ` 0 ` `` (FALSE).
+- **AC-010.7** — Given een leeg scherm, when ik `PRINT LEN("MSX")` + Enter typ, then verschijnt `` ` 3 ` ``.
+- **AC-010.8** — Given een leeg scherm, when ik `PRINT LEFT$("HELLO", 2)` + Enter typ, then verschijnt `` `HE` ``.
+- **AC-010.9** — Given een leeg scherm, when ik `PRINT RIGHT$("HELLO", 2)` + Enter typ, then verschijnt `` `LO` ``.
+- **AC-010.10** — Given een leeg scherm, when ik `PRINT MID$("HELLO", 2, 3)` + Enter typ, then verschijnt `` `ELL` ``.
+- **AC-010.11** — Given een leeg scherm, when ik `PRINT CHR$(65)` + Enter typ, then verschijnt `` `A` ``.
+- **AC-010.12** — Given een leeg scherm, when ik `PRINT ASC("A")` + Enter typ, then verschijnt `` ` 65 ` ``.
+- **AC-010.13** — Given een leeg scherm, when ik `PRINT STR$(42)` + Enter typ, then verschijnt `` ` 42` `` (STR$ geeft de PRINT-vorm terug incl. leidende spatie, maar zonder trailing spatie; het is een string, en strings krijgen van PRINT geen extra padding).
+- **AC-010.14** — Given een leeg scherm, when ik `PRINT VAL("3.14")` + Enter typ, then verschijnt `` ` 3.14 ` ``.
+- **AC-010.15** — Given een leeg scherm, when ik `PRINT ABS(-7)` + Enter typ, then verschijnt `` ` 7 ` ``.
+- **AC-010.16** — Given een leeg scherm, when ik `PRINT SGN(-2)` + Enter typ, then verschijnt `` `-1 ` ``.
+- **AC-010.17** — Given een leeg scherm, when ik `PRINT SQR(9)` + Enter typ, then verschijnt `` ` 3 ` ``.
+- **AC-010.18** — Given een leeg scherm, when ik `PRINT SQR(-1)` + Enter typ, then verschijnt `` `Illegal function call` ``.
+- **AC-010.19** — Given een leeg scherm, when ik twee keer `PRINT RND(1)` + Enter typ, then verschijnen twee getallen in `[0, 1)` die verschillen *(de spec legt niet vast welke exact; test controleert de range en dat de twee waarden niet gelijk zijn).*
 
 ## Edge cases over stories heen
 
-- **Oneindige lus:** altijd te stoppen met `[STOP]`/`Ctrl+C` (US-010 AC-010.4).
+- **Oneindige lus:** altijd te stoppen met `[STOP]`/Esc (US-010 AC-010.4).
 - **Niet-ASCII in source:** toegestaan in string-literals (`"café"`); buiten literals → `Syntax error`.
 - **Lege regel in `LIST`:** wordt niet getoond.
-- **Case bij namen:** `Hello`, `HELLO`, `hello` refereren naar dezelfde variabele; `LIST` normaliseert naar hoofdletters.
+- **Case bij namen:** `Hello`, `HELLO`, `hello` refereren naar dezelfde variabele; `LIST` normaliseert naar hoofdletters (BR-17).
 - **Lege strings in `DATA`:** `DATA ""` is een geldige lege string.
-- **Numerieke precisie:** intern 64-bits float; afgedrukte representatie zoals `PRINT` dat in MSX-BASIC doet (getallen ≤ 9999999 zonder exponent; anders E-notatie). Exacte formattering van de PRINT-output: aanname, zie *Open vragen*.
+- **Numerieke precisie:** intern 64-bits float; afgedrukte representatie volgt BR-11.
 
 ## Bijlage A — Gereserveerde woorden
 
-Syntactisch gereserveerd; mogen niet als variabelenaam voorkomen:
+Syntactisch gereserveerd; mogen niet als variabelenaam voorkomen.
 
-`PRINT`, `LET`, `INPUT`, `IF`, `THEN`, `ELSE`, `GOTO`, `GOSUB`, `RETURN`, `FOR`, `TO`, `STEP`, `NEXT`, `WHILE`, `WEND`, `END`, `STOP`, `CONT`, `REM`, `DIM`, `DATA`, `READ`, `RESTORE`, `AND`, `OR`, `NOT`, `XOR`, `MOD`, `CLS`, `LOCATE`, `COLOR`, `SCREEN`, `RUN`, `LIST`, `NEW`, `SAVE`, `LOAD`, `CSAVE`, `CLOAD`, `TAB`, `SPC`, `ABS`, `INT`, `RND`, `LEFT$`, `RIGHT$`, `MID$`, `LEN`, `STR$`, `VAL`, `CHR$`, `ASC`, `SGN`, `SQR`, `SIN`, `COS`, `TAN`.
+**In scope fase 1** (BR of AC bestaat):
+
+`PRINT`, `LET`, `INPUT`, `IF`, `THEN`, `ELSE`, `GOTO`, `GOSUB`, `RETURN`, `FOR`, `TO`, `STEP`, `NEXT`, `END`, `REM`, `DIM`, `DATA`, `READ`, `RESTORE`, `AND`, `OR`, `NOT`, `XOR`, `MOD`, `CLS`, `LOCATE`, `COLOR`, `SCREEN`, `RUN`, `LIST`, `NEW`, `SAVE`, `LOAD`, `CSAVE`, `CLOAD`, `ABS`, `INT`, `RND`, `LEFT$`, `RIGHT$`, `MID$`, `LEN`, `STR$`, `VAL`, `CHR$`, `ASC`, `SGN`, `SQR`.
+
+**Gereserveerd voor latere slices** (geen gedrag in fase 1; opname voorkomt naamconflicten met variabelen wanneer listings uit latere slices worden teruggeladen):
+
+`WHILE`, `WEND`, `STOP`, `CONT`, `TAB`, `SPC`, `USING`, `PSET`, `LINE`, `CIRCLE`, `PAINT`, `SIN`, `COS`, `TAN`.
 
 ## Bijlage B — Foutmeldingen
 
-Volledige lijst van runtime- en syntax-foutmeldingen die deze spec gebruikt. Alles exact in deze spelling (hoofdletters en spaties):
+Runtime- en syntax-foutmeldingen die deze spec gebruikt. Exact zoals geschreven (hoofdletters en spaties). In programmamodus wordt `` in <regelnummer>`` eraan toegevoegd (BR-7), **behalve** bij `?Redo from start`.
 
 - `Syntax error`
 - `Type mismatch`
@@ -284,29 +341,67 @@ Volledige lijst van runtime- en syntax-foutmeldingen die deze spec gebruikt. All
 - `Device I/O error`
 - `Out of memory`
 - `Break`
+- `?Redo from start` — INPUT-herinvoer; krijgt géén `in <regelnummer>`-suffix, ook in programmamodus niet.
 
 ## Gesloten vragen
 
 Beantwoord in dialoog op 2026-12-07 (vragen uit `00-product.md`):
 
 - **Variabele-types** — alleen number + string; numerieke suffixen `%`, `!`, `#` worden geaccepteerd maar geven geen apart gedrag; `$` maakt een string-variabele. Zie Domeinmodel → Variabele, BR-3, BR-4.
-- **Datarecorder-UI** — zowel `LOAD "CAS:NAAM"` als een zichtbaar bibliotheekpaneel. Zie US-007 en US-008.
-- **Foutmeldings-stijl** — MSX-stijl exact, met regelnummer in programmamodus, zonder in direct mode. Zie BR-7, bijlage B en US-010.
-- **Kernsubset-breedte in fase 1** — minimale set + scherm/kleur-commando's (`CLS`, `LOCATE`, `COLOR`, `SCREEN 0/1`). Grafiek (`PSET`, `LINE`), `PRINT USING`, `TAB`, `SPC` schuiven door naar latere slices; de bijbehorende statements zijn wel in de reserved-words-lijst opgenomen om naamconflicten te voorkomen. Zie US-006 en bijlage A.
+- **Datarecorder-UI** — zowel `LOAD "CAS:NAAM"` als een zichtbaar bibliotheekpaneel. Zie US-007, US-008.
+- **Foutmeldings-stijl** — MSX-stijl exact, met regelnummer in programmamodus, zonder in direct mode; `?Redo from start` is een uitzondering (BR-7, bijlage B). Zie ook US-010.
+- **Kernsubset-breedte in fase 1** — minimale set + scherm/kleur-commando's (`CLS`, `LOCATE`, `COLOR`, `SCREEN 0/1`). Grafiek (`PSET`, `LINE`), `PRINT USING`, `TAB`, `SPC` schuiven door naar latere slices; hun statements zijn wel in bijlage A opgenomen om naamconflicten te voorkomen. Zie US-006 en bijlage A.
+- **PRINT-formattering van getallen** — MSX-conform: leidende spatie bij non-negatief, trailing spatie altijd (behalve bij `STR$`-output als string). Zie BR-11.
+- **Break-toets** — `Esc` + UI-knop `[STOP]`; geen `Ctrl+C` (botst met browser-copy). Zie BR-13, AC-010.4.
+- **BASIC-functies in fase 1** — minimale rekenset + strings: `ABS`, `INT`, `RND`, `SGN`, `SQR`, `LEN`, `LEFT$`, `RIGHT$`, `MID$`, `STR$`, `VAL`, `CHR$`, `ASC`. Gedrag van `INT` (floor), `SQR` (negatief → `Illegal function call`) en `RND` (argument geaccepteerd, geen seed-controle in fase 1): zie BR-18 en US-010.
+- **SAVE/LOAD zonder `CAS:`-prefix** — gelijk aan `SAVE "CAS:NAAM"` / `LOAD "CAS:NAAM"` (zie Domeinmodel → Band en AC-007.7).
 
-### Aannames die een spec-review expliciet moet toetsen
+### Aannames die een spec-review expliciet getoetst heeft
 
-- Variabelenamen: **alle tekens significant** (niet alleen eerste 2 zoals MSX1); gekozen omdat het eenvoudiger is en in de praktijk geen listings breekt.
+- Variabelenamen: **alle tekens significant** (niet alleen eerste 2 zoals MSX1).
 - Programmanaam op band: 1–6 tekens `[A-Z0-9_]` (MSX-BASIC `SAVE` schreef typisch 6-char cassettenamen).
 - Source-regel max 255 tekens.
-- Max 64 KB bij `.BAS`-upload (UI-grens).
-- FOR/GOSUB-stack: 16 niveaus (MSX-limiet).
-- `.BAS`-exportformaat: exact `LIST`-output met LF (niet CRLF); importer accepteert zowel CRLF als LF.
+- `.BAS`-upload max 64 KB.
+- FOR/GOSUB-stack: 16 niveaus.
+- `.BAS`-exportformaat: `\n` per regel, inclusief trailing `\n`; importer accepteert ook `\r\n`.
+- `.BAS`-import: alles-of-niets — bij de eerste onacceptabele regel wordt niets geladen.
 
-## Open vragen (voor fase 2 of later)
+## Open vragen (voor fase 2, slice-doc of later)
 
-- **Palet (RGB-waarden kleurnummer 0–15):** TMS9918-waarden overnemen, exacte tabel vastleggen in `02-technical.md` of in een ADR.
-- **`CONT` na `Break`:** MSX kent `CONT` voor hervatten na break; is dat voor de doel-listings nodig? Besluit valt in een slice-doc (uiterlijk slice 2).
-- **`LIST`-bereik (`LIST 20-50`):** MSX ondersteunde ranges; wij nemen dit voorlopig over als aanname, maar zonder hard AC in fase 1. Scherp maken in slice 2 of ADR.
-- **PRINT-formattering van getallen:** exacte representatie (wanneer `E`-notatie, afronding, negatieve nul) wordt in slice 1 of 2 vastgezet op basis van een referentie-lijst voorbeelden.
-- **Niet-ASCII / MSX-karakterset:** fase 1 beperkt tot ASCII in literals; MSX-specifieke tekens via `CHR$` (bijv. 128+) komen in een latere slice of worden bewust uit scope gehouden. Besluit in fase 2.
+- **Palet (RGB-waarden kleurnummer 0–15):** TMS9918-waarden overnemen, exacte tabel vastleggen in `02-technical.md` of in een ADR. `data-fg`/`data-bg` dragen alleen het kleurnummer, de RGB-mapping is dus volledig fase-2-materie.
+- **`CONT` na `Break`:** MSX kent `CONT` voor hervatten na break; is dat voor de doel-listings nodig? Besluit valt in een slice-doc (uiterlijk slice 2); `CONT` staat voorlopig in bijlage A als "later".
+- **`LIST`-bereik (`LIST 20-50`):** MSX ondersteunde ranges; voorlopig aanname "wordt ondersteund", maar zonder hard AC. Scherp maken in slice 2 of een ADR.
+- **PRINT-formattering van E-notatie:** drempels (`|x| ≥ 10⁸` of `|x| < 10⁻⁴`) en exacte vorm (`1E+10` of `1E10`, `E-5` vs `E-05`) worden met testvoorbeelden vastgezet in het slice-doc van slice 1 (BR-11).
+- **Bevestigings-prompt na `SAVE`:** AC-007.1 noemt `` `Ok` `` als MSX-prompt; of we deze prompt na elke directe-modus-regel tonen, en wat de exacte spelling is (`Ok`/`OK`/`Ready`), hoort in het slice-doc van slice 1.
+- **`RND`-seed:** MSX gebruikte het argument van `RND` voor seed-controle (negatief = seed). Fase 1 negeert dit; of we later een deterministische seed-modus toevoegen is open.
+- **Niet-ASCII / MSX-karakterset:** fase 1 beperkt tot ASCII in literals; MSX-specifieke tekens via `CHR$(128+)` komen in een latere slice of worden bewust uit scope gehouden. Besluit in fase 2.
+- **UI-strings bij `.BAS`-fouten (AC-009.3, AC-009.4) en leeg-paneel-melding (AC-008.4):** exacte tekst valt in het slice-doc van de betreffende slice.
+
+---
+
+## Spec-review (2026-12-07)
+
+Gereviewd door een verse general-purpose subagent, op basis van `CLAUDE.md`, `00-product.md` en dit document (concept-versie vóór deze verwerking). Rapport advies: `fix-eerst`. Blockers vooral rond slice 1.
+
+| # | Bevinding | Verwerkt in dit doc |
+|---|-----------|---------------------|
+| B1 | `?Redo from start` ontbreekt in bijlage B | Toegevoegd aan bijlage B (met uitzondering op BR-7 suffix); BR-7 aangepast; AC-004.3 expliciet verwijst naar bijlage B. |
+| B2 | PRINT-formattering "open" terwijl AC's exacte output claimen | BR-11 volledig herschreven met MSX-conforme regels (leidende/trailing spaties, negatieven, floats, E-notatie als open punt); notatie-conventie voor zichtbare spaties in AC's toegevoegd; alle numerieke AC's (US-001, US-002, US-003, US-005, US-010) herschreven. |
+| B3 | Reserved-list mist `PSET`, `LINE`, `USING` | Bijlage A gesplitst in "in scope fase 1" en "gereserveerd voor latere slices"; `PSET`, `LINE`, `USING`, `CIRCLE`, `PAINT` toegevoegd aan de "later"-lijst. |
+| B4 | `END` gebruikt in AC-003.5 zonder BR | BR-14 toegevoegd; AC-003.5 verwijst ernaar; AC-003.9 toegevoegd om END-stop na een `:`-statement te testen. |
+| B5 | `NEW` resette méér dan "regels wissen", niet gespecificeerd | BR-15 (`NEW`) en BR-16 (`RUN`) toegevoegd; AC-002.6 en AC-002.7 testen expliciet variabele-reset. |
+| B6 | `SAVE "NAAM"` zonder `CAS:`-prefix: gedrag onduidelijk | Domeinmodel → Band legt vast: zonder prefix = met `CAS:`-prefix. AC-007.7 testbaar. |
+| B7 | AC-006.3 "DOM-attribuut" niet gespecificeerd | AC-006.3 noemt `data-fg="15"` en `data-bg="4"`; Domeinmodel → Scherm bevestigt de attribuut-conventie. Palet blijft fase-2-materie. |
+| B8 | `Ctrl+C` als break-combi botst met browser-copy | BR-13 kiest Esc + `[STOP]`-knop; AC-010.4 aangepast. `Ctrl+C` blijft gewoon browser-copy. |
+| B9 | Case-sensitivity reserved words niet gespecificeerd | BR-17 toegevoegd; AC-001.9 (`print 2+2`) testbaar. |
+| B10 | `LOCATE`-grens hangt af van SCREEN-mode | AC-006.5 (SCREEN 0, kolom 41), AC-006.6 (SCREEN 1, kolom 33) en AC-006.7 (kolom/rij 0) herschreven; Domeinmodel → Scherm en impliciet via BR-geen expliciet, maar AC's dekken de grenzen volledig. |
+| K1 | `WHILE`/`WEND`/`DIM`/`REM` gereserveerd zonder gedrag | Bijlage A gesplitst; `WHILE`/`WEND` naar "later"; `DIM`/`REM` blijven in de in-scope-lijst omdat ze syntactisch nu al voorkomen (geen functioneel gedrag in fase 1 maar wel parse-vereist). *Besluit valt scherper in slice-doc 2 als iets anders blijkt.* |
+| K2 | Functies gereserveerd zonder BR/AC | BR-18 toegevoegd voor `INT`/`ABS`/`SGN`/`SQR`/`RND`; US-010 uitgebreid met AC's per functie. `SIN`/`COS`/`TAN` naar "later" in bijlage A. |
+| K3 | Operator `<>` niet in AC | AC-010.5 (`<>`) en AC-010.6 (`=`) toegevoegd. |
+| K4 | `localStorage`-quota niet expliciet begrensd | BR-12 noemt nu `setItem`-exception en de ~5–10 MB browser-grens. |
+| K5 | UI-strings bij `.BAS` niet-testbaar in fase 1 | AC-009.3, AC-009.4 en AC-008.4 markeren dat exacte tekst in het slice-doc van de betreffende slice wordt vastgelegd; open punt is overgenomen. |
+| K6 | `STEP 0` edge case niet testbaar | Edge case bij US-003 maakt expliciet hoe een test het observeert (100 iteraties / 100 ms), en dat Esc/`[STOP]` de break oplevert. |
+| K7 | Status-inconsistentie 00 vs 01 | Deze spec blijft "concept" tot akkoord; de status-wisseling van `00-product.md` wordt — als uit de review iets volgt dat 00 raakt — in een aparte commit gezet. (Deze review raakt 00 alleen in "Open vragen"; zie K8.) |
+| K8 | Open vragen 00 vs 01 inconsistent | `00-product.md` is in een losse Edit bijgewerkt: de open-vragen-sectie verwijst voor fase-1-niveau-vragen expliciet naar `01-functional.md`. |
+| K9 | Dubbele afdwinging variabelenaam-validatie | BR-3 markeert "éénmaal in parse-fase; runtime valideert niet opnieuw." |
+| K10 | `.BAS`-trailing-newline onduidelijk | Domeinmodel → Band legt expliciet vast: `\n` inclusief achter de laatste regel. AC-009.2 bevestigt. |
