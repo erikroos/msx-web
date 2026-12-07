@@ -1,7 +1,7 @@
 # Implementatie-plan — msx-web
 
 > **Fase 3.** Gate = slice 1 is de kleinst mogelijke end-to-end feature.
-> **Status:** concept (2026-12-07). Op akkoord + spec-review → `geaccepteerd`.
+> **Status:** concept (2026-12-07). Spec-review 2026-12-07 verwerkt (zie onderaan). Op akkoord gebruiker → `geaccepteerd`.
 
 Verwijzingen tussen `[haakjes]` zijn naar fase 1 (`01-functional.md`, BR/AC/US) of fase 2 (`02-technical.md`, ADRs).
 
@@ -9,16 +9,18 @@ Werk in **verticale slices**: elke slice levert iets dat end-to-end werkt en te 
 
 ## Slice-overzicht
 
-| # | Slice | US's / BR's (zwaartepunt) | Doel | Status |
-|---|-------|---------------------------|------|--------|
-| 1 | **Walking skeleton — REPL + PRINT** | US-001 (subset); BR-7, BR-11 (getal + string PRINT), BR-17 (case-insens keywords) | Vite+TS-project draait lokaal én op GitHub Pages; REPL op scherm; `PRINT 2+2` → `` ` 4 ` ``, `PRINT "HELLO"` → `` `HELLO` ``, syntax-fout toont `Syntax error`. | pending |
-| 2 | **Directe modus compleet** | US-001 rest; BR-3, BR-4, BR-5, BR-6, BR-18, AC-010.5–.19 | Variabelen, alle operators (`+ - * / \ MOD ^`, vergelijkingen, `AND`/`OR`/`NOT`/`XOR`), negatieven, floats, numerieke en string-functies (`INT`, `ABS`, `SGN`, `SQR`, `RND`, `LEN`, `LEFT$`, `RIGHT$`, `MID$`, `STR$`, `VAL`, `CHR$`, `ASC`). `?debug=1`-dev-panel. | pending |
-| 3 | **Programmamodus + besturing + break** | US-002, US-003; BR-1, BR-2, BR-8, BR-9, BR-13, BR-14, BR-15, BR-16 | Regelnummer-invoer, `LIST`/`RUN`/`NEW`, `GOTO`, `IF…THEN…ELSE`, `FOR…NEXT`, `GOSUB/RETURN`, `END`. Esc-break en `[STOP]`-knop (break-protocol uit `02-technical.md`). | pending |
-| 4 | **INPUT, DATA/READ/RESTORE** | US-004, US-005; BR-10 | Input-prompt tijdens `RUN`; `DATA`/`READ`/`RESTORE`; `?Redo from start`. | pending |
-| 5 | **Scherm & kleur** | US-006; `SCREEN`, `CLS`, `LOCATE`, `COLOR` | 40×24 / 32×24 tekstmodus, kleurschema uit ADR-0002, cursor + scroll, `data-fg`/`data-bg` op cellen. Voor SCREEN/COLOR gelden de defaults `COLOR 15, 4, 4` uit ADR-0002. | pending |
-| 6 | **Datarecorder** | US-007, US-008, US-009; BR-12 | `SAVE`/`LOAD` (en `CSAVE`/`CLOAD`); bibliotheekpaneel (lijst, klik = `LOAD`, verwijder); `.BAS`-upload/download; quota-mock-test. | pending |
-| 7 | *(later)* **Grafiek light** | Nieuwe AC's; buiten fase-1-scope | `PSET`, `LINE` op Canvas; eventueel `CIRCLE`, `PAINT`. Vraagt nieuwe spec-updates vóór bouwen. | out-of-scope fase 1 |
-| 8 | *(later)* **Listings-bibliotheek** | US-008 uitbreiding | Voorgeladen `.BAS`-programma's (eigen werk of expliciet vrij gelicentieerd); zoeken in het paneel. | out-of-scope fase 1 |
+Voor elke slice wordt per rij de volledige lijst AC's genoemd die de slice afsluit. "BR-partial" markeert een BR die meerdere slices raakt; de exacte sub-regel staat in de slice-doc.
+
+| # | Slice | US's | BR's | AC's | Doel | Status |
+|---|-------|------|------|------|------|--------|
+| 1 | **Walking skeleton — REPL + minimale PRINT** | US-001 (subset) | BR-7 (direct-mode-vorm), BR-11 (**positieve-integer + string branch**, geen wrap/scroll), BR-17 (parser case-insens; `LIST`-normalisatie komt pas in slice 3) | AC-001.1, AC-001.3, AC-001.11 | Vite+TS-project draait lokaal én op GitHub Pages; REPL op scherm; `PRINT 2+2` → `` ` 4 ` ``, `PRINT "HELLO"` → `` `HELLO` ``, `PRRINT 2+2` → `` `Syntax error` ``. Volledige `numbers.ts` wordt **niet** gebouwd in slice 1; alleen de branch voor niet-negatieve gehele getallen en strings. | pending |
+| 2 | **Directe modus compleet** | US-001 rest | BR-3, BR-4, BR-5, BR-6, BR-11 (overige branches: negatief, float, E-notatie), BR-18 | AC-001.2, AC-001.4–AC-001.10; AC-010.2 (direct-mode `Type mismatch`), AC-010.5–AC-010.19 | Variabelen; alle operators (`+ - * / \ MOD ^`, vergelijkingen, `AND`/`OR`/`NOT`/`XOR`); negatieven, floats, E-notatie; numerieke en string-functies; `?debug=1`-dev-panel. | pending |
+| 3 | **Programmamodus + besturing + break** | US-002, US-003 | BR-1, BR-2, BR-7 (programma-vorm `in <lijn>`), BR-8, BR-9, BR-13 (Break-protocol), BR-14, BR-15, BR-16, BR-17 (`LIST`-normalisatie), BR-19 (`:`-separator) | AC-002.1–.7; AC-003.1–.9; AC-010.1, AC-010.3, AC-010.4; `DIM` en `REM` als parse-only no-ops | Regelnummer-invoer, `LIST`/`RUN`/`NEW`, `GOTO`, `IF…THEN…ELSE`, `FOR…NEXT`, `GOSUB/RETURN`, `END`, multi-statement regels met `:`. Esc-break en `[STOP]`-knop via `AbortSignal` (`[02-technical.md Break-protocol]`). | pending |
+| 4 | **INPUT, DATA/READ/RESTORE** | US-004, US-005 | BR-10 | AC-004.1–.3; AC-005.1–.5 | Input-prompt tijdens `RUN` via INPUT-suspension-protocol (`[02-technical.md]`); `DATA`/`READ`/`RESTORE`; `?Redo from start`. | pending |
+| 5 | **Scherm & kleur** | US-006 | BR-11 (**wrap + scroll**), palette (ADR-0002) | AC-006.1–.9 | 40×24 / 32×24 tekstmodus, kleurschema uit ADR-0002, cursor + scroll, `data-fg`/`data-bg` op cellen. SCREEN/COLOR gebruikt defaults `COLOR 15, 4, 4` uit ADR-0002. | pending |
+| 6 | **Datarecorder — SAVE/LOAD + paneel + `.BAS`** | US-007, US-008, US-009 | BR-12 | AC-007.1–.7; AC-008.1–.4; AC-009.1–.4 | `SAVE`/`LOAD` (en `CSAVE`/`CLOAD`); bibliotheekpaneel (lijst, klik = `LOAD`, verwijder); `.BAS`-upload/download; quota-mock-test uit ADR-0003. | pending |
+| 7 | **Voorbeeld-listings + zoeken** | US-011 | — | AC-011.1–.5 | Voorgeladen listings (min. 3) met bron/licentie-metadata, read-only in het paneel; zoekveld; sluit `[00-product.md In scope]`-doel "doorzoekbare bibliotheek" af. | pending |
+| 8 | *(buiten fase 1)* **Grafiek light** | nieuwe US (nog te schrijven) | nieuwe BR's | — | `PSET`, `LINE` op Canvas; eventueel `CIRCLE`, `PAINT`. Vraagt eerst fase-0/1-updates. | out-of-scope fase 1 |
 
 Statussen: `pending` → `concept-slice-doc` → `in uitvoering` → `done (datum)`.
 
@@ -34,37 +36,40 @@ Statussen: `pending` → `concept-slice-doc` → `in uitvoering` → `done (datu
 
 ## Volgorde & motivatie
 
-- **Slice 1 (walking skeleton) eerst** — want de spec-driven-template-les was dat de deploy-pipeline (Vite base-path, GitHub Actions, Pages-URL) vaak later alsnog bugs blootlegt; met slice 1 is dat vanaf dag één geadresseerd. Het beperkt zich bewust tot drie AC's (`AC-001.1`, `AC-001.3`, een syntax-error) zodat de interpreter-werkdruk minimaal is maar het **end-to-end** toch echt is.
-- **Slice 2 (directe modus compleet)** — rond US-001 af en levert gelijk de brede functie- en operator-set (BR-5, BR-18). Dit maakt latere slices lichter: zodra programmamodus bestaat (slice 3), kunnen listings uit boeken al grotendeels lopen.
-- **Slice 3 (programmamodus + break)** — regelnummers + besturing + Esc/`[STOP]`. Break hoort hier omdat vanaf slice 3 een oneindige lus kan ontstaan (`STEP 0`, `GOTO`-cyclus); zonder break is slice 3 niet handmatig testbaar.
-- **Slice 4 (INPUT, DATA)** — scheidt interactieve input (`INPUT`) en inline data (`DATA/READ`) van de pure programmamodus; vraagt een eigen event-flow in de REPL (tekst-invoer tijdens `RUN`) die beter apart dan verweven met slice 3 gaat.
-- **Slice 5 (scherm & kleur)** — pas als er iets te kleuren is. SCREEN-mode-wissel en palette komen nu; het `[STOP]`-paneel en bibliotheek-paneel uit eerdere slices stonden al in de DOM, maar zonder MSX-kleur-look.
-- **Slice 6 (datarecorder)** — vraagt dat er iets te bewaren valt (programma bestaat). Dit sluit fase 1 af: alle US's uit `[01-functional.md]` zijn dan gedekt.
-- **Slice 7 en 8 (grafiek + bibliotheek)** vallen **buiten fase 1-scope**; hun specs moeten eerst opnieuw door fase 1 (nieuwe US's) voordat een slice-doc kan ontstaan.
+- **Slice 1 (walking skeleton) eerst** — de spec-driven-template-les was dat de deploy-pipeline (Vite base-path, GitHub Actions, Pages-URL) vaak later alsnog bugs blootlegt; met slice 1 is dat vanaf dag één geadresseerd. Drie AC's (`AC-001.1`, `AC-001.3`, `AC-001.11`) dekken: getal-printen, string-printen, error-pad — de drie minimale paden door de interpreter die ook latere slices gebruiken. `numbers.ts` wordt **branch-gewijs** opgebouwd (slice 1: positief-integer + string; slice 2: negatief/float/E-notatie); dit voorkomt dat slice 1 impliciet een volledige formatter dwingt.
+- **Slice 2 (directe modus compleet)** — rondt US-001 af; brede functie- en operator-set is dan beschikbaar wanneer programmamodus start. Hier worden E-notatie-drempels `[01-functional.md Open vragen]` scherp met testvoorbeelden.
+- **Slice 3 (programmamodus + break)** — regelnummers, besturing, én Esc/`[STOP]`-break. Break hoort hier omdat vanaf slice 3 een oneindige lus kan ontstaan (`STEP 0`, `GOTO`-cyclus); zonder break is slice 3 niet handmatig testbaar. BR-17 `LIST`-normalisatie hoort ook bij slice 3 (eerste keer dat `LIST` iets toont).
+- **Slice 4 (INPUT, DATA)** — scheidt interactieve input (`INPUT`) en inline data (`DATA/READ`) van pure programmamodus; `INPUT` heeft een eigen Promise-gebaseerd protocol dat beter apart dan verweven met slice 3 gaat (`[02-technical.md INPUT-suspension-protocol]`).
+- **Slice 5 (scherm & kleur)** — SCREEN-wissel, palette, wrap/scroll. Pas hier heeft BR-11's wrap/scroll een 40×24-grid om tegen te testen.
+- **Slice 6 (datarecorder)** — vraagt alleen dat er iets te bewaren valt (programma → slice 3). Kan daardoor **parallel** met slice 4 of 5, maar in dit plan sequentieel na 5 om testwerk niet te mengen.
+- **Slice 7 (voorbeeld-listings)** — vraagt slice 6 (bibliotheekpaneel bestaat); sluit `[00-product.md In scope]`-doel af. Ná slice 7 is fase 1 compleet.
+- **Slice 8 (grafiek light)** valt **buiten fase 1-scope**; vraagt eerst nieuwe US's en BR's (fase-1-wijziging), daarna een eigen slice-doc.
 
 **Afhankelijkheden samengevat:**
 
 ```
 Slice 1 ─► Slice 2 ─► Slice 3 ─► Slice 4
                        │
-                       ▼
-                     Slice 5 ─► Slice 6
-                                   │
-                                   ▼ (fase 1 af)
+                       ├─► Slice 5
+                       │
+                       └─► Slice 6 ─► Slice 7
 ```
 
-Slice 5 heeft slice 3 als voorwaarde omdat `CLS`/`LOCATE`/`COLOR` ook in programmamodus relevant zijn; slice 5 heeft slice 4 niet nodig en kan er desgewenst mee uitgewisseld worden, maar de huidige volgorde houdt slice 4 kleiner (geen scherm-kleur-tests nodig voor `INPUT`).
+Slice 6 heeft **alleen slice 3** nodig (programmamodus bestaat), niet slice 5. De huidige plan-volgorde (5 vóór 6) is een voorkeur, geen eis: als slice 5 later vastloopt op palette-details, kan slice 6 vooruitgeschoven worden zonder herschrijven.
+
+**Trigger voor slice 8** (en voor eventuele andere out-of-scope-slices): de gebruiker beslist dit na akkoord op fase-1-afronding (na slice 7). Nieuwe US's gaan dan door de volle gate (fase 0 → 1 → 2 → 3 → slice-doc).
 
 ## Risico's per slice
 
 | Slice | Grootste onbekenden |
 |-------|---------------------|
-| 1 | GitHub Pages subpath (`base: './'` of `/msx-web/`); deploy-workflow die bij eerste commit meteen werkt; REPL-focus-handling in de browser. |
-| 2 | Operator-prioriteit uit `[BR-5]` goed krijgen (bitwise `AND`/`OR`/`XOR` op `-1 = TRUE`); `[BR-11]` E-notatie-drempels (nu nog open — eerst in slice-doc vastleggen vóór bouwen). |
-| 3 | Break-protocol uit `[02-technical.md]`: de `AbortSignal`-check per 1000 statements moet onder de 100 ms yield-grens blijven, ook in jsdom. `GOSUB/FOR`-stack-max 16 testbaar maken zonder flakiness. |
-| 4 | `INPUT` is synchroon in MSX-BASIC maar de JS-event-loop is asynchroon — de yield-pauze uit `[02-technical.md]` moet kunnen "wachten op gebruikersinvoer" zonder de loop te blokkeren. Eerst in slice-doc uitwerken. |
-| 5 | SCREEN-mode-wissel wist het scherm `[AC-006.4]`; cursor-positie moet na scroll-wrap kloppen `[BR-11]`. Palette-RGB-mapping via CSS-variabelen in `screen/palette.ts` testbaar via DOM. |
-| 6 | `localStorage`-quota kan in jsdom niet echt worden overschreden; de mock-strategie uit `[02-technical.md]` en ADR-0003 is leidend. `.BAS`-import met niet-ASCII literals tegen de 64 KB (bytes, niet tekens) grens. |
+| 1 | GitHub Pages subpath (`base: './'` of `/msx-web/`); deploy-workflow die bij eerste commit meteen werkt; REPL-focus-handling cross-browser; `numbers.ts`-branching zodanig dat slice 2 er zonder herschrijven op kan voortbouwen. |
+| 2 | Operator-prioriteit uit `[BR-5]` goed krijgen (bitwise `AND`/`OR`/`XOR` op `-1 = TRUE`); `[BR-11]` E-notatie-drempels (nu nog open — eerst in slice-doc vastleggen vóór bouwen); float-edges zoals `PRINT 0.1 + 0.2` (precisie-artefacten, zie `[02-technical.md Weergave]`). |
+| 3 | Break-protocol uit `[02-technical.md]`: `AbortSignal`-check per 1000 statements moet onder de 100 ms yield-grens blijven, ook in jsdom. Multi-statement regels met `:` `[BR-19]` (FOR + `:` + NEXT op één regel), nested FOR-loops, `GOSUB` naar niet-bestaand regelnummer. `LIST`-sortering vraagt stabiele parser-output. |
+| 4 | `INPUT` is in MSX-BASIC synchroon; de JS-event-loop is asynchroon. `[02-technical.md INPUT-suspension-protocol]` dekt dit, maar de interactie met de yield-loop (break tijdens wachten) vraagt zorgvuldige tests. |
+| 5 | SCREEN-mode-wissel wist het scherm `[AC-006.4]`; cursor-positie na scroll-wrap `[BR-11]`. Palette-RGB-mapping via CSS-variabelen in `screen/palette.ts` testbaar via DOM. |
+| 6 | `localStorage`-quota kan in jsdom niet echt worden overschreden; de mock-strategie uit `[02-technical.md]` en ADR-0003 is leidend. `.BAS`-edge-cases: `\r\n` (Windows), BOM (`﻿`), pure `\r` (klassieke Mac), trailing lege regels — slice-doc kiest alles-of-niets-normalisatie óf expliciete regels per edge. |
+| 7 | Voorbeeld-listings-metadata (naam, bron, licentie) — welke drie worden meegeleverd? Alleen eigen werk of expliciet vrij gelicentieerd. Visuele scheiding voorbeeld- vs. bewaarde-listings in het paneel. |
 
 ## Deployment
 
@@ -77,7 +82,8 @@ Splits de deployment-validatie expliciet in twee delen:
   - Noteer in elk slice-doc wat lokaal **níét** bewijst: GitHub Pages' werkelijke subpath-resolver, HTTPS-headers, `localStorage`-quota per browser, Chrome/Firefox/Safari-afwijkingen (ADR-0003 houdt Playwright uitgesteld).
 - **Hosting (open tot de eerste echte deploy):**
   - Vraagt een GitHub-repository (open punt — zie *Open vragen*).
-  - `.github/workflows/deploy.yml` doet `vite build` en publisht `dist/` naar Pages (`actions/deploy-pages@v4`).
+  - `.github/workflows/deploy.yml` doet `vite build` en publisht `dist/` naar Pages (`actions/deploy-pages@v4`, `main` als enige triggerbranch — zie `[02-technical.md Hosting]`).
+  - CI-faalgedrag: rode build → laatste groene deploy blijft actief (`[02-technical.md Hosting]`).
   - Eerste deploy = eerste moment waarop de subpath-resolver, HTTPS, en de daadwerkelijke MIME-types gevalideerd zijn.
 - **Na elke deploy:** de lokale rooktest herhalen op de Pages-URL, inclusief een `SAVE`/`LOAD`-roundtrip (vanaf slice 6).
 
@@ -92,12 +98,42 @@ Elke slice haalt zijn eigen gate pas als:
 - [ ] Handmatig gecontroleerd (lokaal + Pages-deploy; minstens Chrome + één ander).
 - [ ] Code review gedaan (door jou, of door een review-agent met de spec in de hand).
 - [ ] Spec geüpdatet als er tijdens coden iets afweek (eerst spec, dan code).
+- [ ] **Niet-triviale tech-keuzes tijdens de slice → nieuwe ADR** (CLAUDE.md triage). Bijvoorbeeld: een performance-tweak die het break-protocol raakt, of een nieuwe dev-dependency.
 - [ ] Gecommit met slice-nummer en story-ID's.
 
 ## Open vragen (voor slice 1 of later)
 
-- **GitHub-repository-naam en -URL.** Voor Vite's `base` en de Pages-URL moet bekend zijn: wordt dit `erikroos/msx-web` (project-pages → `https://erikroos.github.io/msx-web/`), of een user/organization-pages-pattern? Besluit nemen vóór slice 1's deploy-workflow.
-- **Pages-base-path:** afhankelijk van bovenstaande. Vite `base: './'` werkt voor project-pages; `base: '/'` voor root-pages. In slice 1-doc expliciet zetten.
-- **E-notatie-drempels uit `[BR-11]`:** `[01-functional.md]` noemt dit als open punt dat in slice-doc slice 1 of 2 scherp wordt met concrete testvoorbeelden. Besluit valt daar.
-- **`SAVE`-bevestigings-prompt (`Ok`):** exacte spelling (`Ok`/`OK`/`Ready`) in slice 1-doc of 3-doc.
+- **GitHub-repository-naam en -URL.** Vite's `base` en de Pages-URL hangen hier van af: wordt dit `erikroos/msx-web` (project-pages → `https://erikroos.github.io/msx-web/`) of een user/organization-pages-pattern? Besluit vóór slice 1's deploy-workflow.
+- **Pages-base-path:** afhankelijk van bovenstaande. In slice 1-doc expliciet zetten.
+- **E-notatie-drempels uit `[BR-11]`:** `[01-functional.md Open vragen]` noemt dit — besluit in slice-doc slice 2, met concrete testvoorbeelden.
+- **`SAVE`-bevestigings-prompt (`Ok`):** exacte spelling in slice 1-doc of 3-doc.
 - **`CONT`-gedrag na `Break`:** `[01-functional.md Open vragen]` — besluit uiterlijk in slice-doc slice 3.
+- **Voorbeeld-listings — concrete set, bron, licentie:** minimaal 3 (AC-011.1). Keuze in slice-doc slice 7.
+- *Terug-verwijzing:* overige open vragen uit `[01-functional.md]` (LIST-bereik, `RND`-seed, MSX-karakterset, UI-foutmeldings-strings) worden per bijbehorende slice-doc besloten.
+
+---
+
+## Spec-review (2026-12-07)
+
+Gereviewd door een verse general-purpose subagent, op basis van `CLAUDE.md`, `00-product.md`, `01-functional.md`, `02-technical.md`, de ADRs en dit document (concept-versie vóór deze verwerking). Advies: `fix-eerst`.
+
+| # | Bevinding | Verwerkt in dit doc |
+|---|-----------|---------------------|
+| B1 | Slice 1 vroeg een syntax-error-AC die niet in fase 1 bestond | **AC-001.11** toegevoegd aan `01-functional.md` (`PRRINT 2+2` → `Syntax error`); slice 1 verwijst er expliciet naar. |
+| B2 | AC-010.1–.4 niet aan slices gealloceerd | Slice-tabel noemt nu per rij de volledige AC-lijst: AC-010.2 → slice 2; AC-010.1, AC-010.3, AC-010.4 → slice 3. |
+| B3 | BR-11 split slice 1/5 impliciet | Slice-tabel BR-kolom expliciet: slice 1 = "positief-integer + string branch" (geen wrap/scroll); slice 5 = "wrap + scroll". |
+| B4 | BR-11-omvang slice 1 ambiguous | Slice 1-doel maakt expliciet: `numbers.ts` wordt branch-gewijs opgebouwd; slice 1 heeft alleen de positief-integer + string branch; slice 2 vult aan. |
+| B5 | 5→6 dependency onjuist | Dependency-graaf omgezet naar `3 → {4, 5, 6}`; slice 5 vs. slice 6 is nu voorkeur, geen eis. |
+| B6 | Fase-0-scope "voorbeeld-listings, doorzoekbaar" niet in fase 1 | **US-011** toegevoegd aan `01-functional.md` (AC-011.1–.5); **slice 7** wordt "Voorbeeld-listings + zoeken" binnen fase 1; grafiek-light schuift op naar slice 8 (buiten fase 1). |
+| B7 | INPUT-asynchronie fase-2-gat | `02-technical.md` uitgebreid met *INPUT-suspension-protocol* (Promise-gebaseerd, reject bij break). Slice 4 risks verwijst ernaar. |
+| K1 | `:`-statement-separator zonder BR | **BR-19** toegevoegd aan `01-functional.md`; AC-003.9 herzien om `:` en `/` consistent te gebruiken. |
+| K2 | Float-edge-cases ontbrak in slice 2 risks | Slice 2 risks noemt nu expliciet `PRINT 0.1 + 0.2` en float-precisie-artefacten. |
+| K3 | `.BAS`-edge-cases ontbrak in slice 6 risks | Slice 6 risks noemt nu `\r\n`, BOM, pure `\r`, trailing lege regels. |
+| K4 | CI-faalgedrag ongedefinieerd | `02-technical.md Hosting` noemt nu expliciet: rode build → vorige deploy blijft actief. |
+| K5 | Branch-strategie `main` impliciet | `02-technical.md Hosting` expliciet: `main` als enige triggerbranch; feature-branches via PR. |
+| K6 | Trigger voor slice 8 (grafiek) onbepaald | *Volgorde & motivatie* zegt nu: gebruiker beslist na akkoord op fase-1-afronding; vraagt nieuwe US's en volle gate-pass. |
+| K7 | Gates-lijst mist ADR-trigger | Checklist uitgebreid: "Niet-triviale tech-keuzes tijdens de slice → nieuwe ADR". |
+| K8 | AC-notatie-inconsistentie `:` vs. `/` | `01-functional.md Notatie` vast; AC-003.9 herzien met `/` voor regel-overgang en `:` voor statement-separator (BR-19). |
+| K9 | BR-17 alleen aan slice 1 toegewezen | Slice 3 BR-kolom noemt BR-17 (`LIST`-normalisatie) expliciet; parser-case-insens blijft slice 1. |
+| K10 | Fase-1-open-vragen niet terug-genoemd | Open vragen in dit doc eindigt met expliciete terug-verwijzing naar `01-functional.md`. |
+| K11 | `DIM`/`REM` zonder slice-allocatie | Slice 3 AC-kolom noemt `DIM` en `REM` als parse-only no-ops. |

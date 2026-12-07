@@ -110,6 +110,7 @@
   - `SGN(x)` = −1 (x<0), 0 (x=0), 1 (x>0).
   - `SQR(x)` = √x; `x < 0` → `Illegal function call`.
   - `RND(x)` = pseudo-random in [0, 1). Argument `x` wordt geaccepteerd maar heeft in fase 1 geen aparte betekenis (MSX gebruikte `x` voor seed-controle; dat valt in slice-doc of uitgestelde beslissing).
+- **BR-19 Statement-separator `:`.** Meerdere statements op één BASIC-regel worden gescheiden door `:` (dubbele punt). Uitvoering: links naar rechts. `:` binnen een string-literal of een `REM`-commentaar wordt niet als separator behandeld. Bij `IF cond THEN stmt1 : stmt2 : …` horen alle statements aan de THEN-tak (MSX-BASIC-gedrag); een losse `ELSE`-tak moet dan vóór de laatste `:` staan.
 
 ## User stories
 
@@ -129,6 +130,7 @@
 - **AC-001.8** — Given een leeg scherm, when ik `PRINT 3.14` + Enter typ, then verschijnt `` ` 3.14 ` ``.
 - **AC-001.9** — Given een leeg scherm, when ik `print 2+2` + Enter typ (kleine letters), then verschijnt `` ` 4 ` `` (case-insensitief, BR-17).
 - **AC-001.10** — Given een leeg scherm, when ik `PRINT INT(-3.5)` + Enter typ, then verschijnt `` `-4 ` `` (BR-18 floor).
+- **AC-001.11** — Given een leeg scherm, when ik `PRRINT 2+2` + Enter typ (onbekende statement in directe modus), then verschijnt `` `Syntax error` `` zonder `in <regelnummer>`-suffix (BR-7); er wordt niets uitgevoerd.
 
 **Edge cases**
 
@@ -173,7 +175,7 @@
 - **AC-003.6** — Given `10 NEXT I` (zonder voorafgaande `FOR`), when `RUN`, then verschijnt `` `NEXT without FOR in 10` ``.
 - **AC-003.7** — Given `10 RETURN` (zonder voorafgaande `GOSUB`), when `RUN`, then verschijnt `` `RETURN without GOSUB in 10` ``.
 - **AC-003.8** — Given `10 GOTO 999` zonder regel 999, when `RUN`, then verschijnt `` `Undefined line number in 10` ``.
-- **AC-003.9** — Given `10 PRINT "A" : 20 END : 30 PRINT "B"`, when `RUN`, then verschijnt alleen `` `A` ``; regel 30 wordt niet uitgevoerd.
+- **AC-003.9** — Given `10 PRINT "A" : END` / `20 PRINT "B"`, when `RUN`, then verschijnt alleen `` `A` ``; regel 20 wordt niet uitgevoerd. (Hier is `:` een statement-separator binnen regel 10 — zie BR-19; `/` is de AC-notatie voor regel-overgang, zie *Notatie*.)
 
 **Edge cases**
 
@@ -304,6 +306,24 @@
 - **AC-010.18** — Given een leeg scherm, when ik `PRINT SQR(-1)` + Enter typ, then verschijnt `` `Illegal function call` ``.
 - **AC-010.19** — Given een leeg scherm, when ik drie keer `PRINT RND(1)` + Enter typ, then verschijnen drie getallen in `[0, 1)`, waarvan minstens twee verschillen *(voorkomt theoretische flakiness als twee samples toevallig gelijk zijn; de spec legt niet vast welke getallen exact — alleen range + distinctness).*
 
+### US-011 — Voorbeeld-listings in de bibliotheek
+
+**Als** gebruiker **wil ik** bij het openen van de app een aantal voorgeladen voorbeeld-listings zien én kunnen doorzoeken **zodat** ik meteen iets kan proberen zonder eerst zelf code te typen. Direct gevolg van `[00-product.md In scope]`: "kleine bibliotheek met voorbeeld-listings, doorzoekbaar via het datarecorder-paneel".
+
+**Acceptance criteria**
+
+- **AC-011.1** — Given een eerste bezoek (lege `localStorage`), when ik het bibliotheekpaneel open, then zie ik minstens drie voorbeeld-listings met herkenbare namen (bijv. `HELLO`, `GUESS`, `COUNT`), elk met de aanduiding dat het een voorbeeld-listing is.
+- **AC-011.2** — Given een voorbeeld-listing `HELLO`, when ik erop klik, then is het effect identiek aan `LOAD "CAS:HELLO"` (AC-008.2) en toont `LIST` de regels.
+- **AC-011.3** — Given het bibliotheekpaneel met voorbeeld- en bewaarde listings, when ik in het zoekveld `he` typ, then worden alleen listings getoond waarvan de naam `he` bevat (case-insensitief, BR-17).
+- **AC-011.4** — Given een voorbeeld-listing, when ik op het verwijder-icoon klik, then weigert het paneel verwijderen met een expliciete UI-melding (voorbeeld-listings zijn read-only). *(Exacte UI-tekst in het slice-doc van de voorbeeld-listings-slice.)*
+- **AC-011.5** — Elk voorbeeld-listing heeft in zijn metadata een `bron`- en `licentie`-veld (bijv. `"eigen werk / public domain"`); het paneel toont deze via een info-icoon of hover.
+
+**Edge cases**
+
+- Voorbeeld-listing en bewaarde listing met dezelfde naam → paneel toont beide, met visuele scheiding ("voorbeelden" vs. "mijn listings") of een suffix (`HELLO (voorbeeld)`).
+- Leeg zoekveld → toont alle listings.
+- Toekomstige configuratie zonder voorbeeld-listings → paneel toont alleen bewaarde listings zonder aparte "voorbeelden"-sectie.
+
 ## Edge cases over stories heen
 
 - **Oneindige lus:** altijd te stoppen met `[STOP]`/Esc (US-010 AC-010.4).
@@ -370,6 +390,7 @@ Beantwoord in dialoog op 2026-12-07 (vragen uit `00-product.md`):
 
 *Fase-2-gesloten:* palet (RGB-waarden kleurnummer 0–15 + SCREEN 0/1 defaults) → beantwoord in **ADR-0002**.
 
+- **Voorbeeld-listings — concrete set:** welke voorgeladen listings worden meegeleverd? Namen, inhoud, bron en licentie worden in het slice-doc van de voorbeeld-listings-slice vastgezet. Minimaal 3 (AC-011.1). Eigen werk of expliciet vrij gelicentieerd.
 - **`CONT` na `Break`:** MSX kent `CONT` voor hervatten na break; is dat voor de doel-listings nodig? Besluit valt in een slice-doc (uiterlijk slice 2); `CONT` staat voorlopig in bijlage A als "later".
 - **`LIST`-bereik (`LIST 20-50`):** MSX ondersteunde ranges; voorlopig aanname "wordt ondersteund", maar zonder hard AC. Scherp maken in slice 2 of een ADR.
 - **PRINT-formattering van E-notatie:** drempels (`|x| ≥ 10⁸` of `|x| < 10⁻⁴`) en exacte vorm (`1E+10` of `1E10`, `E-5` vs `E-05`) worden met testvoorbeelden vastgezet in het slice-doc van slice 1 (BR-11).
