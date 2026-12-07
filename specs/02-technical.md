@@ -1,7 +1,7 @@
 # Technische spec — msx-web
 
 > **Fase 2.** Gate = elke tech-keuze is herleidbaar naar een eis uit fase 1.
-> **Status:** concept (2026-12-07). Spec-review 2026-12-07 verwerkt (zie onderaan). Op akkoord gebruiker → `geaccepteerd`.
+> **Status:** geaccepteerd (2026-12-07). Spec-review 2026-12-07 verwerkt (zie onderaan).
 
 Verwijzingen tussen `[haakjes]` zijn naar fase 1 (`01-functional.md`, BR/AC/US), fase 0 (`00-product.md`) of de kick-off-dialoog (`[Dialoog 2026-12-07]` — tech-stack-afspraken die vóór fase 2 zijn gemaakt maar niet in fase 0 of 1 zijn genoteerd).
 
