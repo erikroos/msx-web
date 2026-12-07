@@ -16,8 +16,8 @@ Verwijzingen tussen `[haakjes]` zijn naar fase 1 (`01-functional.md`, BR/AC/US) 
 | UI-framework | **Geen** — Vanilla DOM + Canvas | `[Fase 0]`: expliciete keuze tegen React/Astro. Canvas pas vanaf latere slice (grafiek); tekstmodus `[US-006]` via DOM met `data-fg`/`data-bg` attributen `[AC-006.3]`. |
 | State/opslag | **`localStorage`** (geen DB) | `[BR-12]` en `[Band]` in domeinmodel; app is client-side-only. |
 | Tests (unit + integration) | **Vitest 2.x + jsdom 25.x** | Vitest is de native Vite-companion; jsdom biedt `localStorage` `[BR-12]`, DOM-attribuut-inspectie `[AC-006.3, AC-008.*]` en `KeyboardEvent` `[BR-13, AC-010.4]`. Zie ADR-0003. |
-| Tests (E2E) | *(voorgesteld: Playwright in latere slice; nog niet in fase 1)* | Vereist pas wanneer we real-browser-afwijkingen moeten valideren (Esc-handling per browser, `localStorage` quota-behavior). ADR-0003 beslist. |
-| Linter + formatter | *(voorgesteld: Biome 1.9+; zie ADR-0004)* | Eén tool voor lint + format; snel; minder config dan ESLint + Prettier. |
+| Tests (E2E) | **Uitgesteld tot latere slice** (ADR-0003) | Vereist pas wanneer we real-browser-afwijkingen moeten valideren (Esc-handling per browser, `localStorage` quota-behavior). |
+| Linter + formatter | **Biome 1.9+** (ADR-0004) | Eén tool voor lint + format; snel; minder config dan ESLint + Prettier. |
 | CI | **GitHub Actions** | Standaard-koppel met GitHub Pages. |
 | Hosting | **GitHub Pages** (statisch) | `[Fase 0]`: "statisch, hostbaar als statische site". Geen runtime-dependencies op de hosting. |
 
@@ -39,8 +39,9 @@ In de kolom *Afdwinging* staat **V** (validator in de code) of **Storage** (brow
 | Key | Waarde | Toelichting | Afdwinging |
 |-----|--------|-------------|-----------|
 | `msx-web:tape:<NAAM>` | JSON van `TapeEntry` | Eén entry per bewaard programma. `<NAAM>` is 1–6 tekens `[A-Z0-9_]` `[BR-12, Band]`. | **V** (SAVE-parser matcht `^[A-Z0-9_]{1,6}$`); **Storage** (`localStorage.setItem` werpt `QuotaExceededError` → `Device I/O error`). |
-| `msx-web:prefs:screen` | JSON `{ mode: 0\|1, color: { fg, bg, border } }` | Laatste gebruikte SCREEN-mode en COLOR-settings; optioneel in fase 1, wordt per slice besloten of dit persisteert. | **V** alleen (shape-check op read). |
 | `msx-web:prefs:lastProgramName` | string of leeg | Laatste `SAVE`-naam; gebruikt bij `.BAS`-download-filename (`[Band]`). | **V** (zelfde patroon als `<NAAM>`). |
+
+> **SCREEN/COLOR-persistentie** (eerder voorgestelde key `msx-web:prefs:screen`) is in fase 1 bewust **niet** geïmplementeerd: elke pagina-load start op `SCREEN 0` met default-kleur. Zie *Gesloten vragen*.
 
 ### TypeScript-types (normatief)
 
@@ -85,7 +86,7 @@ msx-web/
 ├── package.json
 ├── tsconfig.json
 ├── vite.config.ts
-├── biome.json                     # (indien ADR-0004 = Biome)
+├── biome.json
 ├── .github/workflows/deploy.yml
 ├── specs/                         # (reeds aanwezig)
 ├── src/
@@ -149,7 +150,7 @@ msx-web/
 | `typescript` | ^5.6 | Compiler |
 | `vitest` | ^2.1 | Unit + integration tests |
 | `jsdom` | ^25.0 | DOM-emulatie in tests `[AC-006.3, US-008]` |
-| `@biomejs/biome` | ^1.9 | Lint + format (indien ADR-0004 = Biome) |
+| `@biomejs/biome` | ^1.9 | Lint + format (ADR-0004) |
 
 **Browser-API's** die de app gebruikt (geen polyfills):
 
@@ -207,7 +208,7 @@ Geen `eval` of `new Function()`; de interpreter voert BASIC uit via de eigen AST
 | Integration (headless) | Vitest | Interpreter end-to-end voor elk AC uit fase 1: feed broncode, assert PRINT-output en foutmeldingen. Geen DOM nodig. |
 | DOM-integration | Vitest + jsdom | Scherm-grid-update met `data-fg`/`data-bg` `[AC-006.3]`; cursor-positie; scroll; bibliotheekpaneel klik → LOAD `[AC-008.2]`; verwijderen `[AC-008.3]`; .BAS upload/download `[US-009]`; Esc-break `[AC-010.4]`. |
 | Handmatig | — | Hoofdpaden per slice, vóór groen melding `[CLAUDE.md]`. |
-| E2E | *(voorgesteld voor latere slice; zie ADR-0003)* | Chrome/Firefox/Safari real-browser-check. |
+| E2E | **Uitgesteld** (ADR-0003) | Playwright wordt in een latere slice toegevoegd wanneer real-browser-afwijkingen onderzocht moeten worden. |
 
 **Vaste regels:**
 
@@ -226,15 +227,21 @@ Geen `eval` of `new Function()`; de interpreter voert BASIC uit via de eigen AST
 
 - **ADR-0001 — Eigen MSX-BASIC-interpreter in TypeScript (geen WebMSX in scope).** Status: `geaccepteerd`. Zie [`decisions/0001-eigen-interpreter.md`](decisions/0001-eigen-interpreter.md).
 - **ADR-0002 — TMS9918 palet-tabel (RGB-waarden kleurnummer 0–15).** Status: `geaccepteerd`. Zie [`decisions/0002-tms9918-palet.md`](decisions/0002-tms9918-palet.md). Sluit de laatste open vraag uit `00-product.md`.
-- **ADR-0003 — Teststack: Vitest + jsdom in fase 1; Playwright-additie uitgesteld.** Status: **`voorgesteld`** — vraagt akkoord van de gebruiker. Zie Open vragen hieronder.
-- **ADR-0004 — Linter/formatter: Biome 1.x i.p.v. ESLint + Prettier.** Status: **`voorgesteld`** — vraagt akkoord. Zie Open vragen.
+- **ADR-0003 — Teststack: Vitest + jsdom in fase 1; Playwright uitgesteld.** Status: `geaccepteerd`. Zie [`decisions/0003-teststack.md`](decisions/0003-teststack.md).
+- **ADR-0004 — Linter/formatter: Biome 1.x i.p.v. ESLint + Prettier.** Status: `geaccepteerd`. Zie [`decisions/0004-linter-biome.md`](decisions/0004-linter-biome.md).
 
 ## Gesloten vragen
 
-Fase-0-vraag "MSX-kleur-palet-definitie" is beantwoord met **ADR-0002** (TMS9918-tabel overgenomen uit publieke documentatie). De sectie *Open vragen* in `00-product.md` kan bij akkoord op deze fase 2 worden leeggemaakt / verwezen naar ADR-0002.
+**Fase 0-niveau:**
 
-## Open vragen (vraagt akkoord gebruiker vóór fase 3)
+- **MSX-kleur-palet-definitie** → **ADR-0002** (TMS9918-tabel overgenomen uit publieke documentatie).
 
-1. **Teststack (ADR-0003):** starten we met Vitest + jsdom en voegen we Playwright pas toe in een latere slice (minder tooling nu, risico dat we browser-specifieke bugs laat zien), of nemen we Playwright nu al mee (meer dekking, meer setup-werk)?
-2. **Linter/formatter (ADR-0004):** Biome (één tool, snel, één config) of ESLint + Prettier (klassiek, meer plugins/docs beschikbaar)?
-3. **`msx-web:prefs:screen`-persistentie:** wil je dat SCREEN-mode en COLOR-instellingen tussen sessies bewaard blijven, of elke sessie opnieuw op SCREEN 0 standaard-kleur starten? Fase 1 zegt hier niets over; voorstel = niet persisteren in fase 1 (eenvoud), eventueel in latere slice.
+**Fase 2-niveau (beantwoord 2026-12-07):**
+
+- **Teststack** → **ADR-0003** (Vitest + jsdom in fase 1; Playwright uitgesteld tot een latere slice).
+- **Linter/formatter** → **ADR-0004** (Biome 1.x; één tool, snel, één config).
+- **`msx-web:prefs:screen`-persistentie** → **niet persisteren in fase 1**. Elke pagina-load start op `SCREEN 0` met default-kleur. Als dat later irritant blijkt, bepaalt een nieuwe ADR of slice-doc de persistentie-regel.
+
+## Open vragen (voor fase 3 / latere slices)
+
+Alle fase-2-niveau-vragen zijn beantwoord via ADR-0001 t/m ADR-0004 (zie boven). Latere slice-docs leggen UX-details vast die hier niet horen; zie ook `[01-functional.md Open vragen]` voor fase-1-overloop (PRINT E-notatie-drempels, `CONT`-gedrag, `LIST`-bereik, `RND`-seed, UI-strings).
