@@ -1,7 +1,7 @@
 # Functionele spec — msx-web
 
 > **Fase 1.** Gate = elk acceptance-criterium is als test te schrijven, met concrete invoer; edge cases en grenzen benoemd.
-> **Status:** concept (2026-12-07). Bevindingen uit spec-review 2026-12-07 verwerkt (zie onderaan). Op akkoord van de gebruiker → `geaccepteerd`.
+> **Status:** geaccepteerd (2026-12-07). Bevindingen uit spec-review 2026-12-07 verwerkt (zie onderaan).
 
 **Notatie in deze spec:**
 
