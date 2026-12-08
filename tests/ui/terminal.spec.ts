@@ -77,4 +77,17 @@ describe('terminal (DOM-integration)', () => {
     expect(input.value).toBe('');
     expect(document.activeElement).toBe(input);
   });
+
+  it('twee opeenvolgende submits leveren twee rijen in volgorde (append-only)', () => {
+    const { form, input, output } = setupDOM();
+    input.value = 'PRINT 2+2';
+    submit(form);
+    input.value = 'PRINT "HELLO"';
+    submit(form);
+    expect(output.children.length).toBe(2);
+    expect(output.children[0]?.textContent).toBe(' 4 ');
+    expect(output.children[1]?.textContent).toBe('HELLO');
+    expect((output.children[0] as HTMLElement).dataset.kind).toBe('out');
+    expect((output.children[1] as HTMLElement).dataset.kind).toBe('out');
+  });
 });

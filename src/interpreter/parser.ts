@@ -46,7 +46,8 @@ export function parse(tokens: Token[]): Stmt {
       throw new SyntaxError('Syntax error');
     }
     advance();
-    const operands: Expr[] = [{ kind: 'IntLit', value: t.value }];
+    const head: Expr = { kind: 'IntLit', value: t.value };
+    const tail: Expr[] = [];
 
     while (true) {
       const p = peek();
@@ -56,14 +57,10 @@ export function parse(tokens: Token[]): Stmt {
       const next = peek();
       if (next.kind !== 'INT') throw new SyntaxError('Syntax error');
       advance();
-      operands.push({ kind: 'IntLit', value: next.value });
+      tail.push({ kind: 'IntLit', value: next.value });
     }
 
-    if (operands.length === 1) {
-      const only = operands[0];
-      if (!only) throw new SyntaxError('Syntax error');
-      return only;
-    }
-    return { kind: 'Add', operands };
+    if (tail.length === 0) return head;
+    return { kind: 'Add', operands: [head, ...tail] };
   }
 }

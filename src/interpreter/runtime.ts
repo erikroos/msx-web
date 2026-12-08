@@ -32,11 +32,12 @@ function evaluate(expr: Expr): number | string {
 
   let sum = 0;
   for (const operand of expr.operands) {
-    const v = evaluate(operand);
-    if (typeof v !== 'number') {
-      throw new SyntaxError('Syntax error');
+    if (operand.kind !== 'IntLit') {
+      throw new Error(
+        'parser invariant violated: Add expression contains non-IntLit operand (slice 1 parser only emits IntLit in Add; slice 2 will relax this via BR-4 Type mismatch)',
+      );
     }
-    sum += v;
+    sum += operand.value;
   }
   return sum;
 }

@@ -11,18 +11,20 @@ export function mountTerminal(doc: Document): void {
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const line = input.value;
-    const result = run(line);
+    try {
+      const line = input.value;
+      const result = run(line);
 
-    if (result !== null) {
-      const row = doc.createElement('div');
-      row.className = 'line';
-      row.dataset.kind = result.kind;
-      row.textContent = result.text;
-      output.appendChild(row);
+      if (result !== null) {
+        const row = doc.createElement('div');
+        row.className = 'line';
+        row.dataset.kind = result.kind;
+        row.textContent = result.text;
+        output.appendChild(row);
+      }
+    } finally {
+      input.value = '';
+      input.focus();
     }
-
-    input.value = '';
-    input.focus();
   });
 }

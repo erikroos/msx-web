@@ -154,8 +154,14 @@ Tests komen eerst en draaien eerst rood.
 - Monteer de terminal op een leeg `document`; type in `#cmd` + dispatch `submit`; `#output` bevat één `<div class="line" data-kind="out">` met `textContent === ' 4 '`.
 - Idem voor `PRINT "HELLO"` → `<div class="line" data-kind="out">HELLO</div>`.
 - Idem voor `PRRINT 2+2` → `<div class="line" data-kind="err">Syntax error</div>`.
+- **Twee opeenvolgende submits** (`PRINT 2+2` dan `PRINT "HELLO"`) → `#output.children.length === 2`, in volgorde `[' 4 ', 'HELLO']` (beschermt het append-only karakter tegen een per ongeluk-replace refactor).
 - Lege submit: `#output.children.length === 0`; `#cmd.value === ''`; focus blijft op `#cmd`.
 - Na elke submit (succes, error, leeg): `#cmd.value === ''` en `document.activeElement === #cmd`.
+
+### DOM-contract (`tests/index-html.spec.ts`)
+- `index.html` bevat `role="log"` en `aria-live="polite"` op `#output` (slice-doc §DOM-contract).
+- `index.html` bevat `aria-label="BASIC-invoer"` op `#cmd`.
+- Deze test beschermt het DOM-contract tegen regressies in `index.html` die de DOM-integration-tests zouden missen (die bouwen hun eigen HTML op).
 
 ### Handmatig (vóór groen melden)
 - Lokaal: `npm run dev` → Chrome op `http://localhost:5173/` → typ de drie regels + lege Enter, controleer exacte spatie-posities.
@@ -166,7 +172,7 @@ Tests komen eerst en draaien eerst rood.
 - **Safari-compatibiliteit** — Chrome + Firefox in slice 1 (aanname 12). Safari komt in slice 5 (rendering/kleur) of slice 6 (localStorage-quota).
 - **Pages-subpath cross-check** op een ander Pages-project in dezelfde account — zichtbaar pas bij de eerste echte deploy.
 - **`Ok`-prompt-weergave en spelling** — expliciet uitgesteld naar slice 3-doc (SAVE/CSAVE); slice 1 toont niets achter een succesvolle regel.
-- **a11y-attributen effectief** — `role="log"`, `aria-live="polite"`, `aria-label` worden gezet maar niet in een test gecheckt. Screenreader-validatie uitgesteld naar een latere slice.
+- **a11y-attributen effectief** — `role="log"`, `aria-live="polite"`, `aria-label` zijn nu **present-checked** in `tests/index-html.spec.ts`, maar daadwerkelijke screenreader-aankondigingen (VoiceOver/NVDA) worden niet gesimuleerd of gemeten. Effectieve a11y-validatie uitgesteld naar een latere slice.
 - **Performance-baseline** — geen metingen in slice 1; eerste benchmarks pas in slice 3 (break-yield-loop).
 - **localStorage** — niet gebruikt in slice 1.
 - **MIME-type `.BAS`** — slice 6.
@@ -238,8 +244,16 @@ Gereviewd door een verse general-purpose subagent, op basis van `CLAUDE.md`, de 
 | K10 | *Niet-gevalideerd*-lijst miste a11y, performance, `Ok`-prompt | Alle drie toegevoegd. |
 | K11 | Lexer-whitespace-test combineerde whitespace én case | Gesplitst in twee tests (whitespace-only, case-only). |
 
-## Code review (<datum>)
+## Code review (2026-12-08)
+
+Door `/code-review` (xhigh) op commit `d022fc0`. Geen correctness-bugs; 7 nits, alle gefixt:
 
 | # | Finding | Categorie | Fix |
 |---|---------|-----------|-----|
-|   |         |           |     |
+| 1 | `.github/workflows/deploy.yml` — `pages: write` + `id-token: write` op workflow-niveau geven de build-job (en dus elke dev-dep) onnodig OIDC-toegang | security-hygiene | Workflow-niveau alleen `contents: read`; `pages: write` + `id-token: write` verplaatst naar deploy-job. |
+| 2 | `src/ui/terminal.ts` — submit-handler mist try/finally; bij onverwachte exceptie blijft invoerregel vol en gaat focus kwijt | error-handling | Handler-body in `try { ... } finally { input.value = ''; input.focus(); }` gewikkeld. |
+| 3 | `tests/ui/terminal.spec.ts` — geen test voor twee opeenvolgende submits; een `replaceChildren`-regressie zou niet gevangen worden | test-coverage | Test toegevoegd die twee submits doet en `output.children.length === 2` + volgorde asserteert. |
+| 4 | DOM-contract (aria-live/role/aria-label) in `index.html` niet door test geborgd; `setupDOM` hardcodet eigen HTML | test-coverage | Nieuwe `tests/index-html.spec.ts` leest `index.html` en checkt de drie attributen. |
+| 5 | `src/interpreter/numbers.ts` — foutmelding "slice 1 subset of BR-11" rot zodra slice 2 de formatter uitbreidt | future-rot | Parenthese geschrapt; melding noemt alleen nog de contract-voorwaarde. |
+| 6 | `src/interpreter/parser.ts` — dode guard `if (!only) throw ...` om `noUncheckedIndexedAccess` te sussen; misleidt lezers | dead-code | `operands`-logica herschreven naar `first + rest`-paar; geen index-access meer, geen dode guard. |
+| 7 | `src/interpreter/runtime.ts` — dode `typeof v !== 'number'`-check in Add-evaluate die lijkt op runtime-validatie, maar parser garandeert IntLit-operanden | dead-code | Check vervangen door expliciete parser-invariant-assertie (non-`SyntaxError`, duidelijke tekst); slice 2 zal dit pad door `Type mismatch` vervangen. |
