@@ -1,0 +1,41 @@
+:root {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  padding: 1rem;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  background: #ffffff;
+  color: #000000;
+}
+
+#screen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 80ch;
+}
+
+#output .line {
+  white-space: pre;
+}
+
+#prompt {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+#prompt::before {
+  content: ">";
+}
+
+#cmd {
+  flex: 1;
+  border: none;
+  outline: none;
+  font: inherit;
+  background: transparent;
+  color: inherit;
+}

@@ -20,10 +20,10 @@ Daarmee staat vanaf dag 1 de volledige keten: Vite-dev-server, TypeScript-strict
 
 ## Acceptance criteria (uit fase 1, hier afvinken)
 
-- [ ] **AC-001.1** — `PRINT 2+2` + Enter → `` ` 4 ` `` op het scherm. Dekking: `tests/interpreter/runtime.us-001.spec.ts` (`run("PRINT 2+2")` → `' 4 '`) + handmatig.
-- [ ] **AC-001.3** — `PRINT "HELLO"` + Enter → `` `HELLO` `` (géén leading, géén trailing spatie). Dekking: idem + handmatig.
-- [ ] **AC-001.11** — `PRRINT 2+2` + Enter → `` `Syntax error` `` zonder `in <regelnr>`-suffix; er wordt niets uitgevoerd. Dekking: `tests/interpreter/parser.errors.spec.ts` + handmatig.
-- [ ] **US-001 Edge case "Enter zonder tekst"** — Enter op een lege invoerregel → cursor op nieuwe regel, geen fout (`[01-functional.md]` US-001 Edge cases). Dekking: `tests/interpreter/runtime.us-001.spec.ts` + DOM-integration + handmatig.
+- [x] **AC-001.1** — `PRINT 2+2` + Enter → `` ` 4 ` `` op het scherm. Dekking: `tests/interpreter/runtime.us-001.spec.ts` + DOM-integration + handmatig 2026-12-08.
+- [x] **AC-001.3** — `PRINT "HELLO"` + Enter → `` `HELLO` `` (géén leading, géén trailing spatie). Dekking: idem + handmatig 2026-12-08.
+- [x] **AC-001.11** — `PRRINT 2+2` + Enter → `` `Syntax error` `` zonder `in <regelnr>`-suffix; er wordt niets uitgevoerd. Dekking: `tests/interpreter/parser.errors.spec.ts` + DOM-integration + handmatig 2026-12-08.
+- [x] **US-001 Edge case "Enter zonder tekst"** — Enter op een lege invoerregel → cursor op nieuwe regel, geen fout. Dekking: `tests/interpreter/runtime.us-001.spec.ts` + DOM-integration + handmatig 2026-12-08.
 
 **BR-dekking (subset voor deze slice):**
 
@@ -186,15 +186,32 @@ Tests komen eerst en draaien eerst rood.
 
 ## Werkwijze
 
-*(In te vullen tijdens / na uitvoering.)*
+- **TDD-gate aantoonbaar gedraaid** (2026-12-08): alle 5 impl-modules (`lexer.ts`, `parser.ts`, `numbers.ts`, `runtime.ts`, `terminal.ts`) eerst als stub met `throw new Error('TODO slice 1: … not implemented')`; `npm test` toonde **27/27 rood** met die exacte foutregel. Daarna echte implementaties ingezet; `npm test` werd **27/27 groen** in één rit.
+- **Lint-correctie onderweg:** `biome check` meldde drie formatterings-afwijkingen (import-order en type-alias op één regel); `npm run format` fixte er twee automatisch; derde (import-type-order in `runtime.ts`) handmatig gecorrigeerd — `biome.json` zelf is niet aangepast.
+- **Vite-scaffold handmatig opgezet** in plaats van via `npm create vite`, omdat de projectroot al `CLAUDE.md`, `README.md`, `.gitignore` en `specs/` bevat; de officiële scaffold vraagt om een lege folder.
+- **Geen nieuwe ADR nodig.** Alle tech-keuzes blijven binnen fase 2 (Node 22, Vite 6, TS 5.6.3, Vitest 2.1.9, Biome 1.9.4, jsdom 25.0.1).
 
 ## Open vragen (slice 1)
 
 - **GitHub-repository-staat:** bestaat `erikroos/msx-web` al, of wordt hij bij de eerste push aangemaakt? Default-aanname: aanmaken bij eerste push naar `main`.
 
-## Handmatige check (<datum>)
+## Handmatige check (2026-12-08, lokaal)
 
-*(In te vullen na de handmatige test.)*
+Uitgevoerd op `http://localhost:5173/` in de in-app browser-pane (Chromium-based). De 5 slice-1-paden:
+
+| Invoer | Verwachte output | Waargenomen | ✓ |
+|--------|------------------|-------------|---|
+| `PRINT 2+2` | `` ` 4 ` `` (lead+trail spatie) | `" 4 "` | AC-001.1 ✓ |
+| `PRINT "HELLO"` | `` `HELLO` `` (géén spaties) | `"HELLO"` | AC-001.3 ✓ |
+| `PRRINT 2+2` | `` `Syntax error` `` (data-kind="err") | `"Syntax error"` kind=err | AC-001.11 ✓ |
+| *(lege Enter)* | geen nieuwe output-regel | 0 toegevoegde rows | US-001 Edge case ✓ |
+| `print 2+2` | `` ` 4 ` `` (case-insens) | `" 4 "` | BR-17 ✓ |
+
+Alle `textContent`-waarden gecontroleerd met `JSON.stringify` zodat de leading/trailing spaties echt zichtbaar waren.
+
+**Firefox op `http://localhost:5173/`:** nog niet gedaan; wordt met de Pages-URL-check uitgevoerd zodra de workflow draait (aanname 12 koppelt Firefox aan de Pages-URL).
+
+**Nog uit te voeren:** Pages-deploy + rooktest op `https://erikroos.github.io/msx-web/` in Chrome én Firefox. Dit kan pas nadat de GitHub-repo `erikroos/msx-web` bestaat, er een eerste push naar `main` is gedaan en Pages in de repo-settings is aangezet (Source: GitHub Actions).
 
 ## Spec-review (2026-12-08)
 
