@@ -10,17 +10,17 @@ de stijl van `recepten-app`.
 
 ## Status
 
-**Slice 1 (walking skeleton)** — Vite + TypeScript scaffold, REPL, lokaal werkende
-`PRINT 2+2`, `PRINT "HELLO"` en `PRRINT 2+2` → `Syntax error`. Pages-deploy
-staat klaar (`.github/workflows/deploy.yml`) maar wacht op push naar
-`erikroos/msx-web`.
+**Slice 1 (walking skeleton) — done** (2026-12-08). Live op
+https://erikroos.github.io/msx-web/. `PRINT 2+2`, `PRINT "HELLO"` en
+`PRRINT 2+2` → `Syntax error` werken in de browser (Chromium + Firefox);
+31/31 tests groen; CI/CD via GitHub Actions naar Pages.
 
 Specs:
 - Fase 0 — [`specs/00-product.md`](specs/00-product.md) ✓
 - Fase 1 — [`specs/01-functional.md`](specs/01-functional.md) ✓
 - Fase 2 — [`specs/02-technical.md`](specs/02-technical.md) ✓
 - Fase 3 — [`specs/03-plan.md`](specs/03-plan.md) ✓
-- Slice 1 — [`specs/slices/01-walking-skeleton.md`](specs/slices/01-walking-skeleton.md) (code gereed, deploy open)
+- Slice 1 — [`specs/slices/01-walking-skeleton.md`](specs/slices/01-walking-skeleton.md) ✓ done
 
 Zie [`CLAUDE.md`](CLAUDE.md) voor de regels per gate.
 

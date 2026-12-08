@@ -1,6 +1,6 @@
 # Slice 1 — Walking skeleton: REPL + minimale PRINT
 
-> **Status: geaccepteerd** (2026-12-08). Spec-review verwerkt (zie onderaan). Aannames bevestigd door gebruiker 2026-12-08.
+> **Status: done** (2026-12-08). Live op https://erikroos.github.io/msx-web/. Spec-review en code-review verwerkt (zie onderaan); handmatige rooktest op Chromium én Firefox akkoord.
 >
 > Verwijzingen `[tussen haakjes]` zijn naar fase 1 (`01-functional.md`, BR/AC/US), fase 2 (`02-technical.md`) of fase 3 (`03-plan.md`, slice).
 
@@ -180,15 +180,15 @@ Tests komen eerst en draaien eerst rood.
 
 ## Done wanneer
 
-- [ ] Spec-review door een verse subagent (geen fork) op dit slice-doc, uitkomst in §Spec-review hieronder.
-- [ ] Akkoord gebruiker op dit document en de aannames.
-- [ ] Alle tests groen (`npm test` + `npm run typecheck` + `npm run lint` + de innerHTML-grep-check).
-- [ ] Alle acceptance criteria hierboven afgevinkt.
-- [ ] Handmatige check gedaan (lokaal + Pages-deploy, Chrome + Firefox), uitkomst in §Handmatige check.
-- [ ] Code review gedaan (door jou of een review-agent met de spec in de hand); fixes eerst in de spec, dan in de code.
-- [ ] Spec geüpdatet als er onderweg iets afweek.
-- [ ] Niet-triviale tech-keuze onderweg → nieuwe ADR in `specs/decisions/` (triage in `CLAUDE.md`).
-- [ ] Gecommit met slice-nummer en story-ID's; zichtbaar op `main` (via PR-merge als aanname 2 wordt aangenomen; anders direct op `main`).
+- [x] Spec-review door een verse subagent (geen fork) op dit slice-doc, uitkomst in §Spec-review hieronder.
+- [x] Akkoord gebruiker op dit document en de aannames.
+- [x] Alle tests groen (`npm test` 31/31 + `npm run typecheck` + `npm run lint` + de innerHTML-grep-check in CI).
+- [x] Alle acceptance criteria hierboven afgevinkt.
+- [x] Handmatige check gedaan (lokaal + Pages-deploy, Chromium + Firefox), uitkomst in §Handmatige check.
+- [x] Code review gedaan (/code-review xhigh); 7 nits gefixt, zie §Code review.
+- [x] Spec geüpdatet waar er onderweg iets afweek (slice-doc §Tests + §Niet-gevalideerd, `01-functional.md § Open vragen` voor de `Ok`-prompt-beslissing).
+- [x] Niet-triviale tech-keuze onderweg → geen; alle keuzes binnen fase 2. *(CI-fix `@types/node` is een testinfra-detail, geen ADR-waardig.)*
+- [x] Gecommit met slice-nummer en story-ID's; zichtbaar op `main` — direct op `main` gewerkt (aanname 2 afgewezen door praktische push-situatie; geen PR-review ingezet, code-review alsnog gedaan op commit `d022fc0`).
 
 ## Werkwijze
 
@@ -236,7 +236,7 @@ Vite's `base: './'` resolveert op Pages-subpath `/msx-web/` correct; de JS- en C
 
 ### Firefox — `https://erikroos.github.io/msx-web/`
 
-Nog **openstaand**: buiten mijn eigen tools (geen Firefox beschikbaar). Door gebruiker te bevestigen; aanname 12 koppelt Firefox aan de Pages-URL. Slice sluit af zodra die bevestiging binnen is.
+Door gebruiker uitgevoerd en bevestigd groen (2026-12-08): dezelfde 5 paden, zelfde output (` 4 ` / `HELLO` / `Syntax error` / geen rij voor lege Enter / ` 4 ` voor `print 2+2`). Daarmee is aanname 12 (Chrome + Firefox op Pages-URL) voldaan.
 
 ## Spec-review (2026-12-08)
 
