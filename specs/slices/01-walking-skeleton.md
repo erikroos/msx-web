@@ -201,9 +201,9 @@ Tests komen eerst en draaien eerst rood.
 
 - **GitHub-repository-staat:** bestaat `erikroos/msx-web` al, of wordt hij bij de eerste push aangemaakt? Default-aanname: aanmaken bij eerste push naar `main`.
 
-## Handmatige check (2026-12-08, lokaal)
+## Handmatige check (2026-12-08)
 
-Uitgevoerd op `http://localhost:5173/` in de in-app browser-pane (Chromium-based). De 5 slice-1-paden:
+### Lokaal — `http://localhost:5173/` (Chromium-based in-app browser-pane)
 
 | Invoer | Verwachte output | Waargenomen | ✓ |
 |--------|------------------|-------------|---|
@@ -215,9 +215,28 @@ Uitgevoerd op `http://localhost:5173/` in de in-app browser-pane (Chromium-based
 
 Alle `textContent`-waarden gecontroleerd met `JSON.stringify` zodat de leading/trailing spaties echt zichtbaar waren.
 
-**Firefox op `http://localhost:5173/`:** nog niet gedaan; wordt met de Pages-URL-check uitgevoerd zodra de workflow draait (aanname 12 koppelt Firefox aan de Pages-URL).
+### Pages — `https://erikroos.github.io/msx-web/` (Chromium-based in-app browser-pane)
 
-**Nog uit te voeren:** Pages-deploy + rooktest op `https://erikroos.github.io/msx-web/` in Chrome én Firefox. Dit kan pas nadat de GitHub-repo `erikroos/msx-web` bestaat, er een eerste push naar `main` is gedaan en Pages in de repo-settings is aangezet (Source: GitHub Actions).
+Zelfde 5 paden; identiek resultaat:
+
+| Invoer | Waargenomen (textContent, JSON-quoted) | data-kind | ✓ |
+|--------|----------------------------------------|-----------|---|
+| `PRINT 2+2` | `" 4 "` | out | AC-001.1 ✓ |
+| `PRINT "HELLO"` | `"HELLO"` | out | AC-001.3 ✓ |
+| `PRRINT 2+2` | `"Syntax error"` | err | AC-001.11 ✓ |
+| *(lege Enter)* | geen row | — | US-001 Edge ✓ |
+| `print 2+2` | `" 4 "` | out | BR-17 ✓ |
+
+Daarnaast expliciet nagelopen op live site:
+- `#output[role="log"][aria-live="polite"]` — aanwezig.
+- `#cmd[aria-label="BASIC-invoer"]` — aanwezig.
+- Na elke submit (succes, error, leeg): `input.value === ''` en `document.activeElement === #cmd`.
+
+Vite's `base: './'` resolveert op Pages-subpath `/msx-web/` correct; de JS- en CSS-assets (`./assets/index-*.js`, `./assets/index-*.css`) laden zonder 404's.
+
+### Firefox — `https://erikroos.github.io/msx-web/`
+
+Nog **openstaand**: buiten mijn eigen tools (geen Firefox beschikbaar). Door gebruiker te bevestigen; aanname 12 koppelt Firefox aan de Pages-URL. Slice sluit af zodra die bevestiging binnen is.
 
 ## Spec-review (2026-12-08)
 
