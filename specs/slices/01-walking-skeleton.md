@@ -1,6 +1,6 @@
 # Slice 1 — Walking skeleton: REPL + minimale PRINT
 
-> **Status: concept** (2026-12-08). Spec-review verwerkt (zie onderaan). Code start pas na akkoord van de gebruiker op dit document, inclusief de aannames.
+> **Status: geaccepteerd** (2026-12-08). Spec-review verwerkt (zie onderaan). Aannames bevestigd door gebruiker 2026-12-08.
 >
 > Verwijzingen `[tussen haakjes]` zijn naar fase 1 (`01-functional.md`, BR/AC/US), fase 2 (`02-technical.md`) of fase 3 (`03-plan.md`, slice).
 
