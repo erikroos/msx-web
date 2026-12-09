@@ -1,6 +1,6 @@
 # Slice 2 — Directe modus compleet
 
-> **Status: done** (2026-12-09, Chromium + CI groen). Spec-review verwerkt; code-review verwerkt (3 nits bewust uit scope, zie §Code review). Firefox-check open voor de gebruiker. Twee fase-updates zijn vooraf gecommit:
+> **Status: done** (2026-12-09, Chromium + Firefox + CI groen). Spec-review verwerkt; code-review verwerkt (3 nits bewust uit scope, zie §Code review). Twee fase-updates zijn vooraf gecommit:
 > - `Fase 1: BR-5 herordend, BR-3a toegevoegd, BR-11 compleet, E-notatie gesloten` (`238878b`)
 > - `Fase 2: variables.ts toegevoegd aan § Modules` (`9031994`)
 >
@@ -267,7 +267,7 @@ Tests komen eerst en draaien eerst rood (CLAUDE.md § Werkwijze stap 4). Elk AC 
 - [x] Akkoord gebruiker op dit document en op alle 21 aannames.
 - [x] Alle tests groen (`npm test`: 187 pass, `npm run typecheck`, `npm run lint`).
 - [x] Alle acceptance criteria hierboven afgevinkt.
-- [x] Handmatige check gedaan (lokaal + Pages, Chromium groen; Firefox-check open voor de gebruiker).
+- [x] Handmatige check gedaan (lokaal + Pages, Chromium + Firefox groen).
 - [x] Code review (`/code-review` medium); F1 important + 2 nits verwerkt, 3 nits bewust uit scope geschoven.
 - [x] Niet-triviale tech-keuze onderweg → geen nieuwe ADR nodig. Parser-techniek (precedence-climbing) en float-representatie (modern IEEE 754) waren al vastgezet in aannames 7 en 3.
 - [x] Gecommit met slice-nummer en story-ID's; zichtbaar op `main`.
@@ -289,7 +289,7 @@ Tests komen eerst en draaien eerst rood (CLAUDE.md § Werkwijze stap 4). Elk AC 
 ## Handmatige check (2026-12-09)
 
 - Lokaal, Chromium (ingebouwde browser-pane, http://localhost:5173/?debug=1): 29 verschillende invoer-regels doorlopen, alle verwachte outputs matchen (inclusief alle 23 AC's + 3 edges + `print 2+2`-case-insens + 2 slice-1-regressies). Dev-panel toont tokens, AST, result en variabelen-tabel na elke run. Zonder `?debug=1` is het panel afwezig in de DOM. RND-distinctness gecheckt met 3 opeenvolgende trekkingen, allen in `[0, 1)` en onderling verschillend.
-- Pages/Firefox: nog te doen na push naar `main`.
+- Pages live op `https://erikroos.github.io/msx-web/`; Firefox-check akkoord (2026-12-09).
 
 ## Spec-review (2026-12-09)
 

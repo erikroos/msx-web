@@ -15,7 +15,7 @@ https://erikroos.github.io/msx-web/ (dev-panel via `?debug=1`).
 Variabelen, alle BR-5-operators, numerieke en string-functies,
 negatieven, floats en E-notatie werken in direct mode;
 `PRINT 0.1 + 0.2` toont het IEEE-artefact bewust. 187/187 tests groen
-(Chromium groen; Firefox-check open).
+(Chromium + Firefox groen).
 
 Specs:
 - Fase 0 — [`specs/00-product.md`](specs/00-product.md) ✓
