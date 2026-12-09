@@ -69,25 +69,27 @@
 - **BR-2 Regel-invoer.** `N tekst` → vervang/voeg toe. `N` + Enter zonder tekst → verwijder (geen fout als niet bestond). Geen regelnummer → direct mode: uitvoeren.
 - **BR-3 Variabelenaamgeving.** Letter, gevolgd door 0–39 letters/cijfers, optioneel `%`, `!`, `#` of `$` als suffix. Case-insensitief. Reserved words (bijlage A) zijn geen geldige variabelenamen → `Syntax error`. Validatie één keer in de parser; runtime valideert niet opnieuw.
 - **BR-4 Type-conversie.** Toekennen van number aan string of andersom → `Type mismatch`. Vergelijking tussen number en string → `Type mismatch`. Alleen `$` maakt een string-variabele; `%`, `!`, `#` wijzigen type noch gedrag.
-- **BR-5 Expressie-evaluatie.** Operator-prioriteit (hoog → laag):
-  1. `( … )`
-  2. unaire `-`, `+`
-  3. `^` (machtsverheffen)
-  4. `*`, `/`
-  5. `\` (integer-deling, resultaat = `INT(a/b)` — zie BR-18 voor `INT`), `MOD`
-  6. `+`, `-` (numbers); `+` op strings = concatenatie
-  7. `=`, `<>`, `<`, `>`, `<=`, `>=`
-  8. `NOT`
-  9. `AND`
-  10. `OR`, `XOR`
+- **BR-3a Assignment-statement.** `[LET] var = expr`. `LET` is optioneel; parser accepteert `A = 10` en `LET A = 10` identiek. Links van `=` moet een variabele staan; rechts een expressie van het matchende type (BR-4). Een `=` elders in een expressie is altijd de vergelijkings-operator uit BR-5, nooit een toekenning.
+- **BR-5 Expressie-evaluatie.** Operator-prioriteit (hoog → laag), met associativiteit per niveau:
+  1. `( … )` — groepering.
+  2. `^` (machtsverheffen) — **rechts-associatief** (MSX-conventie: `2^3^2 = 2^(3^2) = 512`, niet 64).
+  3. unaire `-`, `+` — **unair bindt losser dan `^`** (MSX-eigenaardigheid: `-3^2 = -(3^2) = -9`, niet `9`).
+  4. `*`, `/` — links-associatief.
+  5. `\` (integer-deling, resultaat = `INT(a/b)` — zie BR-18 voor `INT`), `MOD` — links-associatief.
+  6. `+`, `-` (numbers); `+` op strings = concatenatie — links-associatief.
+  7. `=`, `<>`, `<`, `>`, `<=`, `>=` — niet-chainable, worden in volgorde bitwise geëvalueerd (`A < B < C` ≡ `(A < B) < C`).
+  8. `NOT` — unair.
+  9. `AND` — links-associatief.
+  10. `OR`, `XOR` — links-associatief.
 
-  Logische operatoren werken bitwise (MSX-conventie): `FALSE = 0`, `TRUE = -1`.
+  Logische operatoren werken bitwise (MSX-conventie): `FALSE = 0`, `TRUE = -1`. Operanden voor bitwise worden eerst naar signed 16-bit integer afgerond (`-32768..32767`); een float wordt dus eerst gerond, een getal buiten range truncated. Vergelijkingen leveren `0` of `-1`.
 - **BR-6 Delen door nul.** `/`, `\` en `MOD` met noemer 0 → `Division by 0`. In programmamodus: met `in <regelnummer>` erachter.
 - **BR-7 Foutmelding-formaat.** Runtime-fout in programmamodus: exact `<Foutmelding> in <regelnummer>` op een nieuwe regel. In direct mode: exact `<Foutmelding>` zonder `in …`. **Uitzondering:** `?Redo from start` (INPUT-herinvoer) krijgt géén `in <regelnummer>`-suffix en wordt in beide modes exact zo getoond; zie bijlage B.
 - **BR-8 FOR-NEXT.** `FOR V = A TO B [STEP S]`: V wordt A; na elke `NEXT` wordt V met S verhoogd (default 1); lus eindigt als `V > B` (S > 0) of `V < B` (S < 0); het statement direct na de `NEXT` wordt uitgevoerd. `STEP 0` → oneindige lus (gebruiker moet breken via Esc of `[STOP]`). `NEXT` zonder matching `FOR` → `NEXT without FOR`.
 - **BR-9 GOSUB.** `GOSUB regelnr` stapelt de huidige positie en springt. `RETURN` haalt van de stack. `RETURN` zonder voorgaande `GOSUB` → `RETURN without GOSUB`. `GOSUB` naar niet-bestaand regelnummer → `Undefined line number`.
 - **BR-10 DATA/READ/RESTORE.** DATA-items staan in regelvolgorde in één gedeelde lijst. `READ V` neemt het volgende item; type-mismatch → `Type mismatch`. `RESTORE` zet pointer op begin; `RESTORE N` op eerste DATA ≥ regel N; `RESTORE N` waar geen DATA ≥ N bestaat → pointer na einde (volgende `READ` → `Out of DATA`). Meer `READ`s dan items → `Out of DATA`.
 - **BR-11 PRINT-gedrag.**
+  - `PRINT` zonder expressielijst → cursor naar nieuwe regel (één lege regel).
   - `PRINT expr` → print het resultaat gevolgd door een newline.
   - `PRINT expr;` → cursor blijft direct achter expr (geen newline).
   - `PRINT expr,` → cursor springt naar de volgende tab-kolom (elke 14 kolommen vanaf 1); geen newline.
@@ -393,7 +395,7 @@ Beantwoord in dialoog op 2026-12-07 (vragen uit `00-product.md`):
 - **Voorbeeld-listings — concrete set:** welke voorgeladen listings worden meegeleverd? Namen, inhoud, bron en licentie worden in het slice-doc van de voorbeeld-listings-slice vastgezet. Minimaal 3 (AC-011.1). Eigen werk of expliciet vrij gelicentieerd.
 - **`CONT` na `Break`:** MSX kent `CONT` voor hervatten na break; is dat voor de doel-listings nodig? Besluit valt in een slice-doc (uiterlijk slice 2); `CONT` staat voorlopig in bijlage A als "later".
 - **`LIST`-bereik (`LIST 20-50`):** MSX ondersteunde ranges; voorlopig aanname "wordt ondersteund", maar zonder hard AC. Scherp maken in slice 2 of een ADR.
-- **PRINT-formattering van E-notatie:** drempels (`|x| ≥ 10⁸` of `|x| < 10⁻⁴`) en exacte vorm (`1E+10` of `1E10`, `E-5` vs `E-05`) worden met testvoorbeelden vastgezet in het slice-doc van slice 1 (BR-11).
+- **PRINT-formattering van E-notatie (gesloten):** *Slice-2-doc `02-directe-modus-compleet` (2026-12-09)* zet vast: drempels `|x| ≥ 1E+15` of (x ≠ 0 en `|x| < 1E-04`); vorm `1E+08` (explicit sign, minimaal 2-cijferig exponent); leading dot (`.5` ipv `0.5`); IEEE 754 doubles met tot 15 significante cijfers (modern, geen MSX-single-precision afronding — afwijking van MSX1 bewust). Aanvankelijke BR-11-placeholder-regel voor `PRINT 1E10` is daarmee vervangen door de werkelijke drempel.
 - **Bevestigings-prompt na `SAVE`:** AC-007.1 noemt `` `Ok` `` als MSX-prompt; of we deze prompt na elke directe-modus-regel tonen, en wat de exacte spelling is (`Ok`/`OK`/`Ready`). *Beslissing slice-1-doc (2026-12-08):* slice 1 toont géén `Ok` na directe-modus-regels; de algehele beslissing + exacte spelling schuift door naar het slice-doc van slice 3 (programmamodus + besturing) of slice 6 (SAVE/CSAVE).
 - **`RND`-seed:** MSX gebruikte het argument van `RND` voor seed-controle (negatief = seed). Fase 1 negeert dit; of we later een deterministische seed-modus toevoegen is open.
 - **Niet-ASCII / MSX-karakterset:** fase 1 beperkt tot ASCII in literals; MSX-specifieke tekens via `CHR$(128+)` komen in een latere slice of worden bewust uit scope gehouden. Besluit in fase 2.
