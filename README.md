@@ -10,10 +10,12 @@ de stijl van `recepten-app`.
 
 ## Status
 
-**Slice 1 (walking skeleton) — done** (2026-12-08). Live op
-https://erikroos.github.io/msx-web/. `PRINT 2+2`, `PRINT "HELLO"` en
-`PRRINT 2+2` → `Syntax error` werken in de browser (Chromium + Firefox);
-31/31 tests groen; CI/CD via GitHub Actions naar Pages.
+**Slice 2 (directe modus compleet) — done** (2026-12-09). Live op
+https://erikroos.github.io/msx-web/ (dev-panel via `?debug=1`).
+Variabelen, alle BR-5-operators, numerieke en string-functies,
+negatieven, floats en E-notatie werken in direct mode;
+`PRINT 0.1 + 0.2` toont het IEEE-artefact bewust. 187/187 tests groen
+(Chromium groen; Firefox-check open).
 
 Specs:
 - Fase 0 — [`specs/00-product.md`](specs/00-product.md) ✓
@@ -21,6 +23,7 @@ Specs:
 - Fase 2 — [`specs/02-technical.md`](specs/02-technical.md) ✓
 - Fase 3 — [`specs/03-plan.md`](specs/03-plan.md) ✓
 - Slice 1 — [`specs/slices/01-walking-skeleton.md`](specs/slices/01-walking-skeleton.md) ✓ done
+- Slice 2 — [`specs/slices/02-directe-modus-compleet.md`](specs/slices/02-directe-modus-compleet.md) ✓ done
 
 Zie [`CLAUDE.md`](CLAUDE.md) voor de regels per gate.
 
@@ -42,7 +45,7 @@ Vereist Node 22 LTS (zie `.nvmrc`).
 ```bash
 npm install
 npm run dev          # Vite dev-server op http://localhost:5173/
-npm test             # Vitest (jsdom) — 27 tests in slice 1
+npm test             # Vitest (jsdom) — 187 tests na slice 2
 npm run typecheck    # tsc --noEmit (strict)
 npm run lint         # Biome check
 npm run build        # Vite build → dist/
