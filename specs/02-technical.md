@@ -102,11 +102,21 @@ type ScreenMode = 0 | 1;  // [Scherm, AC-006.4, AC-006.9]; andere modes → Ille
 
 ADR-0001 houdt `src/interpreter/` DOM-vrij. Het protocol tussen interpreter en UI:
 
-- De interpreter neemt bij constructie een `AbortSignal` (`new AbortController().signal`); de UI-laag houdt de bijbehorende `AbortController`.
-- Esc of klik op `[STOP]`-knop roept `controller.abort()`.
-- De interpreter-hoofdloop checkt `signal.aborted` bij elk yield-punt (zie §Niet-functionele eisen → Performance). Bij `true`: schrijf `` `Break in <currentLine>` `` naar het scherm, stop de loop, laat `variables`/`dataPointer` intact `[BR-13]`.
-- In direct mode (geen `currentLine`): `` `Break` `` zonder `in …`.
+- De scheduler neemt een `AbortSignal` (`new AbortController().signal`); de UI-laag houdt de bijbehorende `AbortController` en roept `controller.abort()` bij Esc of klik op `[STOP]`-knop.
+- De scheduler-hoofdloop checkt `signal.aborted` bij elk yield-punt (zie §Niet-functionele eisen → Performance). Bij `true`: schrijf `` `Break in <currentLine>` `` via de output-callback, stop de loop, laat `variables`/FOR-stack/GOSUB-stack/`dataPointer` intact `[BR-13]`.
+- In direct mode is er geen scheduler-loop (direct-mode-statements zijn sync); Break bestaat hier niet. Als een latere slice `STOP` als BASIC-statement toevoegt, krijgt die een eigen pad.
 - Tests voor `[AC-010.4]`: injecteer een eigen `AbortController`, run een lang programma, call `abort()`, assert de foutmelding en dat het programma gestopt is.
+
+### Runtime-contract (`[01-functional.md BR-2, BR-15, BR-16]`)
+
+Het runtime-publiek-contract scheidt **direct mode** (sync) van **programmamodus** (async, met break en incrementele output):
+
+- `runtime.run(line: string): RunResult | null` — synchroon. Eén statement of een `:`-separated chain in direct mode. Geeft één `{kind: 'out' | 'err', text}` terug, of `null` bij een geldige statement zonder output (zoals assignment). Bestaand gedrag uit slice 1/2.
+- `runtime.runProgram(program: Program, signal: AbortSignal, options?: { stepsPerYield?: number }): Promise<void>` — async. Loopt het programma in regelnummer-volgorde; yield elke `stepsPerYield` statements (default 1000) via `queueMicrotask`; checkt `signal.aborted` bij elk yield-punt.
+- `runtime.onOutput(cb: (text: string, kind: 'out' | 'err') => void): () => void` — registreert een callback voor incrementele output tijdens `runProgram`. Return-value is een unsubscribe-functie. Direct-mode-`run` blijft output via zijn return-value leveren, niet via deze callback.
+- Een `RUN`-statement in direct mode geeft `null` terug uit `run('RUN')`; de UI neemt `Program`, maakt een `AbortController`, en roept `runtime.runProgram(program, controller.signal)` aan. De incrementele output komt via `onOutput`.
+
+Deze scheiding zorgt dat alle slice-1/2-tests (die `run(line).text` sync aflezen) ongewijzigd blijven.
 
 Dit contract is **de enige manier** waarop de buitenwereld de interpreter onderbreekt. Geen `setTimeout`-trukjes, geen globale flags.
 
@@ -141,10 +151,13 @@ msx-web/
 │   │   ├── lexer.ts               # tokeniser; case-insensitief [BR-17]
 │   │   ├── parser.ts              # recursive-descent; case-insensitief
 │   │   ├── ast.ts                 # AST-node types
-│   │   ├── runtime.ts             # evaluator; yield-loop; break-check (Break-protocol)
+│   │   ├── runtime.ts             # evaluator; direct-mode `run(line)` sync + onOutput-callback voor async RUN
 │   │   ├── numbers.ts             # PRINT-formattering [BR-11]
 │   │   ├── functions.ts           # BR-18 (INT, ABS, SGN, SQR, RND + strings)
 │   │   ├── variables.ts           # BR-3/BR-3a/BR-4 variable store + type-defaults
+│   │   ├── program.ts             # Program-store: set/delete/sortedLines/clear [BR-1, BR-2, BR-15]
+│   │   ├── serializer.ts          # AST → canonical BASIC (BR-17 LIST-normalisatie)
+│   │   ├── scheduler.ts           # async runProgram(program, runtime, signal, opts); yield-loop + break-check
 │   │   ├── errors.ts              # foutmeldingen uit bijlage B
 │   │   └── types.ts               # TapeEntry, ProgramLine, enz.
 │   ├── screen/
@@ -156,7 +169,7 @@ msx-web/
 │   └── ui/
 │       ├── terminal.ts            # REPL: toetsenbord, Esc-break (AbortController), history
 │       ├── library.ts             # bibliotheekpaneel [US-008]
-│       └── stopButton.ts          # [STOP]-UI [BR-13]
+│       └── stop-button.ts         # [STOP]-UI + Esc-handler [BR-13]
 └── tests/
     ├── interpreter/
     │   ├── lexer.spec.ts
