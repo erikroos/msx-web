@@ -144,6 +144,7 @@ msx-web/
 │   │   ├── runtime.ts             # evaluator; yield-loop; break-check (Break-protocol)
 │   │   ├── numbers.ts             # PRINT-formattering [BR-11]
 │   │   ├── functions.ts           # BR-18 (INT, ABS, SGN, SQR, RND + strings)
+│   │   ├── variables.ts           # BR-3/BR-3a/BR-4 variable store + type-defaults
 │   │   ├── errors.ts              # foutmeldingen uit bijlage B
 │   │   └── types.ts               # TapeEntry, ProgramLine, enz.
 │   ├── screen/
@@ -255,7 +256,7 @@ Geen `eval` of `new Function()`; de interpreter voert BASIC uit via de eigen AST
 
 | Laag | Tool | Wat we testen |
 |------|------|----------------|
-| Unit | Vitest | Pure functies: lexer per token-type; parser per statement; `numbers.ts` (BR-11); `functions.ts` (BR-18); `errors.ts` (bijlage B); `palette.ts` (RGB-mapping + SCREEN 0 defaults); `bas.ts` (LF/CRLF-parsing). |
+| Unit | Vitest | Pure functies: lexer per token-type; parser per statement; `numbers.ts` (BR-11); `functions.ts` (BR-18); `variables.ts` (BR-3/BR-3a/BR-4); `errors.ts` (bijlage B); `palette.ts` (RGB-mapping + SCREEN 0 defaults); `bas.ts` (LF/CRLF-parsing). |
 | Integration (headless) | Vitest | Interpreter end-to-end voor alle AC's uit US-001, US-002, US-003, US-005, US-010: feed broncode, injecteer `AbortSignal`, assert PRINT-output en foutmeldingen. Geen DOM nodig. |
 | DOM-integration | Vitest + jsdom | US-004 (`INPUT` — synthetic keyboard events in REPL); AC-006.3 (`data-fg`/`data-bg`); cursor-positie; scroll; US-008 (bibliotheekpaneel klik → LOAD; verwijderen); US-009 (`.BAS` upload/download via `FileReader`/`Blob`); AC-010.4 (Esc-break via `AbortController`). |
 | Handmatig | — | Hoofdpaden per slice, vóór groen melding `[CLAUDE.md]`. |
