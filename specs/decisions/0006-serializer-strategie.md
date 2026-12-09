@@ -1,6 +1,6 @@
 # ADR-0006 — Serializer-strategie voor `LIST`-normalisatie
 
-- **Status:** voorgesteld
+- **Status:** geaccepteerd
 - **Datum:** 2026-12-09
 
 ## Context

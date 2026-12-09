@@ -1,6 +1,6 @@
 # ADR-0005 — Scheduler + runtime-contract voor programmamodus
 
-- **Status:** voorgesteld
+- **Status:** geaccepteerd
 - **Datum:** 2026-12-09
 
 ## Context

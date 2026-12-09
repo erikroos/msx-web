@@ -1,6 +1,6 @@
 # Slice 3 — Programmamodus + besturing + break
 
-> **Status: concept-r2** (2026-12-09, na verwerking spec-review `concept`). Code start pas na gebruikers-akkoord op dit document. Fase-1, fase-2 en de twee bijbehorende ADR's zijn al in deze zelfde commit-sequence voorbereid (zie §Spec-review verwerking).
+> **Status: geaccepteerd** (2026-12-09, gebruikers-akkoord op concept-r2). ADR-0005 en ADR-0006 zijn hierbij gepromoveerd naar `geaccepteerd`. Bouw start: TDD per Aanname, tests eerst rood.
 >
 > Verwijzingen `[tussen haakjes]` zijn naar fase 1 (`01-functional.md`), fase 2 (`02-technical.md`), fase 3 (`03-plan.md`) of eerdere slice-docs.
 
