@@ -1,6 +1,6 @@
 # Slice 2 — Directe modus compleet
 
-> **Status: concept — bevindingen spec-review verwerkt** (2026-12-09, review-datum). Code start pas na akkoord van de gebruiker op dit document (inclusief de aannames). Twee fase-updates zijn vooraf gecommit:
+> **Status: geaccepteerd** (2026-12-09, gebruiker akkoord). Spec-review verwerkt; bouw gestart. Twee fase-updates zijn vooraf gecommit:
 > - `Fase 1: BR-5 herordend, BR-3a toegevoegd, BR-11 compleet, E-notatie gesloten` (`238878b`)
 > - `Fase 2: variables.ts toegevoegd aan § Modules` (`9031994`)
 >
