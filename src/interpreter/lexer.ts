@@ -27,6 +27,8 @@ const KEYWORDS: ReadonlySet<string> = new Set([
   'RUN',
   'DIM',
   'REM',
+  'STOP',
+  'CONT',
   'DATA',
   'READ',
   'RESTORE',
@@ -115,6 +117,15 @@ export function tokenize(source: string): Token[] {
       }
       const base = source.slice(start, i - (suffix.length > 0 ? 1 : 0)).toUpperCase();
       const withSuffix = base + suffix;
+      // REM slurpt de rest van de regel als commentaar-tekst (BR-19: `:` binnen
+      // REM is géén separator). Produceer KW REM + STRING(resterende tekst).
+      if (suffix === '' && base === 'REM') {
+        tokens.push({ kind: 'KW', name: 'REM' });
+        const textStart = i;
+        i = n;
+        tokens.push({ kind: 'STRING', value: source.slice(textStart, i) });
+        continue;
+      }
       // KEYWORD-check: zowel woord zonder suffix als woord met $-suffix (string-functies)
       if (KEYWORDS.has(withSuffix)) {
         tokens.push({ kind: 'KW', name: withSuffix });
@@ -172,7 +183,8 @@ export function tokenize(source: string): Token[] {
       ch === '=' ||
       ch === '(' ||
       ch === ')' ||
-      ch === ','
+      ch === ',' ||
+      ch === ':'
     ) {
       tokens.push({ kind: 'OP', op: ch });
       i++;

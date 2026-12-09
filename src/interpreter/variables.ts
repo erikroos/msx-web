@@ -34,4 +34,8 @@ export class Variables {
   snapshot(): Record<string, number | string> {
     return Object.fromEntries(this.values);
   }
+
+  clear(): void {
+    this.values.clear();
+  }
 }

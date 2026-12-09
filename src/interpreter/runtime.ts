@@ -2,36 +2,87 @@ import { MsxError, divisionByZero, syntaxError, typeMismatch } from './errors';
 import { callFunction } from './functions';
 import { type Token, tokenize } from './lexer';
 import { formatNumber } from './numbers';
-import { type BinaryOp, type Expr, type Stmt, parse } from './parser';
+import { type BinaryOp, type Expr, type ParseResult, type Stmt, parse } from './parser';
+import { Program } from './program';
+import { type SchedulerOptions, runProgram as runProgramAsync } from './scheduler';
+import { stringifyStmts } from './serializer';
 import { Variables } from './variables';
 
-export type RunResult = { kind: 'out'; text: string } | { kind: 'err'; text: string };
+export type RunResult =
+  | { kind: 'out'; text: string }
+  | { kind: 'err'; text: string }
+  | { kind: 'async' };
 
 export interface RunTrace {
   source: string;
   tokens: Token[] | null;
-  ast: Stmt | null;
+  ast: ParseResult | null;
   result: RunResult | null;
 }
+
+export type OutputCallback = (text: string, kind: 'out' | 'err') => void;
 
 export interface Runtime {
   run(line: string): RunResult | null;
   runWithTrace(line: string): { result: RunResult | null; trace: RunTrace };
+  runProgram(signal: AbortSignal, options?: SchedulerOptions): Promise<void>;
+  onOutput(cb: OutputCallback): () => void;
   variables: Variables;
+  program: Program;
+}
+
+/** Scheduler-facing view on the runtime. Not exported through the public barrel. */
+export interface InternalRuntime extends Runtime {
+  setCurrentLine(line: number | null): void;
+  getVar(name: string): number | string;
+  setVar(name: string, value: number | string): void;
+  evalExpr(expr: Expr): number | string;
+  executeInline(stmt: Stmt): RunResult | null;
+  emitOutput(text: string, kind: 'out' | 'err'): void;
+  emitError(text: string): void;
 }
 
 export function createRuntime(): Runtime {
   const variables = new Variables();
+  const program = new Program();
+  const outputCbs = new Set<OutputCallback>();
+  let currentLine: number | null = null;
+
+  const emit = (text: string, kind: 'out' | 'err'): void => {
+    for (const cb of outputCbs) cb(text, kind);
+  };
+
+  const internal: InternalRuntime = {
+    run: (line: string) => run(line),
+    runWithTrace: (line: string) => runWithTrace(line),
+    runProgram: (signal, opts) => runProgramAsync(program, internal, signal, opts),
+    onOutput: (cb) => {
+      outputCbs.add(cb);
+      return () => outputCbs.delete(cb);
+    },
+    variables,
+    program,
+    setCurrentLine: (line) => {
+      currentLine = line;
+    },
+    getVar: (name) => variables.get(name),
+    setVar: (name, value) => variables.set(name, value),
+    evalExpr: (expr) => evaluate(expr, variables),
+    executeInline: (stmt) => executeInline(stmt),
+    emitOutput: (text, kind) => emit(text, kind),
+    emitError: (text) => emit(text, 'err'),
+  };
 
   function runWithTrace(line: string): { result: RunResult | null; trace: RunTrace } {
     const trace: RunTrace = { source: line, tokens: null, ast: null, result: null };
     if (line.trim() === '') return { result: null, trace };
+    currentLine = null;
     try {
       const tokens = tokenize(line);
       trace.tokens = tokens;
       const ast = parse(tokens);
       trace.ast = ast;
-      const result = execute(ast, variables);
+      const result = executeParseResult(ast);
       trace.result = result;
       return { result, trace };
     } catch (e) {
@@ -48,34 +99,113 @@ export function createRuntime(): Runtime {
     return runWithTrace(line).result;
   }
 
-  return { run, runWithTrace, variables };
+  function executeParseResult(result: ParseResult): RunResult | null {
+    if (result.kind === 'ProgramLine') {
+      program.set(result.lineNumber, result.stmts);
+      return null;
+    }
+    if (result.kind === 'DeleteLine') {
+      program.delete(result.lineNumber);
+      return null;
+    }
+    const stmts = result.stmts;
+    if (stmts.length === 0) return null;
+    // Detect RUN anywhere in a direct-mode statement list.
+    for (const s of stmts) {
+      if (s.kind === 'Run') {
+        // Signal async; caller (UI) starts runProgram.
+        return { kind: 'async' };
+      }
+    }
+    // Single-stmt direct mode: behoud bestaand slice-1/2-gedrag (één RunResult terug).
+    if (stmts.length === 1) {
+      return executeInline(stmts[0] as Stmt);
+    }
+    // Multi-stmt: elke output via de callback; return null.
+    for (const s of stmts) {
+      const r = executeInline(s);
+      if (r !== null && r.kind !== 'async') emit(r.text, r.kind);
+    }
+    return null;
+  }
+
+  function executeInline(stmt: Stmt): RunResult | null {
+    switch (stmt.kind) {
+      case 'Assign': {
+        const value = evaluate(stmt.expr, variables);
+        variables.set(stmt.name, value);
+        return null;
+      }
+      case 'Print': {
+        if (stmt.expr === null) return { kind: 'out', text: '' };
+        const value = evaluate(stmt.expr, variables);
+        if (typeof value === 'number') return { kind: 'out', text: formatNumber(value) };
+        return { kind: 'out', text: value };
+      }
+      case 'Dim':
+      case 'Rem':
+      case 'End':
+        // No-op in direct mode; End tijdens RUN wordt door scheduler als 'end' afgehandeld.
+        return null;
+      case 'List': {
+        const lines = program.sortedLines();
+        for (const ln of lines) {
+          if (stmt.mode === 'single' && ln !== stmt.from) continue;
+          if (stmt.mode === 'from' && stmt.from !== null && ln < stmt.from) continue;
+          if (stmt.mode === 'to' && stmt.to !== null && ln > stmt.to) continue;
+          if (stmt.mode === 'range' && stmt.from !== null && stmt.to !== null) {
+            if (ln < stmt.from || ln > stmt.to) continue;
+          }
+          const stmts = program.getStmts(ln);
+          if (stmts !== null) emit(`${ln} ${stringifyStmts(stmts)}`, 'out');
+        }
+        return null;
+      }
+      case 'New':
+        program.clear();
+        variables.clear();
+        return null;
+      case 'Run':
+        // Direct-mode RUN komt via executeParseResult's async-signaal. Scheduler
+        // raakt dit pad niet aan (zie scheduler.ts).
+        return { kind: 'async' } as RunResult;
+      case 'Goto':
+      case 'Gosub':
+      case 'Return':
+      case 'For':
+      case 'Next':
+        // Deze control-flow-statements vereisen een scheduler + programma-context;
+        // in direct mode (buiten een RUN) hebben ze geen zinvol gedrag en zijn
+        // uit slice-3-scope.
+        throw syntaxError();
+      case 'If': {
+        const condVal = evaluate(stmt.cond, variables);
+        if (typeof condVal !== 'number') throw syntaxError();
+        const branch = condVal !== 0 ? stmt.thenStmts : stmt.elseStmts;
+        if (branch === null) return null;
+        // Direct-mode IF: branches mogen alleen inline-safe stmts bevatten.
+        let last: RunResult | null = null;
+        for (const s of branch) {
+          const r = executeInline(s);
+          if (r !== null && r.kind !== 'async') {
+            if (last !== null) emit(last.text, last.kind);
+            last = r;
+          }
+        }
+        return last;
+      }
+    }
+  }
+
+  return internal;
 }
 
 /**
  * Convenience voor éénregelige expressies zonder state-opbouw: elke call
- * krijgt een verse Runtime, dus toewijzingen leven niet voort. Tests die
- * variabele-state over meerdere regels willen zien, gebruiken expliciet
- * `createRuntime()`.
+ * krijgt een verse Runtime, dus toewijzingen leven niet voort.
  */
 export function run(line: string): RunResult | null {
   return createRuntime().run(line);
-}
-
-function execute(stmt: Stmt, variables: Variables): RunResult | null {
-  if (stmt.kind === 'Assign') {
-    const value = evaluate(stmt.expr, variables);
-    variables.set(stmt.name, value);
-    return null;
-  }
-  // Print
-  if (stmt.expr === null) {
-    return { kind: 'out', text: '' };
-  }
-  const value = evaluate(stmt.expr, variables);
-  if (typeof value === 'number') {
-    return { kind: 'out', text: formatNumber(value) };
-  }
-  return { kind: 'out', text: value };
 }
 
 function evaluate(expr: Expr, variables: Variables): number | string {
@@ -102,7 +232,6 @@ function evalUnary(op: '-' | '+' | 'NOT', v: number | string): number {
   if (typeof v !== 'number') throw typeMismatch();
   if (op === '-') return -v;
   if (op === '+') return v;
-  // NOT bitwise op signed 16-bit
   return toInt16(~toInt16(Math.round(v)));
 }
 
@@ -120,11 +249,27 @@ function evalBinary(op: BinaryOp, left: number | string, right: number | string)
   if (op === '+' && typeof left === 'string' && typeof right === 'string') {
     return left + right;
   }
-  // String vergelijkingen — slice 2 scope: niet ondersteund; type-strings geven Type mismatch
   if (typeof left !== typeof right) throw typeMismatch();
   if (typeof left === 'string') {
-    // String op (anders dan +) niet in scope slice 2
-    throw typeMismatch();
+    // String-vergelijkingen (BR-5 regel 7) — lexicografisch; TRUE=-1, FALSE=0.
+    const a = left;
+    const b = right as string;
+    switch (op) {
+      case '=':
+        return a === b ? -1 : 0;
+      case '<>':
+        return a !== b ? -1 : 0;
+      case '<':
+        return a < b ? -1 : 0;
+      case '>':
+        return a > b ? -1 : 0;
+      case '<=':
+        return a <= b ? -1 : 0;
+      case '>=':
+        return a >= b ? -1 : 0;
+      default:
+        throw typeMismatch();
+    }
   }
   const a = left as number;
   const b = right as number;
@@ -140,12 +285,10 @@ function evalBinary(op: BinaryOp, left: number | string, right: number | string)
       return a / b;
     case '\\': {
       if (b === 0) throw divisionByZero();
-      // BR-5 regel 5: INT(a/b), en BR-18 definieert INT als floor.
       return Math.floor(a / b);
     }
     case 'MOD': {
       if (b === 0) throw divisionByZero();
-      // Consistent met \: a - (a \ b) * b, met floor-gebaseerde \.
       return a - Math.floor(a / b) * b;
     }
     case '^':
@@ -169,6 +312,5 @@ function evalBinary(op: BinaryOp, left: number | string, right: number | string)
     case 'XOR':
       return toInt16(toInt16Rounded(a) ^ toInt16Rounded(b));
   }
-  // Compiler safety
   throw syntaxError();
 }

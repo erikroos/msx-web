@@ -237,7 +237,7 @@ Geen `eval` of `new Function()`; de interpreter voert BASIC uit via de eigen AST
 - **Performance:**
   - **Doel (lokaal, developer-machine):** `FOR I = 1 TO 10000 : PRINT I : NEXT` draait binnen 2 s. Dit is géén AC maar een `vitest bench`-doel dat op een developer-machine wordt gevalideerd — niet in CI.
   - **CI-grens:** dezelfde benchmark mag op GitHub Actions ≤ 5 s duren (losser; shared-runner-fluctuaties). Overschrijding faalt de CI.
-  - **Yield-strategie:** een lopende `RUN` yield elke **1000 statements** of bij elke `PRINT`-wrap, afhankelijk van wat eerst komt. Yield gebeurt via `await new Promise(resolve => queueMicrotask(resolve))` (microtask-yield; houdt call-stack platt, geeft event-loop ruimte voor Esc).
+  - **Yield-strategie:** een lopende `RUN` yield elke **1000 statements** (default `stepsPerYield`, overridable; zie fase-2 § Runtime-contract en slice-3-doc). Yield gebeurt via `await new Promise(resolve => setTimeout(resolve, 0))` (macrotask-yield). *Keuze-geschiedenis:* tijdens slice-3-bouw bleek `queueMicrotask` de macrotask-queue te starven — `setInterval` en `setTimeout` kregen geen slot, dus Esc-callbacks en `[STOP]`-clicks arriveerden niet binnen een lopende scheduler-loop. Macrotask-yield via `setTimeout(resolve, 0)` lost dat op; de call-stack blijft nog steeds plat.
   - Scherm-render per cel via DOM-attributen; geen full-re-render.
 
 - **Security:**

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { tokenize } from '../../src/interpreter/lexer';
-import { parse } from '../../src/interpreter/parser';
+import { type ParseResult, type Stmt, parse } from '../../src/interpreter/parser';
 import { createRuntime } from '../../src/interpreter/runtime';
 
-function parsePrint(src: string) {
-  return parse(tokenize(`PRINT ${src}`));
+function parsePrint(src: string): Stmt {
+  const r = parse(tokenize(`PRINT ${src}`)) as ParseResult;
+  if (r.kind !== 'DirectStmts') throw new Error(`expected DirectStmts, got ${r.kind}`);
+  return r.stmts[0] as Stmt;
 }
 
 function evalExpr(src: string): string {

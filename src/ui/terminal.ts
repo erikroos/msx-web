@@ -1,9 +1,12 @@
 import { type Runtime, createRuntime } from '../interpreter/runtime';
 import type { DebugPanel } from './debug-panel';
+import { type StopButton, mountStopButton } from './stop-button';
 
 export interface TerminalOptions {
   runtime?: Runtime;
   debugPanel?: DebugPanel | null;
+  stopButton?: StopButton | null;
+  stepsPerYield?: number;
 }
 
 export function mountTerminal(doc: Document, options: TerminalOptions = {}): void {
@@ -18,29 +21,58 @@ export function mountTerminal(doc: Document, options: TerminalOptions = {}): voi
   const runtime = options.runtime ?? createRuntime();
   const debugPanel = options.debugPanel ?? null;
 
+  const appendLine = (text: string, kind: 'out' | 'err'): void => {
+    const row = doc.createElement('div');
+    row.className = 'line';
+    row.dataset.kind = kind;
+    row.textContent = text;
+    output.appendChild(row);
+  };
+
+  // Callback-pad voor async RUN + multi-statement direct-mode output.
+  runtime.onOutput(appendLine);
+
+  let currentCtrl: AbortController | null = null;
+  const stopButton =
+    options.stopButton !== undefined
+      ? options.stopButton
+      : mountStopButton(doc, {
+          onStop: () => currentCtrl?.abort(),
+        });
+  stopButton?.hide();
+
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    try {
-      const line = input.value;
-      const { result, trace } = runtime.runWithTrace(line);
+    const line = input.value;
+    input.value = '';
+    const { result, trace } = runtime.runWithTrace(line);
 
-      if (result !== null) {
-        const row = doc.createElement('div');
-        row.className = 'line';
-        row.dataset.kind = result.kind;
-        row.textContent = result.text;
-        output.appendChild(row);
-      }
-
-      if (debugPanel) {
-        debugPanel.update({
-          ...trace,
-          variables: runtime.variables.snapshot(),
+    if (result !== null) {
+      if (result.kind === 'async') {
+        const ctrl = new AbortController();
+        currentCtrl = ctrl;
+        input.disabled = true;
+        stopButton?.show();
+        const schedOpts = options.stepsPerYield
+          ? { stepsPerYield: options.stepsPerYield }
+          : undefined;
+        void runtime.runProgram(ctrl.signal, schedOpts).finally(() => {
+          stopButton?.hide();
+          input.disabled = false;
+          input.focus();
+          currentCtrl = null;
         });
+      } else {
+        appendLine(result.text, result.kind);
       }
-    } finally {
-      input.value = '';
-      input.focus();
     }
+
+    if (debugPanel) {
+      debugPanel.update({
+        ...trace,
+        variables: runtime.variables.snapshot(),
+      });
+    }
+    input.focus();
   });
 }

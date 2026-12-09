@@ -1,0 +1,148 @@
+import { formatNumber } from './numbers';
+import type { BinaryOp, Expr, Stmt, UnaryOp } from './parser';
+
+export function stringifyStmts(stmts: Stmt[]): string {
+  return stmts.map(stringifyStmt).join(' : ');
+}
+
+export function stringifyStmt(stmt: Stmt): string {
+  switch (stmt.kind) {
+    case 'Print':
+      return stmt.expr === null ? 'PRINT' : `PRINT ${stringifyExpr(stmt.expr)}`;
+    case 'Assign':
+      return `${stmt.name.toUpperCase()} = ${stringifyExpr(stmt.expr)}`;
+    case 'Goto':
+      return `GOTO ${stmt.target}`;
+    case 'Gosub':
+      return `GOSUB ${stmt.target}`;
+    case 'Return':
+      return 'RETURN';
+    case 'End':
+      return 'END';
+    case 'If': {
+      const thenPart = stringifyStmts(stmt.thenStmts);
+      const base = `IF ${stringifyExpr(stmt.cond)} THEN ${thenPart}`;
+      if (stmt.elseStmts === null) return base;
+      return `${base} ELSE ${stringifyStmts(stmt.elseStmts)}`;
+    }
+    case 'For': {
+      const base = `FOR ${stmt.varName.toUpperCase()} = ${stringifyExpr(stmt.from)} TO ${stringifyExpr(stmt.to)}`;
+      return stmt.step === null ? base : `${base} STEP ${stringifyExpr(stmt.step)}`;
+    }
+    case 'Next':
+      return stmt.varName === null ? 'NEXT' : `NEXT ${stmt.varName.toUpperCase()}`;
+    case 'List':
+      switch (stmt.mode) {
+        case 'all':
+          return 'LIST';
+        case 'single':
+          return `LIST ${stmt.from}`;
+        case 'from':
+          return `LIST ${stmt.from}-`;
+        case 'to':
+          return `LIST -${stmt.to}`;
+        case 'range':
+          return `LIST ${stmt.from}-${stmt.to}`;
+      }
+      break;
+    case 'Run':
+      return 'RUN';
+    case 'New':
+      return 'NEW';
+    case 'Dim':
+      return 'DIM';
+    case 'Rem':
+      return `REM${stmt.text}`;
+  }
+}
+
+const BINOP_PREC: Record<BinaryOp, number> = {
+  OR: 1,
+  XOR: 1,
+  AND: 2,
+  '=': 4,
+  '<>': 4,
+  '<': 4,
+  '>': 4,
+  '<=': 4,
+  '>=': 4,
+  '+': 5,
+  '-': 5,
+  '*': 6,
+  '/': 6,
+  '\\': 7,
+  MOD: 7,
+  '^': 9,
+};
+
+const BINOP_RIGHT_ASSOC: Record<BinaryOp, boolean> = {
+  OR: false,
+  XOR: false,
+  AND: false,
+  '=': false,
+  '<>': false,
+  '<': false,
+  '>': false,
+  '<=': false,
+  '>=': false,
+  '+': false,
+  '-': false,
+  '*': false,
+  '/': false,
+  '\\': false,
+  MOD: false,
+  '^': true,
+};
+
+function stringifyExpr(
+  expr: Expr,
+  parentPrec = 0,
+  parentSide: 'left' | 'right' | 'none' = 'none',
+): string {
+  switch (expr.kind) {
+    case 'NumLit':
+      return numberLiteral(expr.value);
+    case 'StringLit':
+      return `"${expr.value}"`;
+    case 'VarRef':
+      return expr.name.toUpperCase();
+    case 'UnaryOp': {
+      const inner = stringifyExpr(expr.operand, 8, 'right');
+      return unaryToken(expr.op) + inner;
+    }
+    case 'BinOp': {
+      const prec = BINOP_PREC[expr.op];
+      const rightAssoc = BINOP_RIGHT_ASSOC[expr.op];
+      const leftStr = stringifyExpr(expr.left, prec, 'left');
+      const rightStr = stringifyExpr(expr.right, prec, 'right');
+      const needsSpace = isWordOp(expr.op);
+      const opStr = needsSpace ? ` ${expr.op} ` : ` ${expr.op} `;
+      const joined = `${leftStr}${opStr}${rightStr}`;
+      // Haakjes nodig als eigen prio lager is dan parent, of gelijk en op verkeerde kant.
+      let paren = false;
+      if (prec < parentPrec) paren = true;
+      else if (prec === parentPrec) {
+        if (rightAssoc && parentSide === 'left') paren = true;
+        if (!rightAssoc && parentSide === 'right') paren = true;
+      }
+      return paren ? `(${joined})` : joined;
+    }
+    case 'Call':
+      return `${expr.fn.toUpperCase()}(${expr.args.map((a) => stringifyExpr(a, 1, 'none')).join(', ')})`;
+  }
+}
+
+function unaryToken(op: UnaryOp): string {
+  if (op === 'NOT') return 'NOT ';
+  return op;
+}
+
+function isWordOp(op: BinaryOp): boolean {
+  return op === 'MOD' || op === 'AND' || op === 'OR' || op === 'XOR';
+}
+
+function numberLiteral(n: number): string {
+  // Hergebruik PRINT-formattering voor consistentie, maar strip de PRINT-padding.
+  const t = formatNumber(n);
+  return t.trimStart().trimEnd();
+}

@@ -30,21 +30,30 @@ export type Expr =
   | { kind: 'BinOp'; op: BinaryOp; left: Expr; right: Expr }
   | { kind: 'Call'; fn: string; args: Expr[] };
 
+export type ListMode = 'all' | 'single' | 'from' | 'to' | 'range';
+
 export type Stmt =
   | { kind: 'Print'; expr: Expr | null }
-  | { kind: 'Assign'; name: string; isString: boolean; expr: Expr };
+  | { kind: 'Assign'; name: string; isString: boolean; expr: Expr }
+  | { kind: 'Goto'; target: number }
+  | { kind: 'Gosub'; target: number }
+  | { kind: 'Return' }
+  | { kind: 'End' }
+  | { kind: 'If'; cond: Expr; thenStmts: Stmt[]; elseStmts: Stmt[] | null }
+  | { kind: 'For'; varName: string; isString: false; from: Expr; to: Expr; step: Expr | null }
+  | { kind: 'Next'; varName: string | null }
+  | { kind: 'List'; from: number | null; to: number | null; mode: ListMode }
+  | { kind: 'Run' }
+  | { kind: 'New' }
+  | { kind: 'Dim' }
+  | { kind: 'Rem'; text: string };
 
-// Precedence levels (laag = laagste prioriteit)
-// 1: OR, XOR
-// 2: AND
-// 3: NOT (unary, in parseUnary)
-// 4: =, <>, <, >, <=, >=
-// 5: +, - (binary)
-// 6: *, /
-// 7: \, MOD
-// 8: unary -, + (in parseUnary)
-// 9: ^
-// 10: primary (literals, var, call, grouping)
+export type ParseResult =
+  | { kind: 'ProgramLine'; lineNumber: number; stmts: Stmt[] }
+  | { kind: 'DirectStmts'; stmts: Stmt[] }
+  | { kind: 'DeleteLine'; lineNumber: number };
+
+const MAX_LINE_NUMBER = 65529;
 
 interface InfixInfo {
   level: number;
@@ -96,68 +105,337 @@ function infixOf(token: Token): InfixInfo | null {
   return null;
 }
 
-const STATEMENT_KEYWORDS = new Set(['PRINT', 'LET']);
-
-export function parse(tokens: Token[]): Stmt {
-  let pos = 0;
+export function parse(tokens: Token[]): ParseResult {
+  const state = { pos: 0 };
 
   function peek(offset = 0): Token {
-    const t = tokens[pos + offset];
+    const t = tokens[state.pos + offset];
     if (!t) throw syntaxError();
     return t;
   }
   function advance(): Token {
     const t = peek();
-    pos++;
+    state.pos++;
     return t;
   }
-  function eat(predicate: (t: Token) => boolean): void {
-    if (!predicate(peek())) throw syntaxError();
-    advance();
+  function isEol(): boolean {
+    return peek().kind === 'EOL';
   }
 
+  // Line-level entry: NUM in [0, 65529] is regelnummer; alleen NUM + EOL = delete.
   const first = peek();
-
-  if (first.kind === 'KW' && first.name === 'PRINT') {
-    advance();
-    if (peek().kind === 'EOL') {
-      return { kind: 'Print', expr: null };
+  if (first.kind === 'NUM') {
+    // Alleen non-negative integers mogen regelnummer zijn.
+    if (!Number.isInteger(first.value) || first.value < 0) {
+      // Niet een regelnummer → direct mode met deze NUM als expressie-start.
+      // Maar in BASIC begint een direct-mode-statement nooit met een getal
+      // (statements beginnen met een keyword of een IDENT). Dus Syntax error.
+      throw syntaxError();
     }
-    const expr = parseExpr(1);
-    if (peek().kind !== 'EOL') throw syntaxError();
-    return { kind: 'Print', expr };
-  }
-
-  if (first.kind === 'KW' && first.name === 'LET') {
+    if (first.value > MAX_LINE_NUMBER) throw syntaxError();
     advance();
-    return parseAssignRest();
+    if (isEol()) {
+      return { kind: 'DeleteLine', lineNumber: first.value };
+    }
+    const stmts = parseStatements();
+    return { kind: 'ProgramLine', lineNumber: first.value, stmts };
   }
 
-  if (first.kind === 'IDENT') {
-    const next = tokens[pos + 1];
-    if (next && next.kind === 'OP' && next.op === '=') {
+  // Direct mode.
+  if (first.kind === 'EOL') {
+    // Lege regel — niets te doen (caller filtert normaalgesproken).
+    return { kind: 'DirectStmts', stmts: [] };
+  }
+  const stmts = parseStatements();
+  return { kind: 'DirectStmts', stmts };
+
+  function parseStatements(): Stmt[] {
+    const stmts: Stmt[] = [];
+    while (true) {
+      if (isEol()) break;
+      const stmt = parseOneStatement();
+      stmts.push(stmt);
+      // REM slurpt al tot EOL via de lexer; na een REM-stmt moeten we direct klaar zijn.
+      if (stmt.kind === 'Rem') break;
+      if (isEol()) break;
+      if (peek().kind === 'OP' && (peek() as { op: string }).op === ':') {
+        advance();
+        // Een `:` direct gevolgd door ELSE is Syntax error (BR-19 strict).
+        if (peek().kind === 'KW' && (peek() as { name: string }).name === 'ELSE') {
+          throw syntaxError();
+        }
+        continue;
+      }
+      throw syntaxError();
+    }
+    return stmts;
+  }
+
+  function parseOneStatement(): Stmt {
+    const t = peek();
+    if (t.kind === 'KW') {
+      switch (t.name) {
+        case 'PRINT':
+          return parsePrint();
+        case 'LET':
+          advance();
+          return parseAssignRest();
+        case 'GOTO':
+          return parseGoto();
+        case 'GOSUB':
+          return parseGosub();
+        case 'RETURN':
+          advance();
+          return { kind: 'Return' };
+        case 'END':
+          advance();
+          return { kind: 'End' };
+        case 'IF':
+          return parseIf();
+        case 'FOR':
+          return parseFor();
+        case 'NEXT':
+          return parseNext();
+        case 'LIST':
+          return parseList();
+        case 'RUN':
+          advance();
+          return { kind: 'Run' };
+        case 'NEW':
+          advance();
+          return { kind: 'New' };
+        case 'DIM':
+          return parseDim();
+        case 'REM':
+          return parseRem();
+        default:
+          // Alle andere keywords (INPUT, DATA, READ, RESTORE, SCREEN, CLS,
+          // LOCATE, COLOR, SAVE, LOAD, CSAVE, CLOAD, STOP, CONT, ...) zijn
+          // Syntax error in slice 3.
+          throw syntaxError();
+      }
+    }
+    if (t.kind === 'IDENT') {
+      // Assignment: IDENT = expr (BR-3a).
       return parseAssignRest();
     }
     throw syntaxError();
   }
 
-  // Elke andere KW (slice-3-keyword, enz.) is Syntax error in slice 2.
-  // Statement-keywords PRINT/LET zijn hierboven al afgehandeld.
-  if (first.kind === 'KW' && !STATEMENT_KEYWORDS.has(first.name)) {
-    throw syntaxError();
+  function parsePrint(): Stmt {
+    advance(); // PRINT
+    if (isEol() || isStatementEnd()) {
+      return { kind: 'Print', expr: null };
+    }
+    const expr = parseExpr(1);
+    return { kind: 'Print', expr };
   }
-
-  throw syntaxError();
 
   function parseAssignRest(): Stmt {
     const nameTok = peek();
     if (nameTok.kind !== 'IDENT') throw syntaxError();
     advance();
-    eat((t) => t.kind === 'OP' && t.op === '=');
+    const eq = peek();
+    if (eq.kind !== 'OP' || eq.op !== '=') throw syntaxError();
+    advance();
     const expr = parseExpr(1);
-    if (peek().kind !== 'EOL') throw syntaxError();
     const isString = nameTok.name.endsWith('$');
     return { kind: 'Assign', name: nameTok.name, isString, expr };
+  }
+
+  function parseGoto(): Stmt {
+    advance(); // GOTO
+    const target = parseLineNumber();
+    return { kind: 'Goto', target };
+  }
+
+  function parseGosub(): Stmt {
+    advance(); // GOSUB
+    const target = parseLineNumber();
+    return { kind: 'Gosub', target };
+  }
+
+  function parseLineNumber(): number {
+    const t = peek();
+    if (
+      t.kind !== 'NUM' ||
+      !Number.isInteger(t.value) ||
+      t.value < 0 ||
+      t.value > MAX_LINE_NUMBER
+    ) {
+      throw syntaxError();
+    }
+    advance();
+    return t.value;
+  }
+
+  function parseIf(): Stmt {
+    advance(); // IF
+    const cond = parseExpr(1);
+    const thenTok = peek();
+    if (thenTok.kind !== 'KW' || thenTok.name !== 'THEN') throw syntaxError();
+    advance();
+    // IF THEN <num> sneltoets is uit scope slice 3 (Aanname 6).
+    // Een pure NUM na THEN (zonder operator) → Syntax error.
+    const afterThen = peek();
+    if (afterThen.kind === 'NUM') {
+      throw syntaxError();
+    }
+    const thenStmts = parseBranch();
+    let elseStmts: Stmt[] | null = null;
+    if (peek().kind === 'KW' && (peek() as { name: string }).name === 'ELSE') {
+      advance();
+      const afterElse = peek();
+      if (afterElse.kind === 'NUM') {
+        // Idem: ELSE <num> sneltoets uit scope.
+        throw syntaxError();
+      }
+      elseStmts = parseBranch();
+    }
+    return { kind: 'If', cond, thenStmts, elseStmts };
+  }
+
+  function parseBranch(): Stmt[] {
+    // Parse 1+ statements, gescheiden door `:`, tot EOL of ELSE.
+    const stmts: Stmt[] = [];
+    while (true) {
+      const stmt = parseOneStatement();
+      stmts.push(stmt);
+      if (stmt.kind === 'Rem') break;
+      if (isEol()) break;
+      if (peek().kind === 'KW' && (peek() as { name: string }).name === 'ELSE') break;
+      if (peek().kind === 'OP' && (peek() as { op: string }).op === ':') {
+        advance();
+        if (peek().kind === 'KW' && (peek() as { name: string }).name === 'ELSE') {
+          // `:` direct voor ELSE → Syntax error (BR-19 strict).
+          throw syntaxError();
+        }
+        continue;
+      }
+      throw syntaxError();
+    }
+    return stmts;
+  }
+
+  function parseFor(): Stmt {
+    advance(); // FOR
+    const nameTok = peek();
+    if (nameTok.kind !== 'IDENT') throw syntaxError();
+    if (nameTok.name.endsWith('$')) throw syntaxError(); // alleen numerieke vars
+    advance();
+    const eq = peek();
+    if (eq.kind !== 'OP' || eq.op !== '=') throw syntaxError();
+    advance();
+    const from = parseExpr(1);
+    const toTok = peek();
+    if (toTok.kind !== 'KW' || toTok.name !== 'TO') throw syntaxError();
+    advance();
+    const to = parseExpr(1);
+    let step: Expr | null = null;
+    if (peek().kind === 'KW' && (peek() as { name: string }).name === 'STEP') {
+      advance();
+      step = parseExpr(1);
+    }
+    return { kind: 'For', varName: nameTok.name, isString: false, from, to, step };
+  }
+
+  function parseNext(): Stmt {
+    advance(); // NEXT
+    if (isEol() || isStatementEnd()) {
+      return { kind: 'Next', varName: null };
+    }
+    const nameTok = peek();
+    if (nameTok.kind !== 'IDENT') throw syntaxError();
+    if (nameTok.name.endsWith('$')) throw syntaxError();
+    advance();
+    return { kind: 'Next', varName: nameTok.name };
+  }
+
+  function parseList(): Stmt {
+    advance(); // LIST
+    // LIST → all
+    if (isEol() || isStatementEnd()) {
+      return { kind: 'List', from: null, to: null, mode: 'all' };
+    }
+    // LIST -M → to-M
+    if (peek().kind === 'OP' && (peek() as { op: string }).op === '-') {
+      advance();
+      const to = parseLineNumber();
+      return { kind: 'List', from: null, to, mode: 'to' };
+    }
+    // Eerste NUM
+    const nTok = peek();
+    if (
+      nTok.kind !== 'NUM' ||
+      !Number.isInteger(nTok.value) ||
+      nTok.value < 0 ||
+      nTok.value > MAX_LINE_NUMBER
+    ) {
+      throw syntaxError();
+    }
+    advance();
+    // LIST N → single
+    if (isEol() || isStatementEnd()) {
+      return { kind: 'List', from: nTok.value, to: nTok.value, mode: 'single' };
+    }
+    // LIST N- of LIST N-M
+    if (peek().kind === 'OP' && (peek() as { op: string }).op === '-') {
+      advance();
+      if (isEol() || isStatementEnd()) {
+        return { kind: 'List', from: nTok.value, to: null, mode: 'from' };
+      }
+      const to = parseLineNumber();
+      if (nTok.value > to) throw syntaxError();
+      return { kind: 'List', from: nTok.value, to, mode: 'range' };
+    }
+    throw syntaxError();
+  }
+
+  function parseDim(): Stmt {
+    advance(); // DIM
+    // Parse-only: IDENT [(expr[, expr...])] [, IDENT ...]
+    while (true) {
+      const nameTok = peek();
+      if (nameTok.kind !== 'IDENT') throw syntaxError();
+      advance();
+      if (peek().kind === 'OP' && (peek() as { op: string }).op === '(') {
+        advance();
+        parseExpr(1);
+        while (peek().kind === 'OP' && (peek() as { op: string }).op === ',') {
+          advance();
+          parseExpr(1);
+        }
+        const close = peek();
+        if (close.kind !== 'OP' || close.op !== ')') throw syntaxError();
+        advance();
+      }
+      if (peek().kind === 'OP' && (peek() as { op: string }).op === ',') {
+        advance();
+        continue;
+      }
+      break;
+    }
+    return { kind: 'Dim' };
+  }
+
+  function parseRem(): Stmt {
+    advance(); // REM
+    // Lexer heeft de resterende tekst als STRING-token achter REM geplakt.
+    const next = peek();
+    if (next.kind === 'STRING') {
+      advance();
+      return { kind: 'Rem', text: next.value };
+    }
+    // EOL direct na REM → lege commentaar.
+    return { kind: 'Rem', text: '' };
+  }
+
+  function isStatementEnd(): boolean {
+    const t = peek();
+    if (t.kind === 'EOL') return true;
+    if (t.kind === 'OP' && t.op === ':') return true;
+    if (t.kind === 'KW' && t.name === 'ELSE') return true;
+    return false;
   }
 
   function parseExpr(minLevel: number): Expr {
@@ -177,13 +455,11 @@ export function parse(tokens: Token[]): Stmt {
     const t = peek();
     if (t.kind === 'KW' && t.name === 'NOT') {
       advance();
-      // NOT heeft prio 3 → operand consumeert infixen ≥ 3 (dus boven vergelijkingen)
       const operand = parseExpr(3);
       return { kind: 'UnaryOp', op: 'NOT', operand };
     }
     if (t.kind === 'OP' && (t.op === '-' || t.op === '+')) {
       advance();
-      // Unary -/+ heeft prio 8: bindt onder ^ (prio 9) maar boven *, /, \, MOD, enz.
       const operand = parseExpr(8);
       return { kind: 'UnaryOp', op: t.op, operand };
     }
@@ -203,23 +479,33 @@ export function parse(tokens: Token[]): Stmt {
     if (t.kind === 'OP' && t.op === '(') {
       advance();
       const inner = parseExpr(1);
-      eat((tok) => tok.kind === 'OP' && tok.op === ')');
+      const close = peek();
+      if (close.kind !== 'OP' || close.op !== ')') throw syntaxError();
+      advance();
       return inner;
     }
     if (t.kind === 'KW' && isFunction(t.name)) {
       const fn = t.name;
       advance();
-      eat((tok) => tok.kind === 'OP' && tok.op === '(');
+      const open = peek();
+      if (open.kind !== 'OP' || open.op !== '(') throw syntaxError();
+      advance();
       const args: Expr[] = [parseExpr(1)];
       while (peek().kind === 'OP' && (peek() as { op: string }).op === ',') {
         advance();
         args.push(parseExpr(1));
       }
-      eat((tok) => tok.kind === 'OP' && tok.op === ')');
+      const close = peek();
+      if (close.kind !== 'OP' || close.op !== ')') throw syntaxError();
+      advance();
       return { kind: 'Call', fn, args };
     }
     if (t.kind === 'IDENT') {
       advance();
+      // Arrays (A(...)) niet in scope slice 3; een `(` na IDENT → Syntax error.
+      if (peek().kind === 'OP' && (peek() as { op: string }).op === '(') {
+        throw syntaxError();
+      }
       return { kind: 'VarRef', name: t.name, isString: t.name.endsWith('$') };
     }
     throw syntaxError();
