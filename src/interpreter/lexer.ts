@@ -1,9 +1,63 @@
+import { syntaxError } from './errors';
+
 export type Token =
   | { kind: 'KW'; name: string }
-  | { kind: 'INT'; value: number }
+  | { kind: 'IDENT'; name: string }
+  | { kind: 'NUM'; value: number }
   | { kind: 'STRING'; value: string }
   | { kind: 'OP'; op: string }
   | { kind: 'EOL' };
+
+const KEYWORDS: ReadonlySet<string> = new Set([
+  'PRINT',
+  'LET',
+  'IF',
+  'THEN',
+  'ELSE',
+  'GOTO',
+  'GOSUB',
+  'RETURN',
+  'FOR',
+  'TO',
+  'STEP',
+  'NEXT',
+  'END',
+  'NEW',
+  'LIST',
+  'RUN',
+  'DIM',
+  'REM',
+  'DATA',
+  'READ',
+  'RESTORE',
+  'INPUT',
+  'SCREEN',
+  'CLS',
+  'LOCATE',
+  'COLOR',
+  'SAVE',
+  'LOAD',
+  'CSAVE',
+  'CLOAD',
+  'AND',
+  'OR',
+  'NOT',
+  'XOR',
+  'MOD',
+  'ABS',
+  'INT',
+  'RND',
+  'SGN',
+  'SQR',
+  'LEN',
+  'LEFT$',
+  'RIGHT$',
+  'MID$',
+  'STR$',
+  'VAL',
+  'CHR$',
+  'ASC',
+]);
 
 function isDigit(ch: string): boolean {
   return ch >= '0' && ch <= '9';
@@ -11,6 +65,10 @@ function isDigit(ch: string): boolean {
 
 function isLetter(ch: string): boolean {
   return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z');
+}
+
+function isAlnum(ch: string): boolean {
+  return isLetter(ch) || isDigit(ch);
 }
 
 export function tokenize(source: string): Token[] {
@@ -26,38 +84,102 @@ export function tokenize(source: string): Token[] {
       continue;
     }
 
-    if (isDigit(ch)) {
-      let j = i;
-      while (j < n && isDigit(source.charAt(j))) j++;
-      tokens.push({ kind: 'INT', value: Number(source.slice(i, j)) });
-      i = j;
+    if (isDigit(ch) || (ch === '.' && i + 1 < n && isDigit(source.charAt(i + 1)))) {
+      const start = i;
+      while (i < n && isDigit(source.charAt(i))) i++;
+      if (i < n && source.charAt(i) === '.') {
+        i++;
+        while (i < n && isDigit(source.charAt(i))) i++;
+      }
+      if (i < n && (source.charAt(i) === 'E' || source.charAt(i) === 'e')) {
+        i++;
+        if (i < n && (source.charAt(i) === '+' || source.charAt(i) === '-')) i++;
+        if (i >= n || !isDigit(source.charAt(i))) throw syntaxError();
+        while (i < n && isDigit(source.charAt(i))) i++;
+      }
+      tokens.push({ kind: 'NUM', value: Number(source.slice(start, i)) });
       continue;
     }
 
     if (isLetter(ch)) {
-      let j = i;
-      while (j < n && isLetter(source.charAt(j))) j++;
-      tokens.push({ kind: 'KW', name: source.slice(i, j).toUpperCase() });
-      i = j;
+      const start = i;
+      while (i < n && isAlnum(source.charAt(i))) i++;
+      // Optional suffix: $, %, !, #
+      let suffix = '';
+      if (i < n) {
+        const sfx = source.charAt(i);
+        if (sfx === '$' || sfx === '%' || sfx === '!' || sfx === '#') {
+          suffix = sfx;
+          i++;
+        }
+      }
+      const base = source.slice(start, i - (suffix.length > 0 ? 1 : 0)).toUpperCase();
+      const withSuffix = base + suffix;
+      // KEYWORD-check: zowel woord zonder suffix als woord met $-suffix (string-functies)
+      if (KEYWORDS.has(withSuffix)) {
+        tokens.push({ kind: 'KW', name: withSuffix });
+      } else if (suffix === '' && KEYWORDS.has(base)) {
+        tokens.push({ kind: 'KW', name: base });
+      } else {
+        tokens.push({ kind: 'IDENT', name: withSuffix });
+      }
       continue;
     }
 
     if (ch === '"') {
       let j = i + 1;
       while (j < n && source.charAt(j) !== '"') j++;
-      if (j === n) throw new SyntaxError('Syntax error');
+      if (j === n) throw syntaxError();
       tokens.push({ kind: 'STRING', value: source.slice(i + 1, j) });
       i = j + 1;
       continue;
     }
 
-    if (ch === '+' || ch === '-') {
+    // Multi-char operators
+    if (ch === '<') {
+      if (i + 1 < n && source.charAt(i + 1) === '>') {
+        tokens.push({ kind: 'OP', op: '<>' });
+        i += 2;
+        continue;
+      }
+      if (i + 1 < n && source.charAt(i + 1) === '=') {
+        tokens.push({ kind: 'OP', op: '<=' });
+        i += 2;
+        continue;
+      }
+      tokens.push({ kind: 'OP', op: '<' });
+      i++;
+      continue;
+    }
+    if (ch === '>') {
+      if (i + 1 < n && source.charAt(i + 1) === '=') {
+        tokens.push({ kind: 'OP', op: '>=' });
+        i += 2;
+        continue;
+      }
+      tokens.push({ kind: 'OP', op: '>' });
+      i++;
+      continue;
+    }
+
+    if (
+      ch === '+' ||
+      ch === '-' ||
+      ch === '*' ||
+      ch === '/' ||
+      ch === '\\' ||
+      ch === '^' ||
+      ch === '=' ||
+      ch === '(' ||
+      ch === ')' ||
+      ch === ','
+    ) {
       tokens.push({ kind: 'OP', op: ch });
       i++;
       continue;
     }
 
-    throw new SyntaxError('Syntax error');
+    throw syntaxError();
   }
 
   tokens.push({ kind: 'EOL' });

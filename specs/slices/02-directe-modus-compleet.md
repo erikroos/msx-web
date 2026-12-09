@@ -28,39 +28,39 @@ Wat erin zit:
 
 ### US-001 (rest)
 
-- [ ] **AC-001.2** — `A = 10` + Enter, daarna `PRINT A*3` + Enter → `` ` 30 ` ``. Dekt variabele-toewijzing (BR-3a) en -lookup.
-- [ ] **AC-001.4** — `PRINT "A" + "B"` → `` `AB` ``. String-concatenatie met `+` (BR-5 regel 6).
-- [ ] **AC-001.5** — `PRINT 10 \ 3` → `` ` 3 ` ``. Integer-deling (BR-5 regel 5).
-- [ ] **AC-001.6** — `PRINT 10 MOD 3` → `` ` 1 ` ``.
-- [ ] **AC-001.7** — `PRINT -3` → `` `-3 ` `` (geen lead-space, wel trail-space — BR-11).
-- [ ] **AC-001.8** — `PRINT 3.14` → `` ` 3.14 ` `` (float).
-- [ ] **AC-001.9** — `print 2+2` → `` ` 4 ` ``. *Reeds gedekt sinds slice 1 (BR-17). Hier opnieuw bewezen via de volledige regressietest-suite.*
-- [ ] **AC-001.10** — `PRINT INT(-3.5)` → `` `-4 ` `` (BR-18 floor).
+- [x] **AC-001.2** — `A = 10` + Enter, daarna `PRINT A*3` + Enter → `` ` 30 ` ``. Dekt variabele-toewijzing (BR-3a) en -lookup.
+- [x] **AC-001.4** — `PRINT "A" + "B"` → `` `AB` ``. String-concatenatie met `+` (BR-5 regel 6).
+- [x] **AC-001.5** — `PRINT 10 \ 3` → `` ` 3 ` ``. Integer-deling (BR-5 regel 5).
+- [x] **AC-001.6** — `PRINT 10 MOD 3` → `` ` 1 ` ``.
+- [x] **AC-001.7** — `PRINT -3` → `` `-3 ` `` (geen lead-space, wel trail-space — BR-11).
+- [x] **AC-001.8** — `PRINT 3.14` → `` ` 3.14 ` `` (float).
+- [x] **AC-001.9** — `print 2+2` → `` ` 4 ` ``. *Reeds gedekt sinds slice 1 (BR-17). Hier opnieuw bewezen via de volledige regressietest-suite.*
+- [x] **AC-001.10** — `PRINT INT(-3.5)` → `` `-4 ` `` (BR-18 floor).
 
 ### US-010 (directe modus)
 
-- [ ] **AC-010.2** — `PRINT A + B$` → `` `Type mismatch` `` (zonder `in …`).
-- [ ] **AC-010.5** — `PRINT 1 <> 2` → `` `-1 ` `` (TRUE, BR-5).
-- [ ] **AC-010.6** — `PRINT 1 = 2` → `` ` 0 ` `` (FALSE).
-- [ ] **AC-010.7** — `PRINT LEN("MSX")` → `` ` 3 ` ``.
-- [ ] **AC-010.8** — `PRINT LEFT$("HELLO", 2)` → `` `HE` ``.
-- [ ] **AC-010.9** — `PRINT RIGHT$("HELLO", 2)` → `` `LO` ``.
-- [ ] **AC-010.10** — `PRINT MID$("HELLO", 2, 3)` → `` `ELL` ``.
-- [ ] **AC-010.11** — `PRINT CHR$(65)` → `` `A` ``.
-- [ ] **AC-010.12** — `PRINT ASC("A")` → `` ` 65 ` ``.
-- [ ] **AC-010.13** — `PRINT STR$(42)` → `` ` 42` `` (lead-space, geen trail).
-- [ ] **AC-010.14** — `PRINT VAL("3.14")` → `` ` 3.14 ` ``.
-- [ ] **AC-010.15** — `PRINT ABS(-7)` → `` ` 7 ` ``.
-- [ ] **AC-010.16** — `PRINT SGN(-2)` → `` `-1 ` ``.
-- [ ] **AC-010.17** — `PRINT SQR(9)` → `` ` 3 ` ``.
-- [ ] **AC-010.18** — `PRINT SQR(-1)` → `` `Illegal function call` ``.
-- [ ] **AC-010.19** — Drie keer `PRINT RND(1)` → drie getallen in `[0, 1)` waarvan minstens twee verschillen.
+- [x] **AC-010.2** — `PRINT A + B$` → `` `Type mismatch` `` (zonder `in …`).
+- [x] **AC-010.5** — `PRINT 1 <> 2` → `` `-1 ` `` (TRUE, BR-5).
+- [x] **AC-010.6** — `PRINT 1 = 2` → `` ` 0 ` `` (FALSE).
+- [x] **AC-010.7** — `PRINT LEN("MSX")` → `` ` 3 ` ``.
+- [x] **AC-010.8** — `PRINT LEFT$("HELLO", 2)` → `` `HE` ``.
+- [x] **AC-010.9** — `PRINT RIGHT$("HELLO", 2)` → `` `LO` ``.
+- [x] **AC-010.10** — `PRINT MID$("HELLO", 2, 3)` → `` `ELL` ``.
+- [x] **AC-010.11** — `PRINT CHR$(65)` → `` `A` ``.
+- [x] **AC-010.12** — `PRINT ASC("A")` → `` ` 65 ` ``.
+- [x] **AC-010.13** — `PRINT STR$(42)` → `` ` 42` `` (lead-space, geen trail).
+- [x] **AC-010.14** — `PRINT VAL("3.14")` → `` ` 3.14 ` ``.
+- [x] **AC-010.15** — `PRINT ABS(-7)` → `` ` 7 ` ``.
+- [x] **AC-010.16** — `PRINT SGN(-2)` → `` `-1 ` ``.
+- [x] **AC-010.17** — `PRINT SQR(9)` → `` ` 3 ` ``.
+- [x] **AC-010.18** — `PRINT SQR(-1)` → `` `Illegal function call` ``.
+- [x] **AC-010.19** — Drie keer `PRINT RND(1)` → drie getallen in `[0, 1)` waarvan minstens twee verschillen.
 
 ### Edge cases uit US-001 (nu in scope)
 
-- [ ] **Edge: `PRINT 1/0`** → `` `Division by 0` `` (BR-6, direct mode).
-- [ ] **Edge: `PRINT A$`** zonder eerdere toewijzing → lege regel (string-default `""`, geen padding).
-- [ ] **Edge: `PRINT`** zonder expressie → één lege regel (BR-11, fase-1-commit `238878b`).
+- [x] **Edge: `PRINT 1/0`** → `` `Division by 0` `` (BR-6, direct mode).
+- [x] **Edge: `PRINT A$`** zonder eerdere toewijzing → lege regel (string-default `""`, geen padding).
+- [x] **Edge: `PRINT`** zonder expressie → één lege regel (BR-11, fase-1-commit `238878b`).
 
 **BR-dekking slice 2:**
 - **BR-3** (variabelenaamgeving, suffixes `% ! # $`).
@@ -274,7 +274,11 @@ Tests komen eerst en draaien eerst rood (CLAUDE.md § Werkwijze stap 4). Elk AC 
 
 ## Werkwijze
 
-*(In te vullen tijdens / na uitvoering.)*
+- **Volgorde:** eerst de twee fase-updates in losse commits (238878b fase 1; 9031994 fase 2), dan slice-doc + reviewverwerking (bf16080 + e1c9c27), dan acceptatie (294b5c6), dán code.
+- **TDD-gate:** eerst alle tests geschreven (migratie van 4 slice-1-tests + 7 nieuwe test-files = 86 fails op baseline-run), dan modules geïmplementeerd in dependency-volgorde: errors → variables → numbers → functions → lexer → parser → runtime → debug-panel → terminal-glue → main.
+- **Red → Green:** eerste impl-pass gaf 182/183; enkel `formatNumber(0.1 + 0.2)` miste het precisie-artefact doordat `toPrecision(15)` het wegrondt. Fix: `Number.prototype.toString()` voor het plain-pad (behoudt het IEEE-artefact én netjes `.5` voor `|x|<1`).
+- **Lint-fixes:** biome's auto-fixer herformatteerde 3 bestanden (object-key-quotes, long-line format, string-quote-choice). Handmatig: `Math.pow(10, exp)` → `10 ** exp`.
+- **Extra tests tijdens bouwen:** meer `MID$`/`LEFT$`/`RIGHT$`-randgevallen en `ASC("")` → Illegal function call toegevoegd nadat de spec-review me liet nadenken over edge-cases bij functies.
 
 ## Open vragen (slice 2)
 
@@ -282,9 +286,10 @@ Tests komen eerst en draaien eerst rood (CLAUDE.md § Werkwijze stap 4). Elk AC 
 - **Dev-panel UI**: alleen via `?debug=1`. Een toggle-knop in de UI komt later als het nuttig blijkt.
 - **`RND`-seed-reproducibility**: nog niet in scope; latere slice (bijvoorbeeld bij voorbeeld-listings slice 7).
 
-## Handmatige check (<datum>)
+## Handmatige check (2026-12-09)
 
-*(In te vullen na de handmatige test.)*
+- Lokaal, Chromium (ingebouwde browser-pane, http://localhost:5173/?debug=1): 29 verschillende invoer-regels doorlopen, alle verwachte outputs matchen (inclusief alle 23 AC's + 3 edges + `print 2+2`-case-insens + 2 slice-1-regressies). Dev-panel toont tokens, AST, result en variabelen-tabel na elke run. Zonder `?debug=1` is het panel afwezig in de DOM. RND-distinctness gecheckt met 3 opeenvolgende trekkingen, allen in `[0, 1)` en onderling verschillend.
+- Pages/Firefox: nog te doen na push naar `main`.
 
 ## Spec-review (2026-12-09)
 

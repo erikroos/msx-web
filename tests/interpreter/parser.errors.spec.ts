@@ -6,16 +6,15 @@ function parseSource(src: string) {
   return parse(tokenize(src));
 }
 
-describe('parser - happy paths', () => {
-  it('parset PRINT 2+2', () => {
+describe('parser - happy paths (slice 2 AST)', () => {
+  it('parset PRINT 2+2 als BinOp met NumLit', () => {
     expect(parseSource('PRINT 2+2')).toEqual({
       kind: 'Print',
       expr: {
-        kind: 'Add',
-        operands: [
-          { kind: 'IntLit', value: 2 },
-          { kind: 'IntLit', value: 2 },
-        ],
+        kind: 'BinOp',
+        op: '+',
+        left: { kind: 'NumLit', value: 2 },
+        right: { kind: 'NumLit', value: 2 },
       },
     });
   });
@@ -27,24 +26,37 @@ describe('parser - happy paths', () => {
     });
   });
 
-  it('parset PRINT "" (lege string, K7)', () => {
+  it('parset PRINT "" (lege string)', () => {
     expect(parseSource('PRINT ""')).toEqual({
       kind: 'Print',
       expr: { kind: 'StringLit', value: '' },
     });
   });
+
+  it('parset PRINT zonder expressie (BR-11 lege PRINT)', () => {
+    expect(parseSource('PRINT')).toEqual({
+      kind: 'Print',
+      expr: null,
+    });
+  });
 });
 
-describe('parser - errors (AC-001.11)', () => {
-  it('weigert PRRINT als onbekend keyword', () => {
-    expect(() => parseSource('PRRINT 2+2')).toThrow(SyntaxError);
+describe('parser - errors (slice 2)', () => {
+  it('weigert PRRINT (onbekend IDENT als statement-start)', () => {
+    expect(() => parseSource('PRRINT 2+2')).toThrow(/Syntax error/);
   });
 
-  it('weigert mengtypen PRINT 2+"X" in slice 1 (aanname 6, slice-2 verlaagt naar Type mismatch)', () => {
-    expect(() => parseSource('PRINT 2+"X"')).toThrow(SyntaxError);
+  it('weigert PRINT 2+ (hangende operator)', () => {
+    expect(() => parseSource('PRINT 2+')).toThrow(/Syntax error/);
   });
 
-  it('weigert negatieve getallen in slice 1 (slice-2-grens)', () => {
-    expect(() => parseSource('PRINT -3')).toThrow(SyntaxError);
+  it('weigert PRINT ) (onbalans)', () => {
+    expect(() => parseSource('PRINT )')).toThrow(/Syntax error/);
+  });
+
+  it('weigert slice-3-keywords als statement (IF, FOR, GOTO, enz.)', () => {
+    expect(() => parseSource('IF 1 THEN 2')).toThrow(/Syntax error/);
+    expect(() => parseSource('GOTO 10')).toThrow(/Syntax error/);
+    expect(() => parseSource('FOR I = 1 TO 10')).toThrow(/Syntax error/);
   });
 });

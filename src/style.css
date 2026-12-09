@@ -39,3 +39,26 @@ body {
   background: transparent;
   color: inherit;
 }
+
+#debug-panel {
+  margin-top: 1.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #c0c0c0;
+  background: #f5f5f5;
+  font-size: 0.85em;
+  max-width: 80ch;
+}
+
+#debug-panel summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+
+#debug-panel pre {
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.25rem 0.5rem;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
