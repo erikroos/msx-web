@@ -51,18 +51,14 @@ export function createRuntime(): Runtime {
   return { run, runWithTrace, variables };
 }
 
-let defaultRuntime: Runtime | null = null;
-function getDefaultRuntime(): Runtime {
-  if (defaultRuntime === null) defaultRuntime = createRuntime();
-  return defaultRuntime;
-}
-
+/**
+ * Convenience voor éénregelige expressies zonder state-opbouw: elke call
+ * krijgt een verse Runtime, dus toewijzingen leven niet voort. Tests die
+ * variabele-state over meerdere regels willen zien, gebruiken expliciet
+ * `createRuntime()`.
+ */
 export function run(line: string): RunResult | null {
-  return getDefaultRuntime().run(line);
-}
-
-export function resetDefaultRuntime(): void {
-  defaultRuntime = null;
+  return createRuntime().run(line);
 }
 
 function execute(stmt: Stmt, variables: Variables): RunResult | null {

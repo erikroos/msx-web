@@ -141,12 +141,6 @@ export function isFunction(name: string): boolean {
   return Object.hasOwn(FUNCTIONS, name.toUpperCase());
 }
 
-export function functionReturnKind(name: string): ArgKind {
-  const fn = FUNCTIONS[name.toUpperCase()];
-  if (!fn) throw new Error(`Unknown function ${name}`);
-  return fn.returns;
-}
-
 export function callFunction(name: string, args: (number | string)[]): number | string {
   const fn = FUNCTIONS[name.toUpperCase()];
   if (!fn) throw illegalFunctionCall();
