@@ -1,6 +1,6 @@
 # Slice 3 — Programmamodus + besturing + break
 
-> **Status: geaccepteerd** (2026-12-09, gebruikers-akkoord op concept-r2). ADR-0005 en ADR-0006 zijn hierbij gepromoveerd naar `geaccepteerd`. Bouw start: TDD per Aanname, tests eerst rood.
+> **Status: done** (2026-12-09). Bouw klaar, 269 tests groen, code-review verwerkt (optie 1: cleanups + F1 gedocumenteerd), lokaal + live Chromium + Firefox handmatig geverifieerd. ADR-0005 en ADR-0006 `geaccepteerd`.
 >
 > Verwijzingen `[tussen haakjes]` zijn naar fase 1 (`01-functional.md`), fase 2 (`02-technical.md`), fase 3 (`03-plan.md`) of eerdere slice-docs.
 
@@ -329,7 +329,7 @@ Geen tweede volle review-ronde nodig; één korte her-controle op consistentie m
 - [x] Fase-1 BR-19-verscherping, fase-1 open vragen-afsluiting, fase-2 modules + runtime-contract, ADR-0005 en ADR-0006 gecommit; bij akkoord geüpgraded naar `geaccepteerd`.
 - [x] Alle tests groen (`npm test` + `npm run typecheck` + `npm run lint`).
 - [x] Alle acceptance criteria hierboven afgevinkt.
-- [ ] Handmatige check (lokaal + Pages, Chromium + Firefox).
+- [x] Handmatige check (lokaal + Pages, Chromium + Firefox).
 - [x] Code review (`/code-review`); fixes eerst in spec, dan in code.
 - [x] Gecommit met slice-nummer en story-ID's; zichtbaar op main.
 

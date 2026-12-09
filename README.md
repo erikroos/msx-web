@@ -10,11 +10,12 @@ de stijl van `recepten-app`.
 
 ## Status
 
-**Slice 3 (programmamodus + besturing + break) — code klaar, Firefox-check
-openstaand** (2026-12-09). Live op https://erikroos.github.io/msx-web/.
-Programma's met regelnummers, `LIST`/`RUN`/`NEW`, `GOTO`/`IF`/`FOR`/
-`GOSUB`/`END`, multi-statement `:`-regels, en Esc/`[STOP]`-break tijdens
-`RUN` via `AbortSignal`-scheduler. 269/269 tests groen.
+**Slice 3 (programmamodus + besturing + break) — done** (2026-12-09). Live
+op https://erikroos.github.io/msx-web/. Programma's met regelnummers,
+`LIST`/`RUN`/`NEW`, `GOTO`/`IF`/`FOR`/`GOSUB`/`END`, multi-statement
+`:`-regels, en Esc/`[STOP]`-break tijdens `RUN` via `AbortSignal`-
+scheduler. 269/269 tests groen (Chromium + Firefox handmatig
+geverifieerd op live Pages).
 
 Specs:
 - Fase 0 — [`specs/00-product.md`](specs/00-product.md) ✓
@@ -23,7 +24,7 @@ Specs:
 - Fase 3 — [`specs/03-plan.md`](specs/03-plan.md) ✓
 - Slice 1 — [`specs/slices/01-walking-skeleton.md`](specs/slices/01-walking-skeleton.md) ✓ done
 - Slice 2 — [`specs/slices/02-directe-modus-compleet.md`](specs/slices/02-directe-modus-compleet.md) ✓ done
-- Slice 3 — [`specs/slices/03-programmamodus.md`](specs/slices/03-programmamodus.md) ✓ bouw klaar
+- Slice 3 — [`specs/slices/03-programmamodus.md`](specs/slices/03-programmamodus.md) ✓ done
 
 Zie [`CLAUDE.md`](CLAUDE.md) voor de regels per gate.
 
