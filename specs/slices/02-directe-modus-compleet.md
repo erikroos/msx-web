@@ -1,6 +1,6 @@
 # Slice 2 — Directe modus compleet
 
-> **Status: geaccepteerd** (2026-12-09, gebruiker akkoord). Spec-review verwerkt; bouw gestart. Twee fase-updates zijn vooraf gecommit:
+> **Status: done** (2026-12-09, Chromium + CI groen). Spec-review verwerkt; code-review verwerkt (3 nits bewust uit scope, zie §Code review). Firefox-check open voor de gebruiker. Twee fase-updates zijn vooraf gecommit:
 > - `Fase 1: BR-5 herordend, BR-3a toegevoegd, BR-11 compleet, E-notatie gesloten` (`238878b`)
 > - `Fase 2: variables.ts toegevoegd aan § Modules` (`9031994`)
 >
@@ -320,8 +320,18 @@ Bevindingen verwerkt in dit document. Vóór deze review werd de fase-1-commit `
 
 **Advies reviewer:** fix-eerst. **Status na verwerking:** alle 20 bevindingen opgelost of expliciet uit scope geschoven. Geen tweede review-ronde nodig.
 
-## Code review (<datum>)
+## Code review (2026-12-09)
 
-| # | Finding | Categorie | Fix |
-|---|---------|-----------|-----|
-|   |         |           |     |
+Medium-effort review via `/code-review`-skill op `b65f54e..HEAD`. 7 findings: 1 important, 6 nits.
+
+| # | Finding | Severity | Status | Commit |
+|---|---------|----------|--------|--------|
+| F1 | `\` en `MOD` gebruiken `Math.trunc` ipv `Math.floor`; schendt BR-5 regel 5. Zichtbaar bij negatieve operanden. | important | **fixed** | `a8a3a7e` + 4 regressietests |
+| F2 | Globale `run()` deelt state tussen calls (singleton). | nit | **fixed** | `733fee3` — singleton weg, run() per call verse Runtime |
+| F3 | `Math.log10` FP-artefact kan mantissa=10 produceren → "10E+NN" strings bij hoekwaarden (bv. `1E+22`). | nit (plausible) | **skipped** | Wacht tot er een echte case opduikt |
+| F4 | Export `functionReturnKind` nergens gebruikt. | nit | **fixed** | `733fee3` |
+| F5 | Export `resetDefaultRuntime` nergens gebruikt. | nit | **fixed** | `733fee3` (viel samen met F2) |
+| F6 | BR-3 ident-lengte-limiet 0-39 chars na letter niet gevalideerd door lexer. | nit | **skipped** | Pas relevant bij SAVE/LOAD (slice 6) |
+| F7 | Bitwise rond met `Math.round`; wijkt af van MSX `CINT` voor -0.5-grens. | nit | **skipped** | BR-5 specificeert afrondings-gedrag niet exact |
+
+3 nits (F3, F6, F7) blijven open; geen van hen is nu waarneembaar in de test-set. Ze kunnen in een latere slice meegepakt worden wanneer ze echt knellen.
