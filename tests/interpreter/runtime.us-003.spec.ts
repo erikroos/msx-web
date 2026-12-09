@@ -76,6 +76,29 @@ describe('US-003 — besturing', () => {
     expect(errs).toEqual(['Out of memory in 10']);
   });
 
+  it('guard (F1 uit code-review): GOTO uit FOR-body laat frame op scheduler-stack', async () => {
+    // Documentatie-test: slice 3 valideert dit MSX-authentieke gedrag niet,
+    // maar legt het waargenomen pad vast zodat een refactor het niet stil
+    // verandert. Zie slice-doc §Wat deze slice níét valideert.
+    //
+    // Wat er gebeurt: de FOR-frame blijft op de scheduler-stack bestaan na
+    // GOTO 50. De NEXT op regel 60 neemt die frame op, verhoogt I, en
+    // springt terug naar stmt-na-FOR op regel 10 → regel 20 → GOTO 50 →
+    // PRINT I (nu 2) → NEXT (I=3, loopFinished, frame pop) → doorgaan na
+    // regel 60 → einde van programma. Netto: 2 PRINT-regels (I=1 en I=2),
+    // terwijl een "cleane" GOTO-escape maar 1 PRINT zou geven en vervolgens
+    // END (regel 40) zou raken.
+    const { out } = await run([
+      '10 FOR I = 1 TO 2',
+      '20 GOTO 50',
+      '30 NEXT',
+      '40 END',
+      '50 PRINT I',
+      '60 NEXT',
+    ]);
+    expect(out).toEqual([' 1 ', ' 2 ']);
+  });
+
   it('edge: STEP 0 → oneindige lus, abort → Break', async () => {
     const rt = createRuntime();
     const out: string[] = [];

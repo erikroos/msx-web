@@ -165,18 +165,16 @@ export function createRuntime(): Runtime {
         program.clear();
         variables.clear();
         return null;
-      case 'Run':
-        // Direct-mode RUN komt via executeParseResult's async-signaal. Scheduler
-        // raakt dit pad niet aan (zie scheduler.ts).
-        return { kind: 'async' } as RunResult;
       case 'Goto':
       case 'Gosub':
       case 'Return':
       case 'For':
       case 'Next':
-        // Deze control-flow-statements vereisen een scheduler + programma-context;
-        // in direct mode (buiten een RUN) hebben ze geen zinvol gedrag en zijn
-        // uit slice-3-scope.
+      case 'Run':
+        // Deze statements horen niet in executeInline. RUN wordt al vóór dit
+        // pad in executeParseResult gedetecteerd en als async-marker
+        // teruggegeven; de scheduler heeft eigen 'Run'-handling. De overige
+        // control-flow-statements zijn in direct mode uit slice-3-scope.
         throw syntaxError();
       case 'If': {
         const condVal = evaluate(stmt.cond, variables);

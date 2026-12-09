@@ -7,7 +7,7 @@ import {
   syntaxError,
   undefinedLineNumber,
 } from './errors';
-import type { Expr, Stmt } from './parser';
+import type { Stmt } from './parser';
 import type { Program } from './program';
 import type { InternalRuntime } from './runtime';
 
@@ -21,7 +21,6 @@ export interface ForFrame {
   step: number;
   line: number;
   stmtIndexAfterFor: number;
-  branchStack: Array<{ stmts: Stmt[]; index: number }>; // waar we moeten hervatten na NEXT
 }
 
 interface Position {
@@ -299,7 +298,6 @@ async function executeStmt(
         step,
         line,
         stmtIndexAfterFor: stmtIndex + 1,
-        branchStack: [],
       };
       return { kind: 'forStart', frame };
     }
@@ -313,10 +311,4 @@ async function executeStmt(
       // Volg MSX: NEW tijdens RUN beëindigt de run; RUN/LIST tijdens RUN is doorgaans eveneens 'End'.
       return { kind: 'end' };
   }
-  // Helper for unused Expr parameter — TypeScript exhaustiveness
-  function _never(_e: Expr): never {
-    throw syntaxError();
-  }
-  void _never;
-  return { kind: 'next' };
 }

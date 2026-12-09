@@ -108,6 +108,7 @@ Wat erin zit:
 - **Arrays** — `DIM A(10)` wordt geparset en genegeerd (no-op); `A(0)` als expressie geeft `Syntax error`.
 - **FOR met floating-point-STEP** (bv. `FOR I = 1 TO 2 STEP 0.5`). Werkt waarschijnlijk per BR-8-semantiek, maar géén AC. Niet gegarandeerd.
 - **GOTO naar regel binnen huidige multi-statement-lijn** (`10 IF 1 THEN GOTO 20 : PRINT "X"`): gedrag niet gespec'd. Niet getest.
+- **GOTO uit een FOR-loop-body naar buiten de loop**: de FOR-frame blijft op de scheduler-stack staan. Een latere, niet-gerelateerde `NEXT` elders in het programma neemt dan ten onrechte die frame op en springt terug naar de FOR. Dit is een MSX-authentieke quirk (de echte MSX-ROM had ook forStack-onderhoud zonder "clear on GOTO"). Code-review F1 (2026-12-09) documenteert dit; een guard-test in `runtime.us-003.spec.ts` legt het waargenomen gedrag vast. Oplossing (poppen bij GOTO buiten FOR-scope) vraagt scope-analyse die niet past binnen slice 3.
 - **LIST tijdens RUN**: tijdens een lopende RUN is de prompt disabled (UI-constraint).
 - **Dev-panel RUN-tracing**: slice 2's `?debug=1`-panel is per-statement; bij RUN toont het hoogstens de ingetypte `RUN`-regel zelf, niet elke statement in het programma. Rich tracing uit scope.
 
@@ -340,8 +341,18 @@ Geen tweede volle review-ronde nodig; één korte her-controle op consistentie m
 
 *(In te vullen na de handmatige test.)*
 
-## Code review (<datum>)
+## Code review (2026-12-09)
 
-| # | Finding | Severity | Status | Commit |
-|---|---------|----------|--------|--------|
-|   |         |          |        |        |
+Uitgevoerd via `/code-review medium`. 8 bevindingen: 1 important + 7 nits.
+Gebruikerskeuze: optie 1 (cleanups + F1 documenteren als bekende beperking).
+
+| # | Finding | Severity | Status | Notitie |
+|---|---------|----------|--------|---------|
+| F1 | GOTO uit FOR-body laat forStack-frame achter | important | skipped | MSX-authentieke quirk; gedocumenteerd in §Wat deze slice níét valideert; guard-test in `runtime.us-003.spec.ts` legt het pad vast. Oplossing (scope-analyse bij GOTO) buiten slice 3. |
+| F2 | Edge FOR-stack > 16 niet getest | nit | skipped | Niet urgent; GOSUB-overflow al wel getest; zelfde `MAX_STACK`-check dekt beide. |
+| F3 | ForFrame.branchStack dode state | nit | fixed | Verwijderd uit interface en frame-constructor. |
+| F4 | `_never` helper onbereikbaar | nit | fixed | Verwijderd; switch is al exhaustive over Stmt. |
+| F5 | `executeInline(Run)` dood pad | nit | fixed | Case samengevoegd met Goto/Gosub/etc. → `syntaxError()`. |
+| F6 | Initial loopFinished gebruikt getVar | nit | skipped | Werkt correct; optimalisatie niet essentieel. |
+| F7 | STEP 0-test tolerant (10\|20) | nit | skipped | Beide zijn acceptabel; exacte regel hangt af van scheduler-timing. |
+| F8 | Direct-mode multi-stmt `:` niet getest | nit | skipped | Geen AC vereist het; indirect gedekt via programmamodus-tests. |
