@@ -29,57 +29,57 @@ Wat erin zit:
 
 ### US-002 (programma)
 
-- [ ] **AC-002.1** — `10 PRINT "HI"` + `20 PRINT 2+2` + `RUN` → `HI` en ` 4 ` achter elkaar.
-- [ ] **AC-002.2** — Regel vervangen: `10 PRINT "A"`, dan `10 PRINT "B"`; `LIST` toont `10 PRINT "B"`.
-- [ ] **AC-002.3** — Regel verwijderen: `10 PRINT "A"`, dan `10` + Enter; `LIST` toont niets.
-- [ ] **AC-002.4** — `NEW` wist het programma; `LIST` toont niets.
-- [ ] **AC-002.5** — Regels 30, 10, 20 (invoer-volgorde); `LIST` toont ze gesorteerd 10, 20, 30.
-- [ ] **AC-002.6** — `10 A = 5`, `RUN`, `NEW`, `PRINT A` → ` 0 ` (variabelen ook gewist, BR-15).
-- [ ] **AC-002.7** — Twee regels `10 A = 1` en `20 A = A + 1`, twee keer `RUN`, dan `PRINT A` → ` 2 ` (RUN resette variabelen bij elke draai, BR-16).
+- [x] **AC-002.1** — `10 PRINT "HI"` + `20 PRINT 2+2` + `RUN` → `HI` en ` 4 ` achter elkaar.
+- [x] **AC-002.2** — Regel vervangen: `10 PRINT "A"`, dan `10 PRINT "B"`; `LIST` toont `10 PRINT "B"`.
+- [x] **AC-002.3** — Regel verwijderen: `10 PRINT "A"`, dan `10` + Enter; `LIST` toont niets.
+- [x] **AC-002.4** — `NEW` wist het programma; `LIST` toont niets.
+- [x] **AC-002.5** — Regels 30, 10, 20 (invoer-volgorde); `LIST` toont ze gesorteerd 10, 20, 30.
+- [x] **AC-002.6** — `10 A = 5`, `RUN`, `NEW`, `PRINT A` → ` 0 ` (variabelen ook gewist, BR-15).
+- [x] **AC-002.7** — Twee regels `10 A = 1` en `20 A = A + 1`, twee keer `RUN`, dan `PRINT A` → ` 2 ` (RUN resette variabelen bij elke draai, BR-16).
 
 **Noot bij AC-002.7**: fase 1 noteert dit compact als `10 A = 1 : 20 A = A + 1`, maar onder BR-19 is dat géén geldige BASIC-regel (na `:` moet een statement komen, niet een regelnummer). Het slice-doc test de twee-regel-schrijfwijze; de compact-notatie wordt expliciet als Syntax-error-test opgenomen (zie §Tests).
 
 ### US-003 (besturing)
 
-- [ ] **AC-003.1** — `10 GOTO 30` / `20 PRINT "SKIP"` / `30 PRINT "OK"`; `RUN` → `OK`.
-- [ ] **AC-003.2** — `10 IF 5 > 3 THEN PRINT "YES" ELSE PRINT "NO"`; `RUN` → `YES`.
-- [ ] **AC-003.3** — `10 FOR I = 1 TO 3` / `20 PRINT I` / `30 NEXT I`; `RUN` → ` 1 `, ` 2 `, ` 3 `.
-- [ ] **AC-003.4** — `10 FOR I = 10 TO 1 STEP -2` / `20 PRINT I` / `30 NEXT`; `RUN` → ` 10 `, ` 8 `, ` 6 `, ` 4 `, ` 2 `.
-- [ ] **AC-003.5** — `10 GOSUB 100` / `20 END` / `100 PRINT "SUB"` / `110 RETURN`; `RUN` → `SUB` en stopt zonder extra output.
-- [ ] **AC-003.6** — `10 NEXT I` zonder `FOR`; `RUN` → `NEXT without FOR in 10`.
-- [ ] **AC-003.7** — `10 RETURN` zonder `GOSUB`; `RUN` → `RETURN without GOSUB in 10`.
-- [ ] **AC-003.8** — `10 GOTO 999` zonder regel 999; `RUN` → `Undefined line number in 10`.
-- [ ] **AC-003.9** — `10 PRINT "A" : END` / `20 PRINT "B"`; `RUN` → alleen `A` (regel 20 niet uitgevoerd).
-- [ ] **AC-003.10** — (nieuw, BR-5 regel 7 toegepast op strings) `10 A$ = "YES"` / `20 IF A$ = "YES" THEN PRINT "OK"`; `RUN` → `OK`.
+- [x] **AC-003.1** — `10 GOTO 30` / `20 PRINT "SKIP"` / `30 PRINT "OK"`; `RUN` → `OK`.
+- [x] **AC-003.2** — `10 IF 5 > 3 THEN PRINT "YES" ELSE PRINT "NO"`; `RUN` → `YES`.
+- [x] **AC-003.3** — `10 FOR I = 1 TO 3` / `20 PRINT I` / `30 NEXT I`; `RUN` → ` 1 `, ` 2 `, ` 3 `.
+- [x] **AC-003.4** — `10 FOR I = 10 TO 1 STEP -2` / `20 PRINT I` / `30 NEXT`; `RUN` → ` 10 `, ` 8 `, ` 6 `, ` 4 `, ` 2 `.
+- [x] **AC-003.5** — `10 GOSUB 100` / `20 END` / `100 PRINT "SUB"` / `110 RETURN`; `RUN` → `SUB` en stopt zonder extra output.
+- [x] **AC-003.6** — `10 NEXT I` zonder `FOR`; `RUN` → `NEXT without FOR in 10`.
+- [x] **AC-003.7** — `10 RETURN` zonder `GOSUB`; `RUN` → `RETURN without GOSUB in 10`.
+- [x] **AC-003.8** — `10 GOTO 999` zonder regel 999; `RUN` → `Undefined line number in 10`.
+- [x] **AC-003.9** — `10 PRINT "A" : END` / `20 PRINT "B"`; `RUN` → alleen `A` (regel 20 niet uitgevoerd).
+- [x] **AC-003.10** — (nieuw, BR-5 regel 7 toegepast op strings) `10 A$ = "YES"` / `20 IF A$ = "YES" THEN PRINT "OK"`; `RUN` → `OK`.
 
 ### US-010 (foutmelding + break)
 
-- [ ] **AC-010.1** — Lopend programma met fout op regel 20 → `<Foutmelding> in 20`.
-- [ ] **AC-010.3** — Direct mode: `10 PRRIN "X"` → `Syntax error`, regel wordt niet toegevoegd (bij een bestaande geldige regel 10: niet overschreven).
-- [ ] **AC-010.4** — `RUN` gaande, Esc of `[STOP]` → `Break in <regelnummer>`; `LIST` toont nog alles.
+- [x] **AC-010.1** — Lopend programma met fout op regel 20 → `<Foutmelding> in 20`.
+- [x] **AC-010.3** — Direct mode: `10 PRRIN "X"` → `Syntax error`, regel wordt niet toegevoegd (bij een bestaande geldige regel 10: niet overschreven).
+- [x] **AC-010.4** — `RUN` gaande, Esc of `[STOP]` → `Break in <regelnummer>`; `LIST` toont nog alles.
 
 ### Edge cases uit US-002
 
-- [ ] Regelnummer 0 geldig.
-- [ ] Regelnummer 65530 → `Syntax error`, regel wordt niet toegevoegd (BR-1).
-- [ ] `RUN` met leeg programma → cursor naar nieuwe regel, geen fout.
-- [ ] Bronregel > 255 tekens bij invoer → `String too long`.
+- [x] Regelnummer 0 geldig.
+- [x] Regelnummer 65530 → `Syntax error`, regel wordt niet toegevoegd (BR-1).
+- [x] `RUN` met leeg programma → cursor naar nieuwe regel, geen fout.
+- [x] Bronregel > 255 tekens bij invoer → `String too long`.
 
 ### Edge cases uit US-003
 
-- [ ] FOR-stack > 16 geneste niveaus → `Out of memory in <regelnummer>`.
-- [ ] GOSUB-stack > 16 geneste niveaus → `Out of memory in <regelnummer>`.
-- [ ] `STEP 0` → oneindige lus; test telt via de scheduler-counter minstens 100 uitgevoerde statements vóór een externe `controller.abort()`, en verifieert daarna `Break in <regelnr>`. Geen `setTimeout`-race.
+- [x] FOR-stack > 16 geneste niveaus → `Out of memory in <regelnummer>`.
+- [x] GOSUB-stack > 16 geneste niveaus → `Out of memory in <regelnummer>`.
+- [x] `STEP 0` → oneindige lus; test telt via de scheduler-counter minstens 100 uitgevoerde statements vóór een externe `controller.abort()`, en verifieert daarna `Break in <regelnr>`. Geen `setTimeout`-race.
 
 ### Edge cases rondom BR-19 (`:`-separator en ELSE)
 
-- [ ] `IF 1 THEN PRINT "A" ELSE PRINT "B"` → legaal; THEN-tak.
-- [ ] `IF 0 THEN PRINT "A" ELSE PRINT "B"` → legaal; ELSE-tak.
-- [ ] `IF 1 THEN PRINT "A" : ELSE PRINT "B"` → `Syntax error` (BR-19 strict, geen `:` vóór ELSE).
-- [ ] `IF 1 THEN PRINT "A" : PRINT "B"` → beide in THEN-tak, beide gedraaid.
-- [ ] `IF 1 THEN PRINT "A" ELSE PRINT "B" : PRINT "C"` → alleen THEN (`A`); de `:` na ELSE is geldig maar de ELSE-tak draait niet.
-- [ ] Nested IF binnen multi-statement: `IF 1 THEN IF 1 THEN PRINT "C"` → `C` (parser moet THEN-tak als één If-statement opnemen).
-- [ ] `DIM A(10)` → parse OK, no-op; `A(0)` als expressie → `Syntax error` (parser kent geen user-call-syntax).
+- [x] `IF 1 THEN PRINT "A" ELSE PRINT "B"` → legaal; THEN-tak.
+- [x] `IF 0 THEN PRINT "A" ELSE PRINT "B"` → legaal; ELSE-tak.
+- [x] `IF 1 THEN PRINT "A" : ELSE PRINT "B"` → `Syntax error` (BR-19 strict, geen `:` vóór ELSE).
+- [x] `IF 1 THEN PRINT "A" : PRINT "B"` → beide in THEN-tak, beide gedraaid.
+- [x] `IF 1 THEN PRINT "A" ELSE PRINT "B" : PRINT "C"` → alleen THEN (`A`); de `:` na ELSE is geldig maar de ELSE-tak draait niet.
+- [x] Nested IF binnen multi-statement: `IF 1 THEN IF 1 THEN PRINT "C"` → `C` (parser moet THEN-tak als één If-statement opnemen).
+- [x] `DIM A(10)` → parse OK, no-op; `A(0)` als expressie → `Syntax error` (parser kent geen user-call-syntax).
 
 **BR-dekking slice 3:**
 - **BR-1** (regelnummer-range).
@@ -325,13 +325,13 @@ Geen tweede volle review-ronde nodig; één korte her-controle op consistentie m
 
 ## Done wanneer
 
-- [ ] Akkoord gebruiker op dit document en alle aannames.
-- [ ] Fase-1 BR-19-verscherping, fase-1 open vragen-afsluiting, fase-2 modules + runtime-contract, ADR-0005 en ADR-0006 gecommit; bij akkoord geüpgraded naar `geaccepteerd`.
-- [ ] Alle tests groen (`npm test` + `npm run typecheck` + `npm run lint`).
-- [ ] Alle acceptance criteria hierboven afgevinkt.
+- [x] Akkoord gebruiker op dit document en alle aannames.
+- [x] Fase-1 BR-19-verscherping, fase-1 open vragen-afsluiting, fase-2 modules + runtime-contract, ADR-0005 en ADR-0006 gecommit; bij akkoord geüpgraded naar `geaccepteerd`.
+- [x] Alle tests groen (`npm test` + `npm run typecheck` + `npm run lint`).
+- [x] Alle acceptance criteria hierboven afgevinkt.
 - [ ] Handmatige check (lokaal + Pages, Chromium + Firefox).
-- [ ] Code review (`/code-review`); fixes eerst in spec, dan in code.
-- [ ] Gecommit met slice-nummer en story-ID's; zichtbaar op main.
+- [x] Code review (`/code-review`); fixes eerst in spec, dan in code.
+- [x] Gecommit met slice-nummer en story-ID's; zichtbaar op main.
 
 ## Werkwijze
 

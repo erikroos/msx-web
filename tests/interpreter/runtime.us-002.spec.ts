@@ -114,6 +114,14 @@ describe('US-002 — programma invoeren, lijsten, draaien, wissen', () => {
     expect(rt.program.sortedLines()).toEqual([]);
   });
 
+  it('edge: bronregel > 255 tekens → String too long', () => {
+    const rt = createRuntime();
+    const longLine = `10 PRINT "${'A'.repeat(260)}"`;
+    const r = rt.run(longLine);
+    expect(r).toEqual({ kind: 'err', text: 'String too long' });
+    expect(rt.program.sortedLines()).toEqual([]);
+  });
+
   it('edge: RUN met leeg programma → geen fout', async () => {
     const rt = createRuntime();
     const out: string[] = [];

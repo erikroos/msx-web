@@ -1,4 +1,4 @@
-import { MsxError, divisionByZero, syntaxError, typeMismatch } from './errors';
+import { MsxError, divisionByZero, stringTooLong, syntaxError, typeMismatch } from './errors';
 import { callFunction } from './functions';
 import { type Token, tokenize } from './lexer';
 import { formatNumber } from './numbers';
@@ -78,6 +78,7 @@ export function createRuntime(): Runtime {
     if (line.trim() === '') return { result: null, trace };
     currentLine = null;
     try {
+      if (line.length > 255) throw stringTooLong();
       const tokens = tokenize(line);
       trace.tokens = tokens;
       const ast = parse(tokens);
