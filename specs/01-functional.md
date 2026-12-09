@@ -112,7 +112,7 @@
   - `SGN(x)` = −1 (x<0), 0 (x=0), 1 (x>0).
   - `SQR(x)` = √x; `x < 0` → `Illegal function call`.
   - `RND(x)` = pseudo-random in [0, 1). Argument `x` wordt geaccepteerd maar heeft in fase 1 geen aparte betekenis (MSX gebruikte `x` voor seed-controle; dat valt in slice-doc of uitgestelde beslissing).
-- **BR-19 Statement-separator `:`.** Meerdere statements op één BASIC-regel worden gescheiden door `:` (dubbele punt). Uitvoering: links naar rechts. `:` binnen een string-literal of een `REM`-commentaar wordt niet als separator behandeld. Bij `IF cond THEN stmt1 : stmt2 : …` horen alle statements aan de THEN-tak (MSX-BASIC-gedrag); een losse `ELSE`-tak moet dan vóór de laatste `:` staan.
+- **BR-19 Statement-separator `:`.** Meerdere statements op één BASIC-regel worden gescheiden door `:` (dubbele punt). Uitvoering: links naar rechts. `:` binnen een string-literal of een `REM`-commentaar wordt niet als separator behandeld. Bij `IF cond THEN stmt1 : stmt2 : …` horen alle statements aan de THEN-tak (MSX-BASIC-gedrag). Een `ELSE`-tak mag NIET direct worden voorafgegaan door een `:`: `IF c THEN S1 : ELSE S2` is `Syntax error`; schrijf `IF c THEN S1 ELSE S2` (zonder `:` vóór ELSE). Na `ELSE` mogen wel `:`-separated statements volgen: `IF c THEN S1 ELSE T1 : T2` is legaal, met T1 en T2 beide in de ELSE-tak.
 
 ## User stories
 
@@ -393,8 +393,8 @@ Beantwoord in dialoog op 2026-12-07 (vragen uit `00-product.md`):
 *Fase-2-gesloten:* palet (RGB-waarden kleurnummer 0–15 + SCREEN 0/1 defaults) → beantwoord in **ADR-0002**.
 
 - **Voorbeeld-listings — concrete set:** welke voorgeladen listings worden meegeleverd? Namen, inhoud, bron en licentie worden in het slice-doc van de voorbeeld-listings-slice vastgezet. Minimaal 3 (AC-011.1). Eigen werk of expliciet vrij gelicentieerd.
-- **`CONT` na `Break`:** MSX kent `CONT` voor hervatten na break; is dat voor de doel-listings nodig? Besluit valt in een slice-doc (uiterlijk slice 2); `CONT` staat voorlopig in bijlage A als "later".
-- **`LIST`-bereik (`LIST 20-50`):** MSX ondersteunde ranges; voorlopig aanname "wordt ondersteund", maar zonder hard AC. Scherp maken in slice 2 of een ADR.
+- **`CONT` na `Break` (gesloten):** *Slice-3-doc `03-programmamodus` (2026-12-09)* legt vast: `CONT` is **niet** in fase-1-scope. BR-13 bewaart variabelen, FOR-stack en GOSUB-stack na Break (zodat een latere slice `CONT` kan toevoegen zonder spec-breuk), maar slice 3 implementeert geen hervat-commando. `CONT` blijft in bijlage A onder "gereserveerd voor latere slices".
+- **`LIST`-bereik (gesloten):** *Slice-3-doc `03-programmamodus` (2026-12-09)* legt vast: volledige MSX-set wordt ondersteund — `LIST`, `LIST N`, `LIST N-`, `LIST -M`, `LIST N-M`. Een range buiten [0, 65529] of waarin `N > M` → `Syntax error`.
 - **PRINT-formattering van E-notatie (gesloten):** *Slice-2-doc `02-directe-modus-compleet` (2026-12-09)* zet vast: drempels `|x| ≥ 1E+15` of (x ≠ 0 en `|x| < 1E-04`); vorm `1E+08` (explicit sign, minimaal 2-cijferig exponent); leading dot (`.5` ipv `0.5`); IEEE 754 doubles met tot 15 significante cijfers (modern, geen MSX-single-precision afronding — afwijking van MSX1 bewust). Aanvankelijke BR-11-placeholder-regel voor `PRINT 1E10` is daarmee vervangen door de werkelijke drempel.
 - **Bevestigings-prompt na `SAVE`:** AC-007.1 noemt `` `Ok` `` als MSX-prompt; of we deze prompt na elke directe-modus-regel tonen, en wat de exacte spelling is (`Ok`/`OK`/`Ready`). *Beslissing slice-1-doc (2026-12-08):* slice 1 toont géén `Ok` na directe-modus-regels; de algehele beslissing + exacte spelling schuift door naar het slice-doc van slice 3 (programmamodus + besturing) of slice 6 (SAVE/CSAVE).
 - **`RND`-seed:** MSX gebruikte het argument van `RND` voor seed-controle (negatief = seed). Fase 1 negeert dit; of we later een deterministische seed-modus toevoegen is open.
