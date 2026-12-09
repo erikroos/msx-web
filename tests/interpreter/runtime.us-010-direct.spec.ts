@@ -90,4 +90,22 @@ describe('run - US-010 directe modus (slice 2)', () => {
   it('PRINT 10 \\ 0 -> Division by 0', () => {
     expect(run('PRINT 10 \\ 0')).toEqual({ kind: 'err', text: 'Division by 0' });
   });
+
+  // BR-5 regel 5: \ moet INT(a/b) = floor zijn, niet truncate.
+  // Code-review F1 (2026-12-09).
+  it('BR-5: PRINT -10 \\ 3 -> "-4 " (floor, niet trunc)', () => {
+    expect(run('PRINT -10 \\ 3')).toEqual({ kind: 'out', text: '-4 ' });
+  });
+
+  it('BR-5: PRINT -10 MOD 3 -> " 2 " (floor-gebaseerd)', () => {
+    expect(run('PRINT -10 MOD 3')).toEqual({ kind: 'out', text: ' 2 ' });
+  });
+
+  it('BR-5: PRINT -7 \\ 2 -> "-4 " (floor edge)', () => {
+    expect(run('PRINT -7 \\ 2')).toEqual({ kind: 'out', text: '-4 ' });
+  });
+
+  it('BR-5: PRINT -7 MOD 2 -> " 1 "', () => {
+    expect(run('PRINT -7 MOD 2')).toEqual({ kind: 'out', text: ' 1 ' });
+  });
 });

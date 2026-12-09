@@ -144,11 +144,13 @@ function evalBinary(op: BinaryOp, left: number | string, right: number | string)
       return a / b;
     case '\\': {
       if (b === 0) throw divisionByZero();
-      return Math.trunc(a / b);
+      // BR-5 regel 5: INT(a/b), en BR-18 definieert INT als floor.
+      return Math.floor(a / b);
     }
     case 'MOD': {
       if (b === 0) throw divisionByZero();
-      return a - Math.trunc(a / b) * b;
+      // Consistent met \: a - (a \ b) * b, met floor-gebaseerde \.
+      return a - Math.floor(a / b) * b;
     }
     case '^':
       return a ** b;
