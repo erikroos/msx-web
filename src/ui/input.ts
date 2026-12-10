@@ -30,11 +30,19 @@ export function makeDomInputController(options: DomInputOptions): InputControlle
           reject(abortError());
           return;
         }
+        // INPUT-mode-flag: terminal.ts leest dit om de REPL-submit-handler
+        // over te slaan. Voorkomt dubbele verwerking van de Enter-toets
+        // (keydown-preventDefault stopt in sommige browsers de implicit
+        // form submission niet betrouwbaar — met name Firefox).
+        promptInput.dataset.msxInputMode = '1';
         promptInput.disabled = false;
         promptInput.value = '';
-        promptInput.focus();
+        // Focus op volgende tick: in Firefox werkt .focus() direct na het
+        // weghalen van disabled niet altijd (bekende quirk).
+        setTimeout(() => promptInput.focus(), 0);
 
         const cleanup = (): void => {
+          delete promptInput.dataset.msxInputMode;
           promptInput.removeEventListener('keydown', onKey);
           signal.removeEventListener('abort', onAbort);
         };
@@ -45,6 +53,7 @@ export function makeDomInputController(options: DomInputOptions): InputControlle
         const onKey = (ev: KeyboardEvent): void => {
           if (ev.key !== 'Enter') return;
           ev.preventDefault();
+          ev.stopPropagation();
           const raw = promptInput.value;
           appendInline(doc, output, raw);
           promptInput.value = '';

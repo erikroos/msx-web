@@ -57,6 +57,9 @@ export function mountTerminal(doc: Document, options: TerminalOptions = {}): voi
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    // Tijdens INPUT-wacht hoort de REPL geen BASIC-regel te parseren; de
+    // ui/input.ts-keydown-listener handelt de Enter af. Zie zijn dataset-flag.
+    if (input.dataset.msxInputMode === '1') return;
     const line = input.value;
     input.value = '';
     const { result, trace } = runtime.runWithTrace(line);
