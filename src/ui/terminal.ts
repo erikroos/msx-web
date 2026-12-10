@@ -62,6 +62,9 @@ export function mountTerminal(doc: Document, options: TerminalOptions = {}): voi
     if (input.dataset.msxInputMode === '1') return;
     const line = input.value;
     input.value = '';
+    // BR-20: elke REPL-invoer wordt geëchood als `<prompt-prefix><tekst>`.
+    const promptPrefix = form.dataset.prompt ?? '>';
+    appendLine(`${promptPrefix}${line === '' ? '' : ` ${line}`}`, 'out');
     const { result, trace } = runtime.runWithTrace(line);
 
     if (result !== null) {

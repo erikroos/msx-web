@@ -112,6 +112,7 @@
   - `SGN(x)` = −1 (x<0), 0 (x=0), 1 (x>0).
   - `SQR(x)` = √x; `x < 0` → `Illegal function call`.
   - `RND(x)` = pseudo-random in [0, 1). Argument `x` wordt geaccepteerd maar heeft in fase 1 geen aparte betekenis (MSX gebruikte `x` voor seed-controle; dat valt in slice-doc of uitgestelde beslissing).
+- **BR-20 REPL-echo (toegevoegd 2026-12-10, fixup op slice 1).** Elke invoer die de gebruiker in de REPL-prompt bevestigt (Enter) wordt direct geëchood naar de output-log als één regel: `<prompt-prefix><ingetypte tekst>`. Geldt voor direct-mode-commando's (`PRINT 1`, `LIST`, `RUN`, …) én programma-regels (`10 REM hallo`). Lege Enter zonder tekst echo'd `<prompt-prefix>` alleen. De echo verschijnt vóór eventuele verdere output van het commando. Rationale: MSX-authentiek (getypte tekst blijft op het scherm staan); consistent met INPUT-mode-echo (slice 4, aanname 2).
 - **BR-19 Statement-separator `:`.** Meerdere statements op één BASIC-regel worden gescheiden door `:` (dubbele punt). Uitvoering: links naar rechts. `:` binnen een string-literal of een `REM`-commentaar wordt niet als separator behandeld. Bij `IF cond THEN stmt1 : stmt2 : …` horen alle statements aan de THEN-tak (MSX-BASIC-gedrag). Een `ELSE`-tak mag NIET direct worden voorafgegaan door een `:`: `IF c THEN S1 : ELSE S2` is `Syntax error`; schrijf `IF c THEN S1 ELSE S2` (zonder `:` vóór ELSE). Na `ELSE` mogen wel `:`-separated statements volgen: `IF c THEN S1 ELSE T1 : T2` is legaal, met T1 en T2 beide in de ELSE-tak.
 
 ## User stories
