@@ -1,6 +1,6 @@
 # Slice 4 — INPUT, DATA/READ/RESTORE, PRINT-separators
 
-> **Status: geaccepteerd** (2026-12-10, gebruikers-akkoord op concept-r2). Spec-review-1 (2026-12-10, agent-1) verwerkt. Bouw start: TDD per aanname, tests eerst rood.
+> **Status: done** (2026-12-10). Gebruikers-akkoord op concept-r2, spec-review-1 verwerkt, code-review (medium, 9 findings: 7 fixed/skipped) verwerkt, Chrome + Firefox handmatig bevestigd op live Pages (incl. F9: INPUT-prompt als REPL-prefix).
 >
 > Verwijzingen `[tussen haakjes]` zijn naar fase 1 (`01-functional.md`), fase 2 (`02-technical.md`), fase 3 (`03-plan.md`) of eerdere slice-docs.
 
@@ -174,7 +174,7 @@ Uitgevoerd door verse general-purpose subagent. 6 B-bevindingen (blokkers) + 5 K
 - [x] Akkoord gebruiker op dit document en alle aannames.
 - [x] Alle tests groen (`npm test` + `npm run typecheck` + `npm run lint`).
 - [x] Alle acceptance criteria hierboven afgevinkt.
-- [ ] Handmatige check (lokaal + Pages, Chromium + Firefox): `10 INPUT N$ / 20 PRINT "HI "+N$ / RUN` + eigen naam intypen; `10 DATA 1,2,3 / 20 READ A,B,C / 30 PRINT A;B;C / RUN`; Esc tijdens `10 INPUT A / 20 GOTO 10 / RUN`.
+- [x] Handmatige check (lokaal + Pages, Chromium + Firefox): `10 INPUT N$ / 20 PRINT "HI "+N$ / RUN` + eigen naam intypen; `10 DATA 1,2,3 / 20 READ A,B,C / 30 PRINT A;B;C / RUN`; Esc tijdens `10 INPUT A / 20 GOTO 10 / RUN`.
 - [x] Code review (`/code-review`); fixes eerst in spec, dan in code.
 - [x] Gecommit met slice-nummer en story-ID's; zichtbaar op main.
 
