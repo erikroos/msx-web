@@ -178,8 +178,18 @@ Uitgevoerd door verse general-purpose subagent. 6 B-bevindingen (blokkers) + 5 K
 - [ ] Code review (`/code-review`); fixes eerst in spec, dan in code.
 - [ ] Gecommit met slice-nummer en story-ID's; zichtbaar op main.
 
-## Code review (<datum>)
+## Code review (2026-12-10)
+
+Uitgevoerd via `/code-review medium`. 8 bevindingen: 1 important + 7 nits.
+Gebruikerskeuze: optie 2 (F1 fix + F5-redesign + cleanups; F2 overgeslagen).
 
 | # | Finding | Severity | Status | Notitie |
 |---|---------|----------|--------|---------|
-|   |         |          |        |         |
+| F1 | Geen nieuwe `? `-prompt na `?Redo from start` | important | fixed | `emit(prompt, ...)` verplaatst binnen de while-loop in `runtime.runInput`. UX-regressie opgelost; live bevestigd. |
+| F2 | Module-scope `activeSignal` global in scheduler | nit | skipped | Niet triggerable in praktijk (één runProgram per runtime); redesign uitgesteld. |
+| F3 | Redundant try/catch in runInput | nit | fixed | Verwijderd; abort propageert nu direct naar scheduler. |
+| F4 | Dood val-undefined-pad in runInput | nit | fixed | Opgelost door F5-redesign: InputResult.values is nu gegarandeerd compleet. |
+| F5 | `__redo`-marker als leaky abstraction | nit | fixed | `InputResult = {kind:'ok', values} \| {kind:'redo'}` als expliciete union; raakt input-controller.ts, ui/input.ts, runtime.ts. Weg met `as unknown`-casts. |
+| F6 | Dode "trailing — niets extra" comment in serializer | nit | fixed | Dood if-blok + comment verwijderd uit `stringifyPrint`; forEach → for-of. |
+| F7 | Test-coverage voor redo-prompt-redruk ontbreekt | nit | fixed | AC-004.3 + US-004b + US-004d verwachten nu `['? ', '? ', ...]`. |
+| F8 | Duplicate van F6 | nit | fixed | Idem als F6. |

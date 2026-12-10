@@ -1,7 +1,7 @@
 import {
   type InputController,
   type InputRequest,
-  type InputValues,
+  type InputResult,
   parseInputLine,
 } from '../interpreter/input-controller';
 
@@ -24,8 +24,8 @@ export interface DomInputOptions {
 export function makeDomInputController(options: DomInputOptions): InputController {
   const { doc, output, promptInput } = options;
   return {
-    request({ vars, signal }: InputRequest): Promise<InputValues> {
-      return new Promise<InputValues>((resolve, reject) => {
+    request({ vars, signal }: InputRequest): Promise<InputResult> {
+      return new Promise<InputResult>((resolve, reject) => {
         if (signal.aborted) {
           reject(abortError());
           return;
@@ -46,20 +46,11 @@ export function makeDomInputController(options: DomInputOptions): InputControlle
           if (ev.key !== 'Enter') return;
           ev.preventDefault();
           const raw = promptInput.value;
-          // Echo de ingetypte tekst in de output, zodat het als één regel
-          // gelezen wordt na de prompt.
           appendInline(doc, output, raw);
           promptInput.value = '';
           const parsed = parseInputLine(raw, vars);
-          if (parsed === null) {
-            // ?Redo from start — de runtime print het bericht; we vragen
-            // gewoon opnieuw om invoer via een nieuwe request-call.
-            cleanup();
-            resolve({ __redo: 1 } as unknown as InputValues);
-            return;
-          }
           cleanup();
-          resolve(parsed);
+          resolve(parsed === null ? { kind: 'redo' } : { kind: 'ok', values: parsed });
         };
         signal.addEventListener('abort', onAbort, { once: true });
         promptInput.addEventListener('keydown', onKey);

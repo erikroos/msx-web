@@ -61,12 +61,23 @@ describe('InputController — makeTestInputController', () => {
   it('resolve met geparseerde waarden', async () => {
     const ctrl = new AbortController();
     const ic = makeTestInputController(['42']);
-    const v = await ic.request({
+    const r = await ic.request({
       prompt: '? ',
       vars: [{ name: 'A', isString: false }],
       signal: ctrl.signal,
     });
-    expect(v).toEqual({ A: 42 });
+    expect(r).toEqual({ kind: 'ok', values: { A: 42 } });
+  });
+
+  it('resolve met redo bij ongeldige input', async () => {
+    const ctrl = new AbortController();
+    const ic = makeTestInputController(['abc']);
+    const r = await ic.request({
+      prompt: '? ',
+      vars: [{ name: 'A', isString: false }],
+      signal: ctrl.signal,
+    });
+    expect(r).toEqual({ kind: 'redo' });
   });
 
   it('abort vóór resolve → AbortError', async () => {

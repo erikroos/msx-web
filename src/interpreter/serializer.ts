@@ -70,14 +70,10 @@ export function stringifyStmt(stmt: Stmt): string {
 function stringifyPrint(items: readonly import('./parser').PrintItem[]): string {
   if (items.length === 0) return 'PRINT';
   let s = 'PRINT ';
-  items.forEach((item, idx) => {
+  for (const item of items) {
     s += stringifyExpr(item.expr);
     if (item.sep !== 'end') s += item.sep;
-    // trailing sep behouden; geen spatie tussen expr en sep
-    if (item.sep !== 'end' && idx === items.length - 1) {
-      // trailing — niets extra
-    }
-  });
+  }
   return s;
 }
 

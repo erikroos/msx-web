@@ -8,8 +8,10 @@ export interface InputRequest {
 
 export type InputValues = Record<string, number | string>;
 
+export type InputResult = { kind: 'ok'; values: InputValues } | { kind: 'redo' };
+
 export interface InputController {
-  request(req: InputRequest): Promise<InputValues>;
+  request(req: InputRequest): Promise<InputResult>;
 }
 
 /**
@@ -20,7 +22,7 @@ export interface InputController {
 export function makeTestInputController(answers: string[]): InputController {
   const queue = [...answers];
   return {
-    request({ vars, signal }): Promise<InputValues> {
+    request({ vars, signal }): Promise<InputResult> {
       return new Promise((resolve, reject) => {
         if (signal.aborted) {
           reject(abortError());
@@ -41,9 +43,9 @@ export function makeTestInputController(answers: string[]): InputController {
         const parsed = parseInputLine(raw, vars);
         signal.removeEventListener('abort', onAbort);
         if (parsed === null) {
-          resolve({ __redo: 1 } as unknown as InputValues);
+          resolve({ kind: 'redo' });
         } else {
-          resolve(parsed);
+          resolve({ kind: 'ok', values: parsed });
         }
       });
     },

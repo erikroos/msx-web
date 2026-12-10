@@ -125,32 +125,16 @@ export function createRuntime(): Runtime {
     runInput: async (promptString, vars, signal) => {
       if (inputController === null) throw syntaxError();
       const prompt = promptString === null ? '? ' : `${promptString}? `;
-      // Prompt emit vóór het wachten.
-      emit(prompt, 'out', true);
       while (true) {
-        let values: Record<string, number | string>;
-        try {
-          values = await inputController.request({ prompt, vars, signal });
-        } catch (e) {
-          if (isAbortError(e)) {
-            // Esc tijdens INPUT → de scheduler verwerkt .aborted bij
-            // terugkomst; hier rethrow als normale afbreek-signal.
-            throw e;
-          }
-          throw e;
-        }
-        if ('__redo' in values) {
+        emit(prompt, 'out', true);
+        const result = await inputController.request({ prompt, vars, signal });
+        if (result.kind === 'redo') {
           emit(REDO_FROM_START, 'err');
           continue;
         }
         // Zet variabelen pas na succesvolle validatie (aanname 10).
         for (const v of vars) {
-          const val = values[v.name];
-          if (val === undefined) {
-            emit(REDO_FROM_START, 'err');
-            break;
-          }
-          variables.set(v.name, val);
+          variables.set(v.name, result.values[v.name] as number | string);
         }
         return;
       }
