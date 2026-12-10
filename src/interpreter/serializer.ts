@@ -8,7 +8,7 @@ export function stringifyStmts(stmts: Stmt[]): string {
 export function stringifyStmt(stmt: Stmt): string {
   switch (stmt.kind) {
     case 'Print':
-      return stmt.expr === null ? 'PRINT' : `PRINT ${stringifyExpr(stmt.expr)}`;
+      return stringifyPrint(stmt.items);
     case 'Assign':
       return `${stmt.name.toUpperCase()} = ${stringifyExpr(stmt.expr)}`;
     case 'Goto':
@@ -53,7 +53,37 @@ export function stringifyStmt(stmt: Stmt): string {
       return 'DIM';
     case 'Rem':
       return `REM${stmt.text}`;
+    case 'Input': {
+      const varList = stmt.vars.map((v) => v.name.toUpperCase()).join(',');
+      if (stmt.promptString === null) return `INPUT ${varList}`;
+      return `INPUT "${stmt.promptString}",${varList}`;
+    }
+    case 'Data':
+      return `DATA ${stmt.items.map(stringifyDataItem).join(',')}`;
+    case 'Read':
+      return `READ ${stmt.vars.map((v) => v.name.toUpperCase()).join(',')}`;
+    case 'Restore':
+      return stmt.lineNumber === null ? 'RESTORE' : `RESTORE ${stmt.lineNumber}`;
   }
+}
+
+function stringifyPrint(items: readonly import('./parser').PrintItem[]): string {
+  if (items.length === 0) return 'PRINT';
+  let s = 'PRINT ';
+  items.forEach((item, idx) => {
+    s += stringifyExpr(item.expr);
+    if (item.sep !== 'end') s += item.sep;
+    // trailing sep behouden; geen spatie tussen expr en sep
+    if (item.sep !== 'end' && idx === items.length - 1) {
+      // trailing — niets extra
+    }
+  });
+  return s;
+}
+
+function stringifyDataItem(item: number | string): string {
+  if (typeof item === 'number') return numberLiteral(item);
+  return `"${item}"`;
 }
 
 const BINOP_PREC: Record<BinaryOp, number> = {

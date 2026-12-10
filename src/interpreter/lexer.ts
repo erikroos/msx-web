@@ -184,7 +184,8 @@ export function tokenize(source: string): Token[] {
       ch === '(' ||
       ch === ')' ||
       ch === ',' ||
-      ch === ':'
+      ch === ':' ||
+      ch === ';'
     ) {
       tokens.push({ kind: 'OP', op: ch });
       i++;

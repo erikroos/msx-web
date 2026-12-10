@@ -8,6 +8,8 @@ export const ERROR_UNDEFINED_LINE_NUMBER = 'Undefined line number';
 export const ERROR_OUT_OF_MEMORY = 'Out of memory';
 export const ERROR_STRING_TOO_LONG = 'String too long';
 export const ERROR_BREAK = 'Break';
+export const ERROR_OUT_OF_DATA = 'Out of DATA';
+export const REDO_FROM_START = '?Redo from start';
 
 export class MsxError extends Error {
   readonly msxMessage: string;
@@ -29,3 +31,4 @@ export const undefinedLineNumber = (): MsxError => new MsxError(ERROR_UNDEFINED_
 export const outOfMemory = (): MsxError => new MsxError(ERROR_OUT_OF_MEMORY);
 export const stringTooLong = (): MsxError => new MsxError(ERROR_STRING_TOO_LONG);
 export const breakError = (): MsxError => new MsxError(ERROR_BREAK);
+export const outOfData = (): MsxError => new MsxError(ERROR_OUT_OF_DATA);

@@ -29,7 +29,7 @@ describe('debug panel', () => {
     panel?.update({
       source: 'PRINT 2+2',
       tokens: [{ kind: 'KW', name: 'PRINT' }],
-      ast: { kind: 'DirectStmts', stmts: [{ kind: 'Print', expr: null }] },
+      ast: { kind: 'DirectStmts', stmts: [{ kind: 'Print', items: [] }] },
       result: { kind: 'out', text: ' 4 ' },
       variables: { A: 10, N$: 'HI' },
     });

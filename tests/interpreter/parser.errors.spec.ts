@@ -13,33 +13,38 @@ describe('parser - happy paths (slice 2 AST)', () => {
   it('parset PRINT 2+2 als BinOp met NumLit', () => {
     expect(parseDirect('PRINT 2+2')).toEqual({
       kind: 'Print',
-      expr: {
-        kind: 'BinOp',
-        op: '+',
-        left: { kind: 'NumLit', value: 2 },
-        right: { kind: 'NumLit', value: 2 },
-      },
+      items: [
+        {
+          expr: {
+            kind: 'BinOp',
+            op: '+',
+            left: { kind: 'NumLit', value: 2 },
+            right: { kind: 'NumLit', value: 2 },
+          },
+          sep: 'end',
+        },
+      ],
     });
   });
 
   it('parset PRINT "HELLO"', () => {
     expect(parseDirect('PRINT "HELLO"')).toEqual({
       kind: 'Print',
-      expr: { kind: 'StringLit', value: 'HELLO' },
+      items: [{ expr: { kind: 'StringLit', value: 'HELLO' }, sep: 'end' }],
     });
   });
 
   it('parset PRINT "" (lege string)', () => {
     expect(parseDirect('PRINT ""')).toEqual({
       kind: 'Print',
-      expr: { kind: 'StringLit', value: '' },
+      items: [{ expr: { kind: 'StringLit', value: '' }, sep: 'end' }],
     });
   });
 
   it('parset PRINT zonder expressie (BR-11 lege PRINT)', () => {
     expect(parseDirect('PRINT')).toEqual({
       kind: 'Print',
-      expr: null,
+      items: [],
     });
   });
 });
@@ -57,10 +62,10 @@ describe('parser - errors (nog-niet-geïmplementeerde keywords)', () => {
     expect(() => parseDirect('PRINT )')).toThrow(/Syntax error/);
   });
 
-  it('weigert slice-4-keywords als statement (INPUT, DATA, READ, RESTORE)', () => {
-    expect(() => parseDirect('INPUT A')).toThrow(/Syntax error/);
-    expect(() => parseDirect('DATA 1, 2')).toThrow(/Syntax error/);
-    expect(() => parseDirect('READ A')).toThrow(/Syntax error/);
-    expect(() => parseDirect('RESTORE')).toThrow(/Syntax error/);
+  it('weigert slice-5+-keywords als statement (SCREEN, CLS, LOCATE, COLOR)', () => {
+    expect(() => parseDirect('SCREEN 0')).toThrow(/Syntax error/);
+    expect(() => parseDirect('CLS')).toThrow(/Syntax error/);
+    expect(() => parseDirect('LOCATE 10, 5')).toThrow(/Syntax error/);
+    expect(() => parseDirect('COLOR 15, 4')).toThrow(/Syntax error/);
   });
 });

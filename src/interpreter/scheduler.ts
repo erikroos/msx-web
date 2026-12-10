@@ -7,6 +7,7 @@ import {
   syntaxError,
   undefinedLineNumber,
 } from './errors';
+import { isAbortError } from './input-controller';
 import type { Stmt } from './parser';
 import type { Program } from './program';
 import type { InternalRuntime } from './runtime';
@@ -40,147 +41,167 @@ export async function runProgram(
   const lines = program.sortedLines();
   if (lines.length === 0) return;
 
-  const forStack: ForFrame[] = [];
-  const gosubStack: Position[] = [];
+  // DATA-pointer reset bij elke RUN (BR-16-analoog, Edge US-005d).
+  runtime.initDataTable();
+  _setActiveSignal(signal);
+  try {
+    return await runLoop();
+  } finally {
+    _setActiveSignal(null);
+  }
 
-  let lineIdx = 0;
-  let stmtIdx = 0;
-  let stepCount = 0;
+  async function runLoop(): Promise<void> {
+    const forStack: ForFrame[] = [];
+    const gosubStack: Position[] = [];
 
-  while (lineIdx < lines.length) {
-    const line = lines[lineIdx] as number;
-    runtime.setCurrentLine(line);
-    const stmts = program.getStmts(line);
-    if (stmts === null) {
-      lineIdx++;
-      stmtIdx = 0;
-      continue;
-    }
+    let lineIdx = 0;
+    let stmtIdx = 0;
+    let stepCount = 0;
 
-    let action: StmtAction = { kind: 'next' };
-    while (stmtIdx < stmts.length) {
-      if (signal.aborted) {
-        emitBreak(runtime, line);
-        return;
+    while (lineIdx < lines.length) {
+      const line = lines[lineIdx] as number;
+      runtime.setCurrentLine(line);
+      const stmts = program.getStmts(line);
+      if (stmts === null) {
+        lineIdx++;
+        stmtIdx = 0;
+        continue;
       }
-      const stmt = stmts[stmtIdx] as Stmt;
-      const currentStmtIdx = stmtIdx;
-      stmtIdx++;
-      try {
-        action = await executeStmt(stmt, runtime, forStack, gosubStack, line, currentStmtIdx);
-      } catch (e) {
-        if (e instanceof MsxError) {
-          runtime.emitError(formatProgramError(e, line));
-          return;
-        }
-        throw e;
-      }
-      stepCount++;
-      if (stepCount % stepsPerYield === 0) {
-        // Macrotask-yield (setTimeout 0): geeft setInterval/setTimeout-callbacks
-        // de kans te firen, zodat Esc en [STOP] betrouwbaar aangrijpen (anders
-        // starveert een queueMicrotask-loop de macrotask-queue).
-        await new Promise((r) => setTimeout(r, 0));
+
+      let action: StmtAction = { kind: 'next' };
+      while (stmtIdx < stmts.length) {
         if (signal.aborted) {
           emitBreak(runtime, line);
           return;
         }
-      }
-      if (action.kind !== 'next') break;
-    }
-
-    switch (action.kind) {
-      case 'next':
-        lineIdx++;
-        stmtIdx = 0;
-        break;
-      case 'goto': {
-        const target = findLine(lines, action.target);
-        if (target < 0) {
-          runtime.emitError(`${undefinedLineNumber().msxMessage} in ${line}`);
-          return;
+        const stmt = stmts[stmtIdx] as Stmt;
+        const currentStmtIdx = stmtIdx;
+        stmtIdx++;
+        try {
+          action = await executeStmt(stmt, runtime, forStack, gosubStack, line, currentStmtIdx);
+        } catch (e) {
+          if (isAbortError(e)) {
+            emitBreak(runtime, line);
+            return;
+          }
+          if (e instanceof MsxError) {
+            runtime.emitError(formatProgramError(e, line));
+            return;
+          }
+          throw e;
         }
-        lineIdx = target;
-        stmtIdx = 0;
-        break;
-      }
-      case 'gosub': {
-        if (gosubStack.length >= MAX_STACK) {
-          runtime.emitError(`${outOfMemory().msxMessage} in ${line}`);
-          return;
-        }
-        const target = findLine(lines, action.target);
-        if (target < 0) {
-          runtime.emitError(`${undefinedLineNumber().msxMessage} in ${line}`);
-          return;
-        }
-        gosubStack.push({ line, stmtIndex: stmtIdx });
-        lineIdx = target;
-        stmtIdx = 0;
-        break;
-      }
-      case 'return': {
-        const pos = gosubStack.pop();
-        if (pos === undefined) {
-          runtime.emitError(`${returnWithoutGosub().msxMessage} in ${line}`);
-          return;
-        }
-        lineIdx = findLine(lines, pos.line);
-        stmtIdx = pos.stmtIndex;
-        break;
-      }
-      case 'end':
-        return;
-      case 'forStart': {
-        if (forStack.length >= MAX_STACK) {
-          runtime.emitError(`${outOfMemory().msxMessage} in ${line}`);
-          return;
-        }
-        forStack.push(action.frame);
-        // Check direct of de lus al voorbij is bij ingang.
-        if (loopFinished(action.frame, runtime.getVar(action.frame.varName) as number)) {
-          // Zoek bijbehorende NEXT en spring daar overheen. Voor eenvoud: scan vooruit.
-          const jump = findMatchingNextAfter(program, lines, line, action.frame.stmtIndexAfterFor);
-          forStack.pop();
-          if (jump === null) {
-            // Geen NEXT gevonden — wacht tot de scheduler er natuurlijk op stuit en dan fout.
-            lineIdx++;
-            stmtIdx = 0;
-          } else {
-            lineIdx = findLine(lines, jump.line);
-            stmtIdx = jump.stmtIndexAfterNext;
+        stepCount++;
+        if (stepCount % stepsPerYield === 0) {
+          // Macrotask-yield (setTimeout 0): geeft setInterval/setTimeout-callbacks
+          // de kans te firen, zodat Esc en [STOP] betrouwbaar aangrijpen (anders
+          // starveert een queueMicrotask-loop de macrotask-queue).
+          await new Promise((r) => setTimeout(r, 0));
+          if (signal.aborted) {
+            emitBreak(runtime, line);
+            return;
           }
         }
-        break;
+        if (action.kind !== 'next') break;
       }
-      case 'nextStep': {
-        const frame = forStack[forStack.length - 1];
-        if (frame === undefined) {
-          runtime.emitError(`${nextWithoutFor().msxMessage} in ${line}`);
+
+      switch (action.kind) {
+        case 'next':
+          lineIdx++;
+          stmtIdx = 0;
+          break;
+        case 'goto': {
+          const target = findLine(lines, action.target);
+          if (target < 0) {
+            runtime.emitError(`${undefinedLineNumber().msxMessage} in ${line}`);
+            return;
+          }
+          lineIdx = target;
+          stmtIdx = 0;
+          break;
+        }
+        case 'gosub': {
+          if (gosubStack.length >= MAX_STACK) {
+            runtime.emitError(`${outOfMemory().msxMessage} in ${line}`);
+            return;
+          }
+          const target = findLine(lines, action.target);
+          if (target < 0) {
+            runtime.emitError(`${undefinedLineNumber().msxMessage} in ${line}`);
+            return;
+          }
+          gosubStack.push({ line, stmtIndex: stmtIdx });
+          lineIdx = target;
+          stmtIdx = 0;
+          break;
+        }
+        case 'return': {
+          const pos = gosubStack.pop();
+          if (pos === undefined) {
+            runtime.emitError(`${returnWithoutGosub().msxMessage} in ${line}`);
+            return;
+          }
+          lineIdx = findLine(lines, pos.line);
+          stmtIdx = pos.stmtIndex;
+          break;
+        }
+        case 'end':
           return;
+        case 'forStart': {
+          if (forStack.length >= MAX_STACK) {
+            runtime.emitError(`${outOfMemory().msxMessage} in ${line}`);
+            return;
+          }
+          forStack.push(action.frame);
+          // Check direct of de lus al voorbij is bij ingang.
+          if (loopFinished(action.frame, runtime.getVar(action.frame.varName) as number)) {
+            // Zoek bijbehorende NEXT en spring daar overheen. Voor eenvoud: scan vooruit.
+            const jump = findMatchingNextAfter(
+              program,
+              lines,
+              line,
+              action.frame.stmtIndexAfterFor,
+            );
+            forStack.pop();
+            if (jump === null) {
+              // Geen NEXT gevonden — wacht tot de scheduler er natuurlijk op stuit en dan fout.
+              lineIdx++;
+              stmtIdx = 0;
+            } else {
+              lineIdx = findLine(lines, jump.line);
+              stmtIdx = jump.stmtIndexAfterNext;
+            }
+          }
+          break;
         }
-        if (
-          action.varName !== null &&
-          action.varName.toUpperCase() !== frame.varName.toUpperCase()
-        ) {
-          runtime.emitError(`${nextWithoutFor().msxMessage} in ${line}`);
-          return;
+        case 'nextStep': {
+          const frame = forStack[forStack.length - 1];
+          if (frame === undefined) {
+            runtime.emitError(`${nextWithoutFor().msxMessage} in ${line}`);
+            return;
+          }
+          if (
+            action.varName !== null &&
+            action.varName.toUpperCase() !== frame.varName.toUpperCase()
+          ) {
+            runtime.emitError(`${nextWithoutFor().msxMessage} in ${line}`);
+            return;
+          }
+          const cur = runtime.getVar(frame.varName) as number;
+          const nxt = cur + frame.step;
+          runtime.setVar(frame.varName, nxt);
+          if (loopFinished(frame, nxt)) {
+            forStack.pop();
+            // doorgaan ná de NEXT
+          } else {
+            // spring terug naar stmt direct na FOR
+            lineIdx = findLine(lines, frame.line);
+            stmtIdx = frame.stmtIndexAfterFor;
+          }
+          break;
         }
-        const cur = runtime.getVar(frame.varName) as number;
-        const nxt = cur + frame.step;
-        runtime.setVar(frame.varName, nxt);
-        if (loopFinished(frame, nxt)) {
-          forStack.pop();
-          // doorgaan ná de NEXT
-        } else {
-          // spring terug naar stmt direct na FOR
-          lineIdx = findLine(lines, frame.line);
-          stmtIdx = frame.stmtIndexAfterFor;
-        }
-        break;
       }
     }
-  }
+  } // end runLoop
 }
 
 function emitBreak(runtime: InternalRuntime, line: number): void {
@@ -310,5 +331,30 @@ async function executeStmt(
       // Direct-mode-REPL handelt ze af; in programmamodus zijn ze onzinnig maar niet strafbaar.
       // Volg MSX: NEW tijdens RUN beëindigt de run; RUN/LIST tijdens RUN is doorgaans eveneens 'End'.
       return { kind: 'end' };
+    case 'Data':
+      // DATA is pre-scanned (zie runProgram); tijdens executie no-op.
+      return { kind: 'next' };
+    case 'Read':
+      runtime.readInto(stmt.vars);
+      return { kind: 'next' };
+    case 'Restore':
+      runtime.restoreData(stmt.lineNumber);
+      return { kind: 'next' };
+    case 'Input':
+      await runtime.runInput(stmt.promptString, stmt.vars, signalFromRuntime(runtime));
+      return { kind: 'next' };
   }
+}
+
+// Scheduler bezit het AbortSignal zelf, dus geven we het door via closure.
+// We stashen het in de runtime via een module-scoped binding tijdens runProgram.
+let activeSignal: AbortSignal | null = null;
+function signalFromRuntime(_runtime: InternalRuntime): AbortSignal {
+  if (activeSignal === null) {
+    throw new Error('runInput called outside runProgram');
+  }
+  return activeSignal;
+}
+export function _setActiveSignal(sig: AbortSignal | null): void {
+  activeSignal = sig;
 }

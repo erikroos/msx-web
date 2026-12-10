@@ -32,8 +32,21 @@ export type Expr =
 
 export type ListMode = 'all' | 'single' | 'from' | 'to' | 'range';
 
+export type PrintSep = ';' | ',' | 'end';
+export interface PrintItem {
+  expr: Expr;
+  sep: PrintSep;
+}
+
+export interface InputVar {
+  name: string;
+  isString: boolean;
+}
+
+export type DataItem = number | string;
+
 export type Stmt =
-  | { kind: 'Print'; expr: Expr | null }
+  | { kind: 'Print'; items: PrintItem[] }
   | { kind: 'Assign'; name: string; isString: boolean; expr: Expr }
   | { kind: 'Goto'; target: number }
   | { kind: 'Gosub'; target: number }
@@ -46,7 +59,11 @@ export type Stmt =
   | { kind: 'Run' }
   | { kind: 'New' }
   | { kind: 'Dim' }
-  | { kind: 'Rem'; text: string };
+  | { kind: 'Rem'; text: string }
+  | { kind: 'Input'; promptString: string | null; vars: InputVar[] }
+  | { kind: 'Data'; items: DataItem[] }
+  | { kind: 'Read'; vars: InputVar[] }
+  | { kind: 'Restore'; lineNumber: number | null };
 
 export type ParseResult =
   | { kind: 'ProgramLine'; lineNumber: number; stmts: Stmt[] }
@@ -208,10 +225,17 @@ export function parse(tokens: Token[]): ParseResult {
           return parseDim();
         case 'REM':
           return parseRem();
+        case 'INPUT':
+          return parseInput();
+        case 'DATA':
+          return parseData();
+        case 'READ':
+          return parseRead();
+        case 'RESTORE':
+          return parseRestore();
         default:
-          // Alle andere keywords (INPUT, DATA, READ, RESTORE, SCREEN, CLS,
-          // LOCATE, COLOR, SAVE, LOAD, CSAVE, CLOAD, STOP, CONT, ...) zijn
-          // Syntax error in slice 3.
+          // Alle andere keywords (SCREEN, CLS, LOCATE, COLOR, SAVE, LOAD,
+          // CSAVE, CLOAD, STOP, CONT, ...) zijn Syntax error tot hun slice.
           throw syntaxError();
       }
     }
@@ -224,11 +248,118 @@ export function parse(tokens: Token[]): ParseResult {
 
   function parsePrint(): Stmt {
     advance(); // PRINT
+    const items: PrintItem[] = [];
     if (isEol() || isStatementEnd()) {
-      return { kind: 'Print', expr: null };
+      return { kind: 'Print', items };
     }
-    const expr = parseExpr(1);
-    return { kind: 'Print', expr };
+    while (true) {
+      const expr = parseExpr(1);
+      const t = peek();
+      if (t.kind === 'OP' && (t.op === ';' || t.op === ',')) {
+        advance();
+        items.push({ expr, sep: t.op });
+        if (isEol() || isStatementEnd()) {
+          return { kind: 'Print', items };
+        }
+        continue;
+      }
+      items.push({ expr, sep: 'end' });
+      return { kind: 'Print', items };
+    }
+  }
+
+  function parseInput(): Stmt {
+    advance(); // INPUT
+    let promptString: string | null = null;
+    const first = peek();
+    if (first.kind === 'STRING') {
+      advance();
+      promptString = first.value;
+      const comma = peek();
+      if (comma.kind !== 'OP' || comma.op !== ',') throw syntaxError();
+      advance();
+    }
+    const vars: InputVar[] = [];
+    while (true) {
+      const n = peek();
+      if (n.kind !== 'IDENT') throw syntaxError();
+      advance();
+      vars.push({ name: n.name, isString: n.name.endsWith('$') });
+      const sep = peek();
+      if (sep.kind === 'OP' && sep.op === ',') {
+        advance();
+        continue;
+      }
+      break;
+    }
+    if (vars.length === 0) throw syntaxError();
+    return { kind: 'Input', promptString, vars };
+  }
+
+  function parseData(): Stmt {
+    advance(); // DATA
+    const items: DataItem[] = [];
+    if (isEol() || isStatementEnd()) throw syntaxError();
+    while (true) {
+      items.push(parseDataItem());
+      const sep = peek();
+      if (sep.kind === 'OP' && sep.op === ',') {
+        advance();
+        // Trailing komma → Syntax error (aanname 7).
+        if (isEol() || isStatementEnd()) throw syntaxError();
+        continue;
+      }
+      break;
+    }
+    return { kind: 'Data', items };
+  }
+
+  function parseDataItem(): DataItem {
+    const t = peek();
+    if (t.kind === 'STRING') {
+      advance();
+      return t.value;
+    }
+    if (t.kind === 'NUM') {
+      advance();
+      return t.value;
+    }
+    if (t.kind === 'OP' && (t.op === '-' || t.op === '+')) {
+      advance();
+      const n = peek();
+      if (n.kind !== 'NUM') throw syntaxError();
+      advance();
+      return t.op === '-' ? -n.value : n.value;
+    }
+    throw syntaxError();
+  }
+
+  function parseRead(): Stmt {
+    advance(); // READ
+    const vars: InputVar[] = [];
+    while (true) {
+      const n = peek();
+      if (n.kind !== 'IDENT') throw syntaxError();
+      advance();
+      vars.push({ name: n.name, isString: n.name.endsWith('$') });
+      const sep = peek();
+      if (sep.kind === 'OP' && sep.op === ',') {
+        advance();
+        continue;
+      }
+      break;
+    }
+    if (vars.length === 0) throw syntaxError();
+    return { kind: 'Read', vars };
+  }
+
+  function parseRestore(): Stmt {
+    advance(); // RESTORE
+    if (isEol() || isStatementEnd()) {
+      return { kind: 'Restore', lineNumber: null };
+    }
+    const n = parseLineNumber();
+    return { kind: 'Restore', lineNumber: n };
   }
 
   function parseAssignRest(): Stmt {

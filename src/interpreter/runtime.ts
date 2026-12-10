@@ -1,15 +1,33 @@
-import { MsxError, divisionByZero, stringTooLong, syntaxError, typeMismatch } from './errors';
+import { DataTable } from './data';
+import {
+  MsxError,
+  REDO_FROM_START,
+  divisionByZero,
+  outOfData,
+  stringTooLong,
+  syntaxError,
+  typeMismatch,
+} from './errors';
 import { callFunction } from './functions';
+import type { InputController } from './input-controller';
+import { isAbortError } from './input-controller';
 import { type Token, tokenize } from './lexer';
 import { formatNumber } from './numbers';
-import { type BinaryOp, type Expr, type ParseResult, type Stmt, parse } from './parser';
+import {
+  type BinaryOp,
+  type Expr,
+  type InputVar,
+  type ParseResult,
+  type Stmt,
+  parse,
+} from './parser';
 import { Program } from './program';
 import { type SchedulerOptions, runProgram as runProgramAsync } from './scheduler';
 import { stringifyStmts } from './serializer';
 import { Variables } from './variables';
 
 export type RunResult =
-  | { kind: 'out'; text: string }
+  | { kind: 'out'; text: string; continuation?: boolean }
   | { kind: 'err'; text: string }
   | { kind: 'async' };
 
@@ -20,13 +38,14 @@ export interface RunTrace {
   result: RunResult | null;
 }
 
-export type OutputCallback = (text: string, kind: 'out' | 'err') => void;
+export type OutputCallback = (text: string, kind: 'out' | 'err', continuation?: boolean) => void;
 
 export interface Runtime {
   run(line: string): RunResult | null;
   runWithTrace(line: string): { result: RunResult | null; trace: RunTrace };
   runProgram(signal: AbortSignal, options?: SchedulerOptions): Promise<void>;
   onOutput(cb: OutputCallback): () => void;
+  setInputController(controller: InputController): void;
   variables: Variables;
   program: Program;
 }
@@ -38,8 +57,14 @@ export interface InternalRuntime extends Runtime {
   setVar(name: string, value: number | string): void;
   evalExpr(expr: Expr): number | string;
   executeInline(stmt: Stmt): RunResult | null;
-  emitOutput(text: string, kind: 'out' | 'err'): void;
+  emitOutput(text: string, kind: 'out' | 'err', continuation?: boolean): void;
   emitError(text: string): void;
+  // DATA/READ/RESTORE
+  initDataTable(): void;
+  readInto(vars: InputVar[]): void;
+  restoreData(lineNumber: number | null): void;
+  // INPUT
+  runInput(promptString: string | null, vars: InputVar[], signal: AbortSignal): Promise<void>;
 }
 
 export function createRuntime(): Runtime {
@@ -47,9 +72,11 @@ export function createRuntime(): Runtime {
   const program = new Program();
   const outputCbs = new Set<OutputCallback>();
   let currentLine: number | null = null;
+  let dataTable: DataTable | null = null;
+  let inputController: InputController | null = null;
 
-  const emit = (text: string, kind: 'out' | 'err'): void => {
-    for (const cb of outputCbs) cb(text, kind);
+  const emit = (text: string, kind: 'out' | 'err', continuation = false): void => {
+    for (const cb of outputCbs) cb(text, kind, continuation);
   };
 
   const internal: InternalRuntime = {
@@ -60,6 +87,9 @@ export function createRuntime(): Runtime {
       outputCbs.add(cb);
       return () => outputCbs.delete(cb);
     },
+    setInputController: (ctrl) => {
+      inputController = ctrl;
+    },
     variables,
     program,
     setCurrentLine: (line) => {
@@ -69,8 +99,62 @@ export function createRuntime(): Runtime {
     setVar: (name, value) => variables.set(name, value),
     evalExpr: (expr) => evaluate(expr, variables),
     executeInline: (stmt) => executeInline(stmt),
-    emitOutput: (text, kind) => emit(text, kind),
+    emitOutput: (text, kind, continuation) => emit(text, kind, continuation),
     emitError: (text) => emit(text, 'err'),
+    initDataTable: () => {
+      dataTable = new DataTable(program);
+    },
+    readInto: (vars) => {
+      if (dataTable === null) dataTable = new DataTable(program);
+      for (const v of vars) {
+        const item = dataTable.next();
+        if (item === null) throw outOfData();
+        if (v.isString) {
+          if (typeof item !== 'string') throw typeMismatch();
+          variables.set(v.name, item);
+        } else {
+          if (typeof item !== 'number') throw typeMismatch();
+          variables.set(v.name, item);
+        }
+      }
+    },
+    restoreData: (lineNumber) => {
+      if (dataTable === null) dataTable = new DataTable(program);
+      dataTable.restore(lineNumber ?? undefined);
+    },
+    runInput: async (promptString, vars, signal) => {
+      if (inputController === null) throw syntaxError();
+      const prompt = promptString === null ? '? ' : `${promptString}? `;
+      // Prompt emit vóór het wachten.
+      emit(prompt, 'out', true);
+      while (true) {
+        let values: Record<string, number | string>;
+        try {
+          values = await inputController.request({ prompt, vars, signal });
+        } catch (e) {
+          if (isAbortError(e)) {
+            // Esc tijdens INPUT → de scheduler verwerkt .aborted bij
+            // terugkomst; hier rethrow als normale afbreek-signal.
+            throw e;
+          }
+          throw e;
+        }
+        if ('__redo' in values) {
+          emit(REDO_FROM_START, 'err');
+          continue;
+        }
+        // Zet variabelen pas na succesvolle validatie (aanname 10).
+        for (const v of vars) {
+          const val = values[v.name];
+          if (val === undefined) {
+            emit(REDO_FROM_START, 'err');
+            break;
+          }
+          variables.set(v.name, val);
+        }
+        return;
+      }
+    },
   };
 
   function runWithTrace(line: string): { result: RunResult | null; trace: RunTrace } {
@@ -130,6 +214,30 @@ export function createRuntime(): Runtime {
     return null;
   }
 
+  function formatPrint(items: readonly import('./parser').PrintItem[]): RunResult {
+    if (items.length === 0) return { kind: 'out', text: '' };
+    let text = '';
+    let column = 0;
+    for (const item of items) {
+      const v = evaluate(item.expr, variables);
+      const piece = typeof v === 'number' ? formatNumber(v) : v;
+      text += piece;
+      column += piece.length;
+      if (item.sep === ',') {
+        const PAD = 14;
+        const next = (Math.floor(column / PAD) + 1) * PAD;
+        text += ' '.repeat(next - column);
+        column = next;
+      }
+    }
+    const lastItem = items[items.length - 1];
+    const trailing = lastItem ? lastItem.sep : 'end';
+    const continuation = trailing === ';' || trailing === ',';
+    const result: RunResult =
+      continuation === true ? { kind: 'out', text, continuation: true } : { kind: 'out', text };
+    return result;
+  }
+
   function executeInline(stmt: Stmt): RunResult | null {
     switch (stmt.kind) {
       case 'Assign': {
@@ -138,10 +246,7 @@ export function createRuntime(): Runtime {
         return null;
       }
       case 'Print': {
-        if (stmt.expr === null) return { kind: 'out', text: '' };
-        const value = evaluate(stmt.expr, variables);
-        if (typeof value === 'number') return { kind: 'out', text: formatNumber(value) };
-        return { kind: 'out', text: value };
+        return formatPrint(stmt.items);
       }
       case 'Dim':
       case 'Rem':
@@ -193,6 +298,12 @@ export function createRuntime(): Runtime {
         }
         return last;
       }
+      case 'Input':
+      case 'Data':
+      case 'Read':
+      case 'Restore':
+        // In direct mode uit scope slice 4: alleen in programmaregels geldig.
+        throw syntaxError();
     }
   }
 

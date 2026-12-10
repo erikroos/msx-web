@@ -21,17 +21,22 @@ describe('parser - expressions (BR-5 prioriteit + associativiteit)', () => {
     const ast = parsePrint('2+3*4');
     expect(ast).toEqual({
       kind: 'Print',
-      expr: {
-        kind: 'BinOp',
-        op: '+',
-        left: { kind: 'NumLit', value: 2 },
-        right: {
-          kind: 'BinOp',
-          op: '*',
-          left: { kind: 'NumLit', value: 3 },
-          right: { kind: 'NumLit', value: 4 },
+      items: [
+        {
+          expr: {
+            kind: 'BinOp',
+            op: '+',
+            left: { kind: 'NumLit', value: 2 },
+            right: {
+              kind: 'BinOp',
+              op: '*',
+              left: { kind: 'NumLit', value: 3 },
+              right: { kind: 'NumLit', value: 4 },
+            },
+          },
+          sep: 'end',
         },
-      },
+      ],
     });
   });
 

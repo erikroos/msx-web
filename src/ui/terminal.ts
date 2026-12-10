@@ -1,5 +1,6 @@
 import { type Runtime, createRuntime } from '../interpreter/runtime';
 import type { DebugPanel } from './debug-panel';
+import { makeDomInputController } from './input';
 import { type StopButton, mountStopButton } from './stop-button';
 
 export interface TerminalOptions {
@@ -21,16 +22,29 @@ export function mountTerminal(doc: Document, options: TerminalOptions = {}): voi
   const runtime = options.runtime ?? createRuntime();
   const debugPanel = options.debugPanel ?? null;
 
-  const appendLine = (text: string, kind: 'out' | 'err'): void => {
+  const appendLine = (text: string, kind: 'out' | 'err', continuation = false): void => {
+    if (continuation) {
+      const last = output.lastElementChild as HTMLElement | null;
+      if (last !== null && last.dataset.kind === kind) {
+        last.textContent = (last.textContent ?? '') + text;
+        return;
+      }
+    }
     const row = doc.createElement('div');
     row.className = 'line';
     row.dataset.kind = kind;
     row.textContent = text;
+    if (continuation) row.dataset.continuation = 'true';
     output.appendChild(row);
   };
 
   // Callback-pad voor async RUN + multi-statement direct-mode output.
   runtime.onOutput(appendLine);
+
+  // INPUT-controller bindt hetzelfde prompt-input element.
+  runtime.setInputController(
+    makeDomInputController({ doc, output: output as HTMLElement, promptInput: input }),
+  );
 
   let currentCtrl: AbortController | null = null;
   const stopButton =
