@@ -26,45 +26,45 @@ BR's die hier geraakt worden: **BR-10** (DATA/READ/RESTORE), **BR-11** (multi-ex
 
 ### US-004 — INPUT
 
-- [ ] **AC-004.1** — `10 INPUT A` / `20 PRINT A*2` → `? ` prompt, user typt `7` + Enter → ` 14 `.
-- [ ] **AC-004.2** — `10 INPUT "NAAM? ", N$` / `20 PRINT "HI " + N$` → `NAAM? ` prompt, user typt `ANN` + Enter → `HI ANN`.
-- [ ] **AC-004.3** — `10 INPUT A` → `? ` prompt, user typt `abc` + Enter → `?Redo from start` (zonder `in <regelnr>`), nieuwe `? ` prompt wacht.
+- [x] **AC-004.1** — `10 INPUT A` / `20 PRINT A*2` → `? ` prompt, user typt `7` + Enter → ` 14 `.
+- [x] **AC-004.2** — `10 INPUT "NAAM? ", N$` / `20 PRINT "HI " + N$` → `NAAM? ` prompt, user typt `ANN` + Enter → `HI ANN`.
+- [x] **AC-004.3** — `10 INPUT A` → `? ` prompt, user typt `abc` + Enter → `?Redo from start` (zonder `in <regelnr>`), nieuwe `? ` prompt wacht.
 
 ### US-005 — DATA / READ / RESTORE
 
-- [ ] **AC-005.1** — `10 DATA 1,2,3` / `20 READ A,B,C` / `30 PRINT A+B+C` → ` 6 `.
-- [ ] **AC-005.2** — `10 DATA 1` / `20 READ A,B` → `Out of DATA in 20`.
-- [ ] **AC-005.3** — `10 DATA 1,2,3` / `20 READ A` / `30 RESTORE` / `40 READ B` / `50 PRINT A;B` → ` 1  1 ` (leading + trailing spatie per BR-11, geen scheidings-spatie na de `;`).
-- [ ] **AC-005.4** — `10 DATA 1,2` / `20 DATA 3,4` / `30 READ A` / `40 RESTORE 20` / `50 READ B` / `60 PRINT A;B` → ` 1  3 `.
-- [ ] **AC-005.5** — `10 DATA "HELLO"` / `20 READ A` → `Type mismatch in 20`.
+- [x] **AC-005.1** — `10 DATA 1,2,3` / `20 READ A,B,C` / `30 PRINT A+B+C` → ` 6 `.
+- [x] **AC-005.2** — `10 DATA 1` / `20 READ A,B` → `Out of DATA in 20`.
+- [x] **AC-005.3** — `10 DATA 1,2,3` / `20 READ A` / `30 RESTORE` / `40 READ B` / `50 PRINT A;B` → ` 1  1 ` (leading + trailing spatie per BR-11, geen scheidings-spatie na de `;`).
+- [x] **AC-005.4** — `10 DATA 1,2` / `20 DATA 3,4` / `30 READ A` / `40 RESTORE 20` / `50 READ B` / `60 PRINT A;B` → ` 1  3 `.
+- [x] **AC-005.5** — `10 DATA "HELLO"` / `20 READ A` → `Type mismatch in 20`.
 
 ### Edge cases (uit fase 1 + aannames hieronder)
 
 INPUT:
-- [ ] **Edge US-004a** — `10 INPUT N$` + user typt niets, alleen Enter → `N$` wordt `""`; programma vervolgt.
-- [ ] **Edge US-004b** — `10 INPUT A, B` + user typt alleen `5` + Enter → `?Redo from start`.
-- [ ] **Edge US-004c** — `10 INPUT A, B` + user typt `3, 5` + Enter → `A=3`, `B=5`; programma vervolgt.
-- [ ] **Edge US-004d** — `10 INPUT A` + user typt `3, 5` (één variabele, twee waarden) + Enter → `?Redo from start` (zie aanname 6).
-- [ ] **Edge US-004e** — Esc tijdens `INPUT`-wacht → `Break in <regelnr>`; INPUT-prompt verdwijnt (zie fase-2 INPUT-suspension-protocol).
-- [ ] **Edge US-004f** — Numerieke INPUT accepteert VAL-notatie: `3.14`, `-5`, `1E3`, `.5` werken (hergebruikt VAL-regex uit `functions.ts`).
-- [ ] **Edge US-004g** — `10 INPUT` zonder variabelen → `Syntax error` bij parsen (bij regel-invoer).
-- [ ] **Edge US-004h** — `10 INPUT A,` (trailing komma) → `Syntax error` bij parsen.
+- [x] **Edge US-004a** — `10 INPUT N$` + user typt niets, alleen Enter → `N$` wordt `""`; programma vervolgt.
+- [x] **Edge US-004b** — `10 INPUT A, B` + user typt alleen `5` + Enter → `?Redo from start`.
+- [x] **Edge US-004c** — `10 INPUT A, B` + user typt `3, 5` + Enter → `A=3`, `B=5`; programma vervolgt.
+- [x] **Edge US-004d** — `10 INPUT A` + user typt `3, 5` (één variabele, twee waarden) + Enter → `?Redo from start` (zie aanname 6).
+- [x] **Edge US-004e** — Esc tijdens `INPUT`-wacht → `Break in <regelnr>`; INPUT-prompt verdwijnt (zie fase-2 INPUT-suspension-protocol).
+- [x] **Edge US-004f** — Numerieke INPUT accepteert VAL-notatie: `3.14`, `-5`, `1E3`, `.5` werken (hergebruikt VAL-regex uit `functions.ts`).
+- [x] **Edge US-004g** — `10 INPUT` zonder variabelen → `Syntax error` bij parsen (bij regel-invoer).
+- [x] **Edge US-004h** — `10 INPUT A,` (trailing komma) → `Syntax error` bij parsen.
 
 DATA / READ:
-- [ ] **Edge US-005a** — Trailing komma `10 DATA 1,2,` → `Syntax error` bij parsen (zie aanname 7).
-- [ ] **Edge US-005b** — `DATA` zonder items `10 DATA` → `Syntax error`.
-- [ ] **Edge US-005c** — `RESTORE 999` zonder DATA ≥ regel 999 → pointer na einde; eerstvolgende `READ` → `Out of DATA in <regelnr>`.
-- [ ] **Edge US-005d** — DATA-pointer resette bij `RUN` (BR-16-analoog: bij nieuwe RUN beginnen we van voren).
-- [ ] **Edge US-005e** — `DATA "A, B"` (quoted, met komma) → één item, string `"A, B"`.
-- [ ] **Edge US-005f** — `10 DATA 42` / `20 READ A$` → `Type mismatch in 20` (BR-4 + BR-10: geen impliciete cross-type-coercie bij READ).
-- [ ] **Edge US-005g** — Eén `READ` dat over een DATA-regel-grens heen loopt: `10 DATA 1,2` / `20 DATA 3,4` / `30 READ A,B,C,D` / `40 PRINT A+B+C+D` → ` 10 ` (K2 uit review).
+- [x] **Edge US-005a** — Trailing komma `10 DATA 1,2,` → `Syntax error` bij parsen (zie aanname 7).
+- [x] **Edge US-005b** — `DATA` zonder items `10 DATA` → `Syntax error`.
+- [x] **Edge US-005c** — `RESTORE 999` zonder DATA ≥ regel 999 → pointer na einde; eerstvolgende `READ` → `Out of DATA in <regelnr>`.
+- [x] **Edge US-005d** — DATA-pointer resette bij `RUN` (BR-16-analoog: bij nieuwe RUN beginnen we van voren).
+- [x] **Edge US-005e** — `DATA "A, B"` (quoted, met komma) → één item, string `"A, B"`.
+- [x] **Edge US-005f** — `10 DATA 42` / `20 READ A$` → `Type mismatch in 20` (BR-4 + BR-10: geen impliciete cross-type-coercie bij READ).
+- [x] **Edge US-005g** — Eén `READ` dat over een DATA-regel-grens heen loopt: `10 DATA 1,2` / `20 DATA 3,4` / `30 READ A,B,C,D` / `40 PRINT A+B+C+D` → ` 10 ` (K2 uit review).
 
 PRINT-separators (BR-11, nieuw in deze slice):
-- [ ] **Edge BR-11a** — `PRINT 1;2` → ` 1  2 ` (elke getal met leidende én trailing spatie, `;` plakt direct aaneen).
-- [ ] **Edge BR-11b** — `PRINT "A";"B"` → `AB` (strings hebben geen omliggende spaties).
-- [ ] **Edge BR-11c** — `PRINT 1,2` → ` 1 ` + tab-kolom + ` 2 ` (BR-11 tab-breedte = 14 kolommen in SCREEN 0; in deze slice volstaat: `,` plaatst volgend item op volgende tab-grens, geïmplementeerd als padding tot kolom-multiple van 14; in slice 5 wordt dit scherm-breed).
-- [ ] **Edge BR-11d** — `PRINT 1;` (trailing `;`) → ` 1 ` **zonder** newline; de volgende `PRINT` begint op dezelfde regel.
-- [ ] **Edge BR-11e** — `PRINT 1,` (trailing `,`) → ` 1 ` + tab-padding **zonder** newline.
+- [x] **Edge BR-11a** — `PRINT 1;2` → ` 1  2 ` (elke getal met leidende én trailing spatie, `;` plakt direct aaneen).
+- [x] **Edge BR-11b** — `PRINT "A";"B"` → `AB` (strings hebben geen omliggende spaties).
+- [x] **Edge BR-11c** — `PRINT 1,2` → ` 1 ` + tab-kolom + ` 2 ` (BR-11 tab-breedte = 14 kolommen in SCREEN 0; in deze slice volstaat: `,` plaatst volgend item op volgende tab-grens, geïmplementeerd als padding tot kolom-multiple van 14; in slice 5 wordt dit scherm-breed).
+- [x] **Edge BR-11d** — `PRINT 1;` (trailing `;`) → ` 1 ` **zonder** newline; de volgende `PRINT` begint op dezelfde regel.
+- [x] **Edge BR-11e** — `PRINT 1,` (trailing `,`) → ` 1 ` + tab-padding **zonder** newline.
 
 ### Bewust níet in deze slice
 
@@ -171,12 +171,12 @@ Uitgevoerd door verse general-purpose subagent. 6 B-bevindingen (blokkers) + 5 K
 
 ## Done wanneer
 
-- [ ] Akkoord gebruiker op dit document en alle aannames.
-- [ ] Alle tests groen (`npm test` + `npm run typecheck` + `npm run lint`).
-- [ ] Alle acceptance criteria hierboven afgevinkt.
+- [x] Akkoord gebruiker op dit document en alle aannames.
+- [x] Alle tests groen (`npm test` + `npm run typecheck` + `npm run lint`).
+- [x] Alle acceptance criteria hierboven afgevinkt.
 - [ ] Handmatige check (lokaal + Pages, Chromium + Firefox): `10 INPUT N$ / 20 PRINT "HI "+N$ / RUN` + eigen naam intypen; `10 DATA 1,2,3 / 20 READ A,B,C / 30 PRINT A;B;C / RUN`; Esc tijdens `10 INPUT A / 20 GOTO 10 / RUN`.
-- [ ] Code review (`/code-review`); fixes eerst in spec, dan in code.
-- [ ] Gecommit met slice-nummer en story-ID's; zichtbaar op main.
+- [x] Code review (`/code-review`); fixes eerst in spec, dan in code.
+- [x] Gecommit met slice-nummer en story-ID's; zichtbaar op main.
 
 ## Code review (2026-12-10)
 
