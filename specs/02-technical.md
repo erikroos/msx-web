@@ -122,11 +122,11 @@ Dit contract is **de enige manier** waarop de buitenwereld de interpreter onderb
 
 ### INPUT-suspension-protocol (`[US-004]`)
 
-Tijdens `INPUT` pauzeert de interpreter op een Promise die resolvet wanneer de gebruiker Enter drukt met geldige invoer, of rejected wanneer `AbortSignal.abort()` wordt aangeroepen. De yield-strategie van §Performance (microtask elke 1000 statements) dekt steady-state iteratie; "wachten op Enter" is een ander mechanisme:
+Tijdens `INPUT` pauzeert de interpreter op een Promise die resolvet wanneer de gebruiker Enter drukt met geldige invoer, of rejected wanneer `AbortSignal.abort()` wordt aangeroepen. De yield-strategie van §Performance (macrotask-yield via `setTimeout(resolve, 0)` elke 1000 statements) dekt steady-state iteratie; "wachten op Enter" is een ander mechanisme:
 
 - Vlak voor `INPUT` roept de interpreter `const value = await inputController.request({ prompt, types })` aan. Zolang die Promise niet resolvet verbruikt de interpreter geen CPU.
 - De UI-laag luistert op `KeyboardEvent.key === 'Enter'` in de INPUT-regel, valideert de invoer tegen de verwachte types `[BR-4]` en roept intern `resolve(parsed)` aan. Bij invalid input: `resolve({ redoFromStart: true })` → de interpreter print `?Redo from start` `[AC-004.3]` en roept `request(...)` opnieuw aan.
-- **Break tijdens `INPUT`:** `signal.aborted` wordt `true` → de Promise rejected met een `AbortError`. De interpreter vangt af, print `` `Break in <currentLine>` ``, stopt. De INPUT-cursor verdwijnt. Esc cancelt dus de INPUT **én** het programma; geen "alleen INPUT-cancel"-modus in fase 1.
+- **Break tijdens `INPUT`:** `inputController.request` registreert `signal.addEventListener('abort', …, {once: true})` dat de pending Promise rejectet met een `DOMException('aborted', 'AbortError')` en zijn eigen DOM-listeners opruimt. De interpreter vangt af, print `` `Break in <currentLine>` ``, stopt. De INPUT-cursor verdwijnt. Esc cancelt dus de INPUT **én** het programma; geen "alleen INPUT-cancel"-modus in fase 1.
 - **Test-strategie:** `tests/interpreter/runtime.us-004.spec.ts` injecteert een stub die `inputController.request` extern resolvet (geen echte keyboard events nodig voor unit-tests); de DOM-integration-test in `tests/ui/terminal.spec.ts` gebruikt synthetic `KeyboardEvent`s en checkt de integratie.
 
 **Validatie:** éénmaal in de parser (BR-3, BR-11, BR-18). Runtime vertrouwt daarop; dubbele checks worden vermeden. Uitzondering: `localStorage.setItem` wordt `try`-gewrapped omdat de storage-grens buiten de validator ligt (D3).
@@ -158,6 +158,8 @@ msx-web/
 │   │   ├── program.ts             # Program-store: set/delete/sortedLines/clear [BR-1, BR-2, BR-15]
 │   │   ├── serializer.ts          # AST → canonical BASIC (BR-17 LIST-normalisatie)
 │   │   ├── scheduler.ts           # async runProgram(program, runtime, signal, opts); yield-loop + break-check
+│   │   ├── input-controller.ts    # INPUT-suspension-protocol: Promise + abort-listener [US-004]
+│   │   ├── data.ts                # DataTable: scan bij RUN, next, restore [BR-10]
 │   │   ├── errors.ts              # foutmeldingen uit bijlage B
 │   │   └── types.ts               # TapeEntry, ProgramLine, enz.
 │   ├── screen/
@@ -168,6 +170,7 @@ msx-web/
 │   │   └── bas.ts                 # .BAS import/export (LF/CRLF, trailing \n)
 │   └── ui/
 │       ├── terminal.ts            # REPL: toetsenbord, Esc-break (AbortController), history
+│       ├── input.ts               # INPUT-mode DOM-glue: prompt-regel, Enter commit, Backspace-grens [US-004]
 │       ├── library.ts             # bibliotheekpaneel [US-008]
 │       └── stop-button.ts         # [STOP]-UI + Esc-handler [BR-13]
 └── tests/
