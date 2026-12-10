@@ -23,26 +23,30 @@ export interface DomInputOptions {
  */
 export function makeDomInputController(options: DomInputOptions): InputController {
   const { doc, output, promptInput } = options;
+  const form = promptInput.form;
   return {
-    request({ vars, signal }: InputRequest): Promise<InputResult> {
+    request({ prompt, vars, signal }: InputRequest): Promise<InputResult> {
       return new Promise<InputResult>((resolve, reject) => {
         if (signal.aborted) {
           reject(abortError());
           return;
         }
-        // INPUT-mode-flag: terminal.ts leest dit om de REPL-submit-handler
-        // over te slaan. Voorkomt dubbele verwerking van de Enter-toets
-        // (keydown-preventDefault stopt in sommige browsers de implicit
-        // form submission niet betrouwbaar — met name Firefox).
+        // INPUT-prompt visueel als REPL-prefix (aanname 2, slice-doc):
+        // vervang `>` tijdelijk door de prompt via data-attribute.
+        const prevPrompt = form?.dataset.prompt ?? '>';
+        if (form) form.dataset.prompt = prompt;
+        // INPUT-mode-flag: terminal.ts's submit-handler slaat zichzelf over.
+        // Voorkomt dubbele verwerking van de Enter-toets (keydown-preventDefault
+        // stopt in sommige browsers de implicit form submission niet betrouwbaar).
         promptInput.dataset.msxInputMode = '1';
         promptInput.disabled = false;
         promptInput.value = '';
-        // Focus op volgende tick: in Firefox werkt .focus() direct na het
-        // weghalen van disabled niet altijd (bekende quirk).
+        // Focus op volgende tick: Firefox-quirk met disabled→focus timing.
         setTimeout(() => promptInput.focus(), 0);
 
         const cleanup = (): void => {
           delete promptInput.dataset.msxInputMode;
+          if (form) form.dataset.prompt = prevPrompt;
           promptInput.removeEventListener('keydown', onKey);
           signal.removeEventListener('abort', onAbort);
         };
@@ -55,8 +59,9 @@ export function makeDomInputController(options: DomInputOptions): InputControlle
           ev.preventDefault();
           ev.stopPropagation();
           const raw = promptInput.value;
-          appendInline(doc, output, raw);
           promptInput.value = '';
+          // Echo de volledige regel (prompt + input) als één output-regel.
+          appendRow(doc, output, prompt + raw);
           const parsed = parseInputLine(raw, vars);
           cleanup();
           resolve(parsed === null ? { kind: 'redo' } : { kind: 'ok', values: parsed });
@@ -68,12 +73,7 @@ export function makeDomInputController(options: DomInputOptions): InputControlle
   };
 }
 
-function appendInline(doc: Document, output: HTMLElement, text: string): void {
-  const last = output.lastElementChild as HTMLElement | null;
-  if (last !== null && last.dataset.kind === 'out') {
-    last.textContent = (last.textContent ?? '') + text;
-    return;
-  }
+function appendRow(doc: Document, output: HTMLElement, text: string): void {
   const row = doc.createElement('div');
   row.className = 'line';
   row.dataset.kind = 'out';

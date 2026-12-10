@@ -21,10 +21,15 @@ async function runWithInput(
 }
 
 describe('runtime — US-004 INPUT', () => {
+  // De prompt wordt door de UI (niet de runtime) als REPL-prefix getoond
+  // (aanname 2 slice-doc). Runtime-tests gebruiken de test-stub en zien
+  // dus alleen PRINT-output in `out`; de prompt-echo is UI-verantwoordelijk
+  // en wordt getest in tests/ui/input.spec.ts.
+
   it('AC-004.1: INPUT A → user typt 7 → PRINT A*2 → " 14 "', async () => {
     const { out, errs } = await runWithInput(['10 INPUT A', '20 PRINT A*2'], ['7']);
     expect(errs).toEqual([]);
-    expect(out).toEqual(['? ', ' 14 ']);
+    expect(out).toEqual([' 14 ']);
   });
 
   it('AC-004.2: INPUT "NAAM? ", N$ → user typt ANN → "HI ANN"', async () => {
@@ -33,47 +38,46 @@ describe('runtime — US-004 INPUT', () => {
       ['ANN'],
     );
     expect(errs).toEqual([]);
-    expect(out).toEqual(['NAAM? ? ', 'HI ANN']);
+    expect(out).toEqual(['HI ANN']);
   });
 
-  it('AC-004.3: INPUT A → user typt abc → ?Redo from start + nieuwe `? `-prompt, dan 5 → " 10 "', async () => {
+  it('AC-004.3: INPUT A → user typt abc → ?Redo from start, dan 5 → " 10 "', async () => {
     const { out, errs } = await runWithInput(['10 INPUT A', '20 PRINT A*2'], ['abc', '5']);
     expect(errs).toEqual(['?Redo from start']);
-    // Twee `? `-prompts: eerste call + hernieuwde na redo (F1 uit code-review).
-    expect(out).toEqual(['? ', '? ', ' 10 ']);
+    expect(out).toEqual([' 10 ']);
   });
 
   it('Edge US-004a: INPUT N$ + lege Enter → N$ = ""', async () => {
     const { out, errs } = await runWithInput(['10 INPUT N$', '20 PRINT "<"+N$+">"'], ['']);
     expect(errs).toEqual([]);
-    expect(out).toEqual(['? ', '<>']);
+    expect(out).toEqual(['<>']);
   });
 
-  it('Edge US-004b: INPUT A, B + user typt alleen 5 → ?Redo from start + nieuwe prompt, dan 3,5 → " 8 "', async () => {
+  it('Edge US-004b: INPUT A, B + user typt alleen 5 → ?Redo from start, dan 3,5 → " 8 "', async () => {
     const { out, errs } = await runWithInput(['10 INPUT A, B', '20 PRINT A+B'], ['5', '3, 5']);
     expect(errs).toEqual(['?Redo from start']);
-    expect(out).toEqual(['? ', '? ', ' 8 ']);
+    expect(out).toEqual([' 8 ']);
   });
 
   it('Edge US-004c: INPUT A, B + user typt "3, 5" → A=3, B=5', async () => {
     const { out, errs } = await runWithInput(['10 INPUT A, B', '20 PRINT A;B'], ['3, 5']);
     expect(errs).toEqual([]);
-    expect(out).toEqual(['? ', ' 3  5 ']);
+    expect(out).toEqual([' 3  5 ']);
   });
 
   it('Edge US-004d: INPUT A + user typt "3, 5" → ?Redo from start (teveel waarden)', async () => {
     const { out, errs } = await runWithInput(['10 INPUT A', '20 PRINT A'], ['3, 5', '7']);
     expect(errs).toEqual(['?Redo from start']);
-    expect(out).toEqual(['? ', '? ', ' 7 ']);
+    expect(out).toEqual([' 7 ']);
   });
 
   it('Edge US-004f: VAL-notatie werkt (.5, 1E3, -5)', async () => {
     const r1 = await runWithInput(['10 INPUT A', '20 PRINT A'], ['.5']);
-    expect(r1.out).toEqual(['? ', ' .5 ']);
+    expect(r1.out).toEqual([' .5 ']);
     const r2 = await runWithInput(['10 INPUT A', '20 PRINT A'], ['1E3']);
-    expect(r2.out).toEqual(['? ', ' 1000 ']);
+    expect(r2.out).toEqual([' 1000 ']);
     const r3 = await runWithInput(['10 INPUT A', '20 PRINT A'], ['-5']);
-    expect(r3.out).toEqual(['? ', '-5 ']);
+    expect(r3.out).toEqual(['-5 ']);
   });
 
   it('Edge US-004e: Esc tijdens INPUT → Break in 10', async () => {

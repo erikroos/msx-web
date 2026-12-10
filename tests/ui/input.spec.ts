@@ -5,7 +5,7 @@ import { mountTerminal } from '../../src/ui/terminal';
 function setupDom(): { form: HTMLFormElement; input: HTMLInputElement; output: HTMLElement } {
   document.body.innerHTML = `
     <div id="output"></div>
-    <form id="prompt"><input id="cmd" type="text" /></form>
+    <form id="prompt" data-prompt=">"><input id="cmd" type="text" /></form>
   `;
   return {
     form: document.getElementById('prompt') as HTMLFormElement,
@@ -32,25 +32,25 @@ describe('UI — INPUT DOM-integration', () => {
     document.body.innerHTML = '';
   });
 
-  it('INPUT N$ → prompt verschijnt, Enter commit, output volgt', async () => {
+  it('INPUT N$ → prompt-prefix wisselt, Enter commit, echo + output volgt', async () => {
     const dom = setupDom();
     const runtime = createRuntime();
     mountTerminal(document, { runtime });
     await submit(dom.input, dom.form, '10 INPUT N$');
     await submit(dom.input, dom.form, '20 PRINT "HI "+N$');
     await submit(dom.input, dom.form, 'RUN');
-    // Runtime emit "? " met continuation, dan wacht op Enter.
     await new Promise((r) => setTimeout(r, 0));
-    const promptRow = Array.from(dom.output.querySelectorAll('.line')).find(
-      (el) => el.textContent === '? ',
-    );
-    expect(promptRow).toBeDefined();
-    // User typt naam
+    // Tijdens INPUT-wacht is de REPL-prompt-prefix `? ` (niet `>`).
+    expect(dom.form.dataset.prompt).toBe('? ');
+    // User typt naam en commit met Enter.
     pressEnter(dom.input, 'ANN');
-    // Programma vervolgt, "HI ANN" verschijnt
     await new Promise((r) => setTimeout(r, 0));
     const all = Array.from(dom.output.querySelectorAll('.line')).map((el) => el.textContent);
+    // Echo-regel (prompt + raw) én PRINT-output.
+    expect(all).toContain('? ANN');
     expect(all).toContain('HI ANN');
+    // Prompt-prefix terug naar `>` na commit.
+    expect(dom.form.dataset.prompt).toBe('>');
   });
 
   it('INPUT A + user typt abc → ?Redo from start verschijnt, dan 5 → " 10 "', async () => {
@@ -67,7 +67,8 @@ describe('UI — INPUT DOM-integration', () => {
       (el) => el.textContent,
     );
     expect(errRows).toContain('?Redo from start');
-    // Nieuwe "? " prompt wacht; typ geldig.
+    // Prefix is weer `? ` (redo-ronde).
+    expect(dom.form.dataset.prompt).toBe('? ');
     pressEnter(dom.input, '5');
     await new Promise((r) => setTimeout(r, 0));
     const outRows = Array.from(dom.output.querySelectorAll('.line[data-kind="out"]')).map(

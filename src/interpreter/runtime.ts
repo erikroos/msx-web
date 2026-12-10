@@ -126,13 +126,14 @@ export function createRuntime(): Runtime {
       if (inputController === null) throw syntaxError();
       const prompt = promptString === null ? '? ' : `${promptString}? `;
       while (true) {
-        emit(prompt, 'out', true);
+        // Prompt wordt NIET als output geëmit (aanname 2, slice-doc): de UI
+        // toont hem als REPL-prefix. Bij commit echoed de UI prompt + input
+        // als één output-regel.
         const result = await inputController.request({ prompt, vars, signal });
         if (result.kind === 'redo') {
           emit(REDO_FROM_START, 'err');
           continue;
         }
-        // Zet variabelen pas na succesvolle validatie (aanname 10).
         for (const v of vars) {
           variables.set(v.name, result.values[v.name] as number | string);
         }
