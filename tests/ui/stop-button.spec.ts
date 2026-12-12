@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountStopButton } from '../../src/ui/stop-button';
 
-describe('stop-button (BR-13)', () => {
+describe('stop-button (BR-13, slice 5b click-only)', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
   });
@@ -23,28 +23,19 @@ describe('stop-button (BR-13)', () => {
     expect(onStop).toHaveBeenCalledTimes(1);
   });
 
-  it('Esc triggert onStop wanneer zichtbaar', () => {
+  it('Esc wordt NIET door stop-button opgevangen (input-reader is owner)', () => {
     const onStop = vi.fn();
     const sb = mountStopButton(document, { onStop });
     sb.show();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(onStop).toHaveBeenCalledTimes(1);
-  });
-
-  it('Esc triggert géén onStop wanneer verborgen', () => {
-    const onStop = vi.fn();
-    mountStopButton(document, { onStop });
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(onStop).not.toHaveBeenCalled();
   });
 
-  it('destroy verwijdert knop + listener', () => {
+  it('destroy verwijdert knop', () => {
     const onStop = vi.fn();
     const sb = mountStopButton(document, { onStop });
     sb.show();
     sb.destroy();
     expect(document.getElementById('stop-button')).toBeNull();
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(onStop).not.toHaveBeenCalled();
   });
 });

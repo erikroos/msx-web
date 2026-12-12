@@ -1,6 +1,6 @@
 ## ADR-0007 — Grid-cursor als inputmechanisme (geen `<input>`, geen `contenteditable`)
 
-- **Status:** voorgesteld
+- **Status:** geaccepteerd (2026-12-12, gebruikers-akkoord op slice-doc 5b concept-r2)
 - **Datum:** 2026-12-12
 
 ## Context

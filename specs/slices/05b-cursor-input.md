@@ -1,6 +1,6 @@
 # Slice 5b — Cursor-based input in het grid
 
-> **Status: concept-r2** (2026-12-12). Spec-review-2 (2026-12-12) verwerkt: 9 blockers B1..B9 geadresseerd, 8 niet-blockers verwerkt waar ze niet-triviaal zijn. Klaar voor gebruikers-akkoord.
+> **Status: geaccepteerd** (2026-12-12, gebruikers-akkoord op concept-r2 + alle productkeuzes). Spec-review-2 (2026-12-12) verwerkt: 9 blockers B1..B9 geadresseerd. ADR-0007 geaccepteerd. Bouw start: TDD per aanname, tests eerst rood.
 >
 > Vervolg op slice 5a (`05a-grid-screen-statements.md`). Introduceert BR-26 en ADR-0007; schrapt BR-20 inherent.
 

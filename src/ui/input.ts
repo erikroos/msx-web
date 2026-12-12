@@ -1,3 +1,7 @@
+// GridInputController (slice 5b) — dunne wrapper rondom input-reader.
+// Owner van mode-state + commit-pad is de input-reader; deze controller
+// delegeert alleen.
+
 import {
   type InputController,
   type InputRequest,
@@ -5,21 +9,15 @@ import {
   parseInputLine,
 } from '../interpreter/input-controller';
 import type { ScreenState } from '../screen/screen';
+import type { InputReader } from './input-reader';
 
-export interface DomInputOptions {
+export interface GridInputOptions {
   screen: ScreenState;
-  promptInput: HTMLInputElement;
+  reader: InputReader;
 }
 
-/**
- * Maakt een InputController die het bestaande REPL-`<input>`-element
- * hergebruikt voor INPUT-wacht (slice 5a: `<input>` blijft; grid-cursor-input
- * komt in 5b). Bij commit wordt `prompt + raw` als één regel in het scherm
- * geschreven (character-stream → ScreenState).
- */
-export function makeDomInputController(options: DomInputOptions): InputController {
-  const { screen, promptInput } = options;
-  const form = promptInput.form;
+export function makeGridInputController(options: GridInputOptions): InputController {
+  const { screen, reader } = options;
   return {
     request({ prompt, vars, signal }: InputRequest): Promise<InputResult> {
       return new Promise<InputResult>((resolve, reject) => {
@@ -27,40 +25,37 @@ export function makeDomInputController(options: DomInputOptions): InputControlle
           reject(abortError());
           return;
         }
-        // Prompt-prefix visueel wisselen (REPL-input-balk toont nu `? ` of `NAAM? `).
-        const prevPrompt = form?.dataset.prompt ?? '>';
-        if (form) form.dataset.prompt = prompt;
-        // INPUT-mode-flag voor terminal.ts's submit-handler.
-        promptInput.dataset.msxInputMode = '1';
-        promptInput.disabled = false;
-        promptInput.value = '';
-        setTimeout(() => promptInput.focus(), 0);
+
+        const begin = (): void => {
+          screen.writeString(prompt);
+          reader.setInputStart();
+          reader.setMode('input');
+          reader.setOnInputCommit(({ line }) => {
+            const parsed = parseInputLine(line, vars);
+            if (parsed === null) {
+              screen.writeString(`?Redo from start\r\n${prompt}`);
+              reader.setInputStart();
+              // Blijf in 'input'-mode.
+              return;
+            }
+            cleanup();
+            resolve({ kind: 'ok', values: parsed });
+          });
+        };
 
         const cleanup = (): void => {
-          delete promptInput.dataset.msxInputMode;
-          if (form) form.dataset.prompt = prevPrompt;
-          promptInput.removeEventListener('keydown', onKey);
+          reader.setOnInputCommit(null);
+          reader.setMode('repl');
           signal.removeEventListener('abort', onAbort);
         };
+
         const onAbort = (): void => {
           cleanup();
           reject(abortError());
         };
-        const onKey = (ev: KeyboardEvent): void => {
-          if (ev.key !== 'Enter') return;
-          ev.preventDefault();
-          ev.stopPropagation();
-          const raw = promptInput.value;
-          promptInput.value = '';
-          // Echo prompt + input in het grid als één regel.
-          screen.writeString(prompt + raw);
-          screen.writeString('\r\n');
-          const parsed = parseInputLine(raw, vars);
-          cleanup();
-          resolve(parsed === null ? { kind: 'redo' } : { kind: 'ok', values: parsed });
-        };
+
         signal.addEventListener('abort', onAbort, { once: true });
-        promptInput.addEventListener('keydown', onKey);
+        begin();
       });
     },
   };

@@ -5,18 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>msx-web — MSX-BASIC in de browser</title>
   </head>
-  <body>
+  <body tabindex="-1">
     <main id="app">
-      <div id="screen" role="log" aria-live="polite" aria-label="MSX-scherm"></div>
-      <form id="prompt" data-prompt=">">
-        <input
-          id="cmd"
-          type="text"
-          autocomplete="off"
-          spellcheck="false"
-          aria-label="BASIC-invoer"
-        />
-      </form>
+      <div
+        id="screen"
+        role="application"
+        aria-label="MSX-scherm"
+        data-mode="0"
+        data-run="0"
+      ></div>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

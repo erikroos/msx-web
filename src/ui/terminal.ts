@@ -1,8 +1,12 @@
+// Terminal mount (slice 5b). Afgeslankt: geen <form>/<input> meer, geen
+// submit-handler. Input-reader is enige owner van keydown/paste/mode/commit.
+
 import { type Runtime, createRuntime } from '../interpreter/runtime';
 import { makeRenderer } from '../screen/renderer';
 import { ScreenState } from '../screen/screen';
 import type { DebugPanel } from './debug-panel';
-import { makeDomInputController } from './input';
+import { makeGridInputController } from './input';
+import { type InputReader, makeInputReader } from './input-reader';
 import { type StopButton, mountStopButton } from './stop-button';
 
 export interface TerminalOptions {
@@ -11,22 +15,22 @@ export interface TerminalOptions {
   stopButton?: StopButton | null;
   stepsPerYield?: number;
   screen?: ScreenState;
+  /** Bij false slaat input-reader de boot-regel over (voor tests). */
+  emitBootLine?: boolean;
 }
 
 export interface Terminal {
   readonly screen: ScreenState;
   readonly runtime: Runtime;
+  readonly reader: InputReader;
   /** Forceer synchrone renderer-flush (voor tests). */
   flush(): void;
 }
 
 export function mountTerminal(doc: Document, options: TerminalOptions = {}): Terminal {
-  const form = doc.getElementById('prompt') as HTMLFormElement | null;
-  const input = doc.getElementById('cmd') as HTMLInputElement | null;
   const screenEl = doc.getElementById('screen');
-
-  if (!form || !input || !screenEl) {
-    throw new Error('mountTerminal: required DOM elements not found');
+  if (!screenEl) {
+    throw new Error('mountTerminal: #screen element not found');
   }
 
   const runtime = options.runtime ?? createRuntime();
@@ -45,64 +49,51 @@ export function mountTerminal(doc: Document, options: TerminalOptions = {}): Ter
     if (!continuation) screen.writeString('\r\n');
   });
 
-  runtime.setInputController(makeDomInputController({ screen, promptInput: input }));
+  let stopButton: StopButton | null = null;
 
-  let currentCtrl: AbortController | null = null;
-  const stopButton =
+  const reader = makeInputReader({
+    screen,
+    runtime,
+    emitBootLine: options.emitBootLine ?? true,
+    onRunChange: (running) => {
+      screenEl.dataset.run = running ? '1' : '0';
+      if (running) stopButton?.show();
+      else stopButton?.hide();
+    },
+  });
+
+  runtime.setInputController(makeGridInputController({ screen, reader }));
+
+  if (debugPanel) {
+    runtime.onOutput(() => {
+      debugPanel.update({
+        source: '(grid-input)',
+        tokens: null,
+        ast: null,
+        result: null,
+        variables: runtime.variables.snapshot(),
+      });
+    });
+  }
+
+  stopButton =
     options.stopButton !== undefined
       ? options.stopButton
       : mountStopButton(doc, {
-          onStop: () => currentCtrl?.abort(),
+          onStop: () => {
+            // Delegeer naar reader zodat de abort-controller intern
+            // runProgram-promise doet rejecten.
+            reader.setMode('repl');
+          },
         });
   stopButton?.hide();
 
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (input.dataset.msxInputMode === '1') return;
-    const line = input.value;
-    input.value = '';
-    // BR-20: elke REPL-invoer wordt geëchood in het grid als één regel.
-    const promptPrefix = form.dataset.prompt ?? '>';
-    const echo = `${promptPrefix}${line === '' ? '' : ` ${line}`}`;
-    screen.writeString(echo);
-    screen.writeString('\r\n');
-
-    const { result, trace } = runtime.runWithTrace(line);
-
-    if (result !== null) {
-      if (result.kind === 'async') {
-        const ctrl = new AbortController();
-        currentCtrl = ctrl;
-        input.disabled = true;
-        stopButton?.show();
-        const schedOpts = options.stepsPerYield
-          ? { stepsPerYield: options.stepsPerYield }
-          : undefined;
-        void runtime.runProgram(ctrl.signal, schedOpts).finally(() => {
-          stopButton?.hide();
-          input.disabled = false;
-          input.focus();
-          currentCtrl = null;
-        });
-      } else {
-        // Direct-mode result (bv. error of niet-async out): schrijf naar scherm.
-        screen.writeString(result.text);
-        if (result.kind !== 'out' || !result.continuation) screen.writeString('\r\n');
-      }
-    }
-
-    if (debugPanel) {
-      debugPanel.update({
-        ...trace,
-        variables: runtime.variables.snapshot(),
-      });
-    }
-    input.focus();
-  });
+  reader.start();
 
   return {
     screen,
     runtime,
+    reader,
     flush: () => renderer.flush(),
   };
 }

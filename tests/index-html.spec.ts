@@ -7,29 +7,30 @@ function parse(src: string): Document {
   return new DOMParser().parseFromString(src, 'text/html');
 }
 
-describe('index.html DOM-contract (slice-doc §DOM-contract)', () => {
-  it('#screen heeft role="log", aria-live="polite" en aria-label="MSX-scherm"', () => {
+describe('index.html DOM-contract (slice 5b)', () => {
+  it('#screen heeft role="application" en aria-label="MSX-scherm" (geen aria-live)', () => {
     const doc = parse(html);
     const screen = doc.getElementById('screen');
     expect(screen).not.toBeNull();
-    expect(screen?.getAttribute('role')).toBe('log');
-    expect(screen?.getAttribute('aria-live')).toBe('polite');
+    expect(screen?.getAttribute('role')).toBe('application');
     expect(screen?.getAttribute('aria-label')).toBe('MSX-scherm');
+    expect(screen?.hasAttribute('aria-live')).toBe(false);
   });
 
-  it('#cmd heeft aria-label="BASIC-invoer"', () => {
+  it('#screen heeft data-run="0" bij start', () => {
     const doc = parse(html);
-    const input = doc.getElementById('cmd');
-    expect(input).not.toBeNull();
-    expect(input?.getAttribute('aria-label')).toBe('BASIC-invoer');
+    const screen = doc.getElementById('screen');
+    expect(screen?.getAttribute('data-run')).toBe('0');
   });
 
-  it('#prompt-formulier bevat #cmd als enige input', () => {
+  it('geen #prompt / #cmd meer (slice 5b verwijdert REPL-input-balk)', () => {
     const doc = parse(html);
-    const form = doc.getElementById('prompt') as HTMLFormElement | null;
-    expect(form).not.toBeNull();
-    const inputs = form?.querySelectorAll('input');
-    expect(inputs?.length).toBe(1);
-    expect(inputs?.[0]?.id).toBe('cmd');
+    expect(doc.getElementById('prompt')).toBeNull();
+    expect(doc.getElementById('cmd')).toBeNull();
+  });
+
+  it('<body> heeft tabindex="-1" (focus-model slice 5b aanname 13)', () => {
+    const doc = parse(html);
+    expect(doc.body.getAttribute('tabindex')).toBe('-1');
   });
 });

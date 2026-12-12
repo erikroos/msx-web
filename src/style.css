@@ -34,7 +34,7 @@ body {
   max-width: 80ch;
 }
 
-/* MSX-scherm — tekst-grid met border (BR-25) */
+/* MSX-scherm — tekst-grid met border (BR-25) + cursor-sprite (slice 5b) */
 #screen {
   display: flex;
   flex-direction: column;
@@ -42,6 +42,50 @@ body {
   background: var(--msx-border-effective, #5955e0);
   line-height: 1;
   font-variant-ligatures: none;
+  position: relative;
+}
+
+/* Cursor-sprite (slice 5b) — absolute positioned, knipperend blok.
+   width/height/transform worden door renderer.ts live gezet. Vast wit blok
+   met kleine opacity voor blok-over-tekst-leesbaarheid; blink via animation. */
+#screen .cursor {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  background: var(--msx-15);
+  opacity: 0.75;
+  animation: msx-cursor-blink 1s steps(1) infinite;
+  pointer-events: none;
+}
+
+#screen[data-run="1"] .cursor {
+  display: none;
+}
+
+@keyframes msx-cursor-blink {
+  0%,
+  50% {
+    opacity: 0.75;
+  }
+  50.01%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Stop-button — click-only (slice 5b). */
+#stop-button {
+  align-self: flex-start;
+  margin-top: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  font: inherit;
+  background: var(--msx-6);
+  color: var(--msx-15);
+  border: none;
+  cursor: pointer;
+}
+#stop-button:hover {
+  background: var(--msx-8);
 }
 
 #screen .row {
@@ -154,31 +198,6 @@ body {
 }
 #screen .cell[data-bg="15"] {
   background: var(--msx-15);
-}
-
-#prompt {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  color: #ffffff;
-}
-
-#prompt::before {
-  content: attr(data-prompt);
-  white-space: pre;
-}
-
-#cmd {
-  flex: 1;
-  border: none;
-  outline: none;
-  font: inherit;
-  background: transparent;
-  color: inherit;
-}
-
-#cmd:disabled {
-  opacity: 0.5;
 }
 
 #stop-button {

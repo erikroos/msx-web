@@ -15,6 +15,7 @@ export interface Renderer {
 export function makeRenderer(screen: ScreenState, doc: Document): Renderer {
   let container: HTMLElement | null = null;
   let rows: HTMLDivElement[] = [];
+  let cursorEl: HTMLDivElement | null = null;
   const dirtyRows = new Set<number>();
   let fullRebuild = true;
   let rafId: number | null = null;
@@ -36,25 +37,25 @@ export function makeRenderer(screen: ScreenState, doc: Document): Renderer {
       dirtyRows.clear();
       updateCssVars();
       updateModeAttr();
+      updateCursor();
       return;
     }
     for (const r of dirtyRows) {
       renderRow(r);
-      // Als een renderRow een kolom-count-mismatch opmerkt zet hij
-      // `fullRebuild = true`; voer dan direct de rebuild uit i.p.v. de rest
-      // van de dirty-rijen tegen de oude DOM te blijven renderen.
       if (fullRebuild) {
         buildGrid();
         fullRebuild = false;
         dirtyRows.clear();
         updateCssVars();
         updateModeAttr();
+        updateCursor();
         return;
       }
     }
     dirtyRows.clear();
     updateCssVars();
     updateModeAttr();
+    updateCursor();
   };
 
   const buildGrid = (): void => {
@@ -77,6 +78,10 @@ export function makeRenderer(screen: ScreenState, doc: Document): Renderer {
       container.appendChild(rowEl);
       rows.push(rowEl);
     }
+    // Cursor-sprite (slice 5b) herbouwen als onderdeel van de full rebuild.
+    cursorEl = doc.createElement('div');
+    cursorEl.className = 'cursor';
+    container.appendChild(cursorEl);
   };
 
   const renderRow = (r: number): void => {
@@ -116,6 +121,26 @@ export function makeRenderer(screen: ScreenState, doc: Document): Renderer {
   const updateModeAttr = (): void => {
     if (!container) return;
     container.dataset.mode = String(screen.mode);
+    // Zorg dat data-run bestaat met default "0"; terminal.ts mag het opwaarderen.
+    if (container.dataset.run === undefined) container.dataset.run = '0';
+  };
+
+  const updateCursor = (): void => {
+    if (!cursorEl) return;
+    const { col, row } = screen.cursor;
+    cursorEl.dataset.col = String(col);
+    cursorEl.dataset.row = String(row);
+    // Pixel-positioneren via transform; getBoundingClientRect retourneert in
+    // jsdom {0,…}, dus pixels zijn dan 0 — tests leunen op data-col/row.
+    const firstCell = rows[0]?.children[0] as HTMLElement | undefined;
+    if (firstCell) {
+      const rect = firstCell.getBoundingClientRect();
+      const w = rect.width || 0;
+      const h = rect.height || 0;
+      cursorEl.style.transform = `translate(${(col - 1) * w}px, ${(row - 1) * h}px)`;
+      if (w > 0) cursorEl.style.width = `${w}px`;
+      if (h > 0) cursorEl.style.height = `${h}px`;
+    }
   };
 
   const onStateChange = (): void => {

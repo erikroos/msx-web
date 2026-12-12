@@ -2,32 +2,20 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { ScreenState } from '../../src/screen/screen';
 import { type Terminal, mountTerminal } from '../../src/ui/terminal';
 
-function setupDom(): { form: HTMLFormElement; input: HTMLInputElement } {
+function setupDOM(): void {
   document.body.innerHTML = `
     <main id="app">
-      <div id="screen" role="log" aria-live="polite" aria-label="MSX-scherm"></div>
-      <form id="prompt" data-prompt=">"><input id="cmd" type="text" /></form>
+      <div id="screen" role="application" aria-label="MSX-scherm" data-mode="0" data-run="0"></div>
     </main>
   `;
-  return {
-    form: document.getElementById('prompt') as HTMLFormElement,
-    input: document.getElementById('cmd') as HTMLInputElement,
-  };
 }
 
-async function submit(input: HTMLInputElement, form: HTMLFormElement, text: string): Promise<void> {
-  input.value = text;
-  form.dispatchEvent(new Event('submit', { cancelable: true }));
-  await new Promise((r) => setTimeout(r, 0));
+function key(k: string): void {
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
 }
-
-function pressEnter(input: HTMLInputElement, text: string): void {
-  input.value = text;
-  input.dispatchEvent(
-    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
-  );
+function typeString(s: string): void {
+  for (const c of s) key(c);
 }
-
 function rowText(screen: ScreenState, r: number): string {
   const row = screen.grid[r];
   if (!row) return '';
@@ -37,51 +25,53 @@ function rowText(screen: ScreenState, r: number): string {
     .replace(/ +$/, '');
 }
 
-describe('UI — INPUT DOM-integration (slice 5a: via grid)', () => {
+async function flushAsync(): Promise<void> {
+  for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+}
+
+describe('UI — INPUT (slice 5b: grid-cursor-input)', () => {
   let term: Terminal;
   beforeEach(() => {
     document.body.innerHTML = '';
+    setupDOM();
   });
 
-  it('INPUT N$ → prompt-prefix wisselt, Enter commit, echo + output volgen in grid', async () => {
-    const dom = setupDom();
+  it('INPUT N$ → prompt "?" in grid, Enter commit, PRINT "HI "+N$ volgt', async () => {
     term = mountTerminal(document);
-    await submit(dom.input, dom.form, '10 INPUT N$');
-    await submit(dom.input, dom.form, '20 PRINT "HI "+N$');
-    await submit(dom.input, dom.form, 'RUN');
-    await new Promise((r) => setTimeout(r, 0));
-    // Tijdens INPUT-wacht is de REPL-prompt-prefix `? ` (niet `>`).
-    expect(dom.form.dataset.prompt).toBe('? ');
-    pressEnter(dom.input, 'ANN');
-    await new Promise((r) => setTimeout(r, 0));
-    term.flush();
-    // Echo-regel `? ANN` en PRINT-output `HI ANN` moeten ergens in de grid staan.
-    const allRows = Array.from({ length: 24 }, (_, i) => rowText(term.screen, i));
-    expect(allRows).toContain('? ANN');
-    expect(allRows).toContain('HI ANN');
-    expect(dom.form.dataset.prompt).toBe('>');
-  });
-
-  it('INPUT A + user typt abc → ?Redo from start, dan 5 → " 10 "', async () => {
-    const dom = setupDom();
-    term = mountTerminal(document);
-    await submit(dom.input, dom.form, '10 INPUT A');
-    await submit(dom.input, dom.form, '20 PRINT A*2');
-    await submit(dom.input, dom.form, 'RUN');
-    await new Promise((r) => setTimeout(r, 0));
-    pressEnter(dom.input, 'abc');
-    await new Promise((r) => setTimeout(r, 0));
-    term.flush();
-    const allRows = Array.from({ length: 24 }, (_, i) => rowText(term.screen, i));
-    expect(allRows).toContain('?Redo from start');
-    expect(dom.form.dataset.prompt).toBe('? ');
-    pressEnter(dom.input, '5');
-    // Programma vervolgt async: wacht meerdere ticks en rAF-flush.
-    await new Promise((r) => setTimeout(r, 0));
-    await new Promise((r) => setTimeout(r, 0));
-    await new Promise((r) => setTimeout(r, 0));
-    term.flush();
+    typeString('10 INPUT N$');
+    key('Enter');
+    typeString('20 PRINT "HI "+N$');
+    key('Enter');
+    typeString('RUN');
+    key('Enter');
+    await flushAsync();
+    const rows = Array.from({ length: 24 }, (_, i) => rowText(term.screen, i));
+    expect(rows.some((r) => r.startsWith('?'))).toBe(true);
+    typeString('ANN');
+    key('Enter');
+    await flushAsync();
     const rowsAfter = Array.from({ length: 24 }, (_, i) => rowText(term.screen, i));
-    expect(rowsAfter).toContain(' 10');
+    expect(rowsAfter).toContain('HI ANN');
+  });
+
+  it('INPUT A + user typt abc → ?Redo from start, dan 5 → " 10"', async () => {
+    term = mountTerminal(document);
+    typeString('10 INPUT A');
+    key('Enter');
+    typeString('20 PRINT A*2');
+    key('Enter');
+    typeString('RUN');
+    key('Enter');
+    await flushAsync();
+    typeString('abc');
+    key('Enter');
+    await flushAsync();
+    const rows1 = Array.from({ length: 24 }, (_, i) => rowText(term.screen, i));
+    expect(rows1.some((r) => r.includes('?Redo from start'))).toBe(true);
+    typeString('5');
+    key('Enter');
+    await flushAsync();
+    const rows2 = Array.from({ length: 24 }, (_, i) => rowText(term.screen, i));
+    expect(rows2).toContain(' 10');
   });
 });

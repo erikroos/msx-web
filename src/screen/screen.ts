@@ -16,6 +16,16 @@ export type ScreenMode = 0 | 1;
 
 type Listener = () => void;
 
+/** Slice 5b: event-signalen die input-reader gebruikt. 'change' vuurt bij
+ * ELKE state-mutatie (ook de 3 specifieke); de andere zijn aanvullend. */
+export type ScreenEvent =
+  | { kind: 'change' }
+  | { kind: 'scroll' }
+  | { kind: 'reset' }
+  | { kind: 'cursorJump' };
+
+export type EventListener = (ev: ScreenEvent) => void;
+
 const SPACE = 32;
 const CR = 13;
 const LF = 10;
@@ -36,6 +46,7 @@ export class ScreenState {
   private _cursor = { col: 1, row: 1 };
   private _grid: Cell[][] = [];
   private listeners = new Set<Listener>();
+  private eventListeners = new Set<EventListener>();
 
   constructor() {
     this.resetToDefaults(0);
@@ -71,11 +82,26 @@ export class ScreenState {
 
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  /** Slice 5b: event-signalen (reset/scroll/cursorJump naast change). */
+  onEvent(listener: EventListener): () => void {
+    this.eventListeners.add(listener);
+    return () => {
+      this.eventListeners.delete(listener);
+    };
   }
 
   private notify(): void {
     for (const l of this.listeners) l();
+    for (const l of this.eventListeners) l({ kind: 'change' });
+  }
+
+  private emit(kind: 'scroll' | 'reset' | 'cursorJump'): void {
+    for (const l of this.eventListeners) l({ kind });
   }
 
   private resetToDefaults(mode: ScreenMode): void {
@@ -153,6 +179,7 @@ export class ScreenState {
       row.push({ char: SPACE, fg: this._fg, bg: this._bg });
     }
     this._grid.push(row);
+    this.emit('scroll');
   }
 
   cls(): void {
@@ -164,6 +191,7 @@ export class ScreenState {
       }
     }
     this._cursor = { col: 1, row: 1 };
+    this.emit('reset');
     this.notify();
   }
 
@@ -179,6 +207,16 @@ export class ScreenState {
       throw illegalFunctionCall();
     }
     this._cursor = { col, row };
+    this.emit('cursorJump');
+    this.notify();
+  }
+
+  /** Slice 5b: zet cursor zonder throw; clamp op (1..cols, 1..rows). Voor
+   * input-reader (BR-26-nav). Stuurt géén cursorJump — dat is voor runtime. */
+  setCursorUnchecked(col: number, row: number): void {
+    const c = Math.max(1, Math.min(this.cols, Math.floor(col)));
+    const r = Math.max(1, Math.min(ROWS, Math.floor(row)));
+    this._cursor = { col: c, row: r };
     this.notify();
   }
 
@@ -195,6 +233,7 @@ export class ScreenState {
   setScreen(n: number): void {
     if (n !== 0 && n !== 1) throw illegalFunctionCall();
     this.resetToDefaults(n);
+    this.emit('reset');
     this.notify();
   }
 }

@@ -82,4 +82,24 @@ describe('screen renderer (DOM)', () => {
     expect(cell.dataset.fg).toBe('0');
     expect(cell.dataset.bg).toBe('0');
   });
+
+  // Slice 5b
+  it('cursor-sprite bestaat met data-col="1" data-row="1" bij mount', () => {
+    const cursor = container.querySelector('.cursor') as HTMLElement | null;
+    expect(cursor).not.toBeNull();
+    expect(cursor?.dataset.col).toBe('1');
+    expect(cursor?.dataset.row).toBe('1');
+  });
+
+  it('writeString + flush → cursor-sprite data-col/row volgt cursor', () => {
+    screen.writeString('HI');
+    renderer.flush();
+    const cursor = container.querySelector('.cursor') as HTMLElement;
+    expect(cursor.dataset.col).toBe('3');
+    expect(cursor.dataset.row).toBe('1');
+  });
+
+  it('container.dataset.run default "0"', () => {
+    expect(container.dataset.run).toBe('0');
+  });
 });
