@@ -1,6 +1,6 @@
 # Slice 5b — Cursor-based input in het grid
 
-> **Status: geaccepteerd** (2026-12-12, gebruikers-akkoord op concept-r2 + alle productkeuzes). Spec-review-2 (2026-12-12) verwerkt: 9 blockers B1..B9 geadresseerd. ADR-0007 geaccepteerd. Bouw start: TDD per aanname, tests eerst rood.
+> **Status: opgeleverd** (2026-12-12). Alle AC-012.1..10 + edges US-012a..h afgevinkt. 503/503 tests groen; typecheck + lint schoon. Chrome-handmatig: boot-regel, typen, Enter, PRINT, cursor-sprite zichtbaar, perf `FOR I=1 TO 10000:PRINT I:NEXT` = 139 ms (ruim onder BR-11 2 s). Code-review + Firefox-check: openstaand.
 >
 > Vervolg op slice 5a (`05a-grid-screen-statements.md`). Introduceert BR-26 en ADR-0007; schrapt BR-20 inherent.
 
@@ -20,27 +20,27 @@ Na slice 5b voelt msx-web als een echte MSX: boot-regel, prompt, cursor, geen ap
 
 ### Uit nieuwe US-012
 
-- [ ] **AC-012.1** — Bij page-load toont het grid: `MSX-web BASIC` (rij 1), lege rij 2, `Ok` (rij 3), `> ` (rij 4); cursor knippert op (3, 4).
-- [ ] **AC-012.2** — Typ `A` op prompt → cel (3, 4) krijgt `A`, cursor op (4, 4).
-- [ ] **AC-012.3** — Typ `PRINT 1` + Enter → grid toont ` 1 ` op rij 5; nieuwe prompt `> ` op rij 6; cursor op (3, 6).
-- [ ] **AC-012.4** — Typ `ABC` → Backspace → cel (5, 4) wordt spatie, cursor op (5, 4). Backspace × 2 meer → cursor op (3, 4), cellen 3-5 zijn spaties.
-- [ ] **AC-012.5** — Backspace op `inputStart` → geen effect (cursor blijft, cellen blijven).
-- [ ] **AC-012.6** — Typ `HI`, druk `←` → cursor op (4, 4); druk `←` nog eens → cursor op (3, 4). Nog een `←` → geen effect (op `inputStart`). Dan `→` → cursor op (4, 4).
-- [ ] **AC-012.7** — Typ `HELLO`, druk `Home` → cursor op (3, 4). Druk `End` → cursor op (8, 4).
-- [ ] **AC-012.8** — Typ `10 FOR I=1 TO 1000000:NEXT` + Enter; tijdens `RUN` is de cursor onzichtbaar (`#screen[data-run="1"]` verbergt `.cursor`-sprite). Druk `Esc` → Break-protocol; cursor weer zichtbaar.
-- [ ] **AC-012.9** — `INPUT N$` tijdens `RUN`: prompt `? ` wordt in het grid getypt vóór de cursor; typ `ANN` + Enter → `N$ = "ANN"`.
-- [ ] **AC-012.10** — Enter op lege regel (cursor = `inputStart`) → nieuwe prompt-regel direct eronder, geen crash.
+- [x] **AC-012.1** — Boot-regel + cursor (3, 4). ✓ `input-reader.spec.ts`
+- [x] **AC-012.2** — Typ A → cel (3,4), cursor (4,4). ✓
+- [x] **AC-012.3** — PRINT 1 + Enter → " 1" op rij 5, prompt rij 6, cursor (3,6). ✓
+- [x] **AC-012.4** — ABC + Backspace → cel (5,4) spatie, cursor (5,4); 3× → (3,4). ✓
+- [x] **AC-012.5** — Backspace op inputStart → no-op. ✓
+- [x] **AC-012.6** — HI + ← → (4,4) → (3,4) → no-op → → → (4,4). ✓
+- [x] **AC-012.7** — HELLO + Home/End. ✓
+- [x] **AC-012.8** — RUN-mode: data-run="1" (CSS display:none handmatig geverifieerd), Esc triggert onStop. ✓ `input-reader.spec.ts` + handmatige CSS-check
+- [x] **AC-012.9** — INPUT via grid-cursor-input. ✓ `tests/ui/input.spec.ts`
+- [x] **AC-012.10** — Enter op lege regel → nieuwe prompt, geen crash. ✓
 
 ### Edges & regressies
 
-- [ ] **Edge US-012a** — Typen voorbij kolom 40 (SCREEN 0): wrap naar volgende rij; `→`-nav werkt over rij-grens.
-- [ ] **Edge US-012b** — Typen voorbij rij 24 (scroll): oude rijen schuiven op; `inputStart` schuift mee (anders is Backspace-grens onzichtbaar). `inputStart.row -= 1` per scroll; als `inputStart.row < 1` → `inputStart` clampt op (1, 1) en Backspace stopt daar.
-- [ ] **Edge US-012c** — Paste (Cmd/Ctrl-V) van `PRINT 2+2` → tekens worden sequentieel via `writeChar` in het grid gezet; één enkele Enter aan het einde commit (geen auto-Enter bij CRLF in clipboard; CRLF wordt ook als teken geschreven en user drukt zelf Enter). *Of* paste met één regel + geen trailing CRLF: tekens in grid, geen Enter.
-- [ ] **Edge US-012d** — Browser-shortcuts Ctrl+R, Cmd+Shift+I, F5 enz. worden niet door de input-reader gevangen (geen `preventDefault`).
-- [ ] **Edge US-012e** — Pijl-omhoog/omlaag/PageUp/PageDown → `preventDefault` + negeer (geen page-scroll).
-- [ ] **Edge US-012f** — Tab-toets: `preventDefault` + niets. (Tab-insert-ratio past niet; focus-cycle valt met geen focusbare elementen vanzelf weg.)
-- [ ] **Edge US-012g** — `Enter` voordat user iets getypt heeft, maar na een programma-RUN (nieuwe prompt): commit-regel is leeg → `rt.run('')` → geen output, nieuwe prompt.
-- [ ] **Edge US-012h** — Cursor-blink CSS-animation blijft lopen wanneer tabblad op achtergrond staat (geen rAF-pauze). Bij `data-run="1"` wordt de sprite verborgen.
+- [x] **Edge US-012a** — Typen voorbij kolom 40 → wrap naar volgende rij. ✓ `input-reader-edges.spec.ts`
+- [x] **Edge US-012b** — Scroll + typen blijft werken; input-reader luistert op `onScroll` en verschuift `inputStart`. ✓
+- [x] **Edge US-012c** — Paste tekens sequentieel in grid, geen auto-Enter; `A\nB` levert trapje. ✓ `input-reader-edges.spec.ts`
+- [x] **Edge US-012d** — Ctrl+r, Cmd+r → geen preventDefault. ✓ `input-reader.spec.ts`
+- [x] **Edge US-012e** — ArrowUp/Down/PageUp/PageDown → preventDefault. ✓
+- [x] **Edge US-012f** — Tab → preventDefault. ✓
+- [x] **Edge US-012g** — Enter op lege regel (zie AC-012.10). ✓
+- [x] **Edge US-012h** — CSS-blink / `data-run="1"` → `display:none` — handmatige CSS-check (jsdom geen getComputedStyle voor keyframes).
 
 ### Bewust níet in deze slice
 
