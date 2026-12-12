@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createRuntime, type Runtime } from '../../src/interpreter/runtime';
+import { type Runtime, createRuntime } from '../../src/interpreter/runtime';
 import { ScreenState } from '../../src/screen/screen';
 import { makeInputReader } from '../../src/ui/input-reader';
 
@@ -53,10 +53,16 @@ describe('input-reader — edges US-012a..c (slice 5b)', () => {
     window.dispatchEvent(ev);
     // Verwacht: 9 tekens vanaf (3, 4).
     const row = screen.grid[3];
-    const typed = row?.slice(2, 11).map((c) => String.fromCharCode(c.char)).join('');
+    const typed = row
+      ?.slice(2, 11)
+      .map((c) => String.fromCharCode(c.char))
+      .join('');
     expect(typed).toBe('PRINT 2+2');
     // Geen Enter → geen output-regel, rij 5 nog leeg (geen " 4").
-    const row5 = screen.grid[4]?.map((c) => String.fromCharCode(c.char)).join('').trim();
+    const row5 = screen.grid[4]
+      ?.map((c) => String.fromCharCode(c.char))
+      .join('')
+      .trim();
     expect(row5).toBe('');
   });
 
