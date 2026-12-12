@@ -392,6 +392,8 @@ export function parse(tokens: Token[]): ParseResult {
   function parseColor(): Stmt {
     advance(); // COLOR
     // COLOR [fg][, bg][, border]. Elk argument optioneel; posities tellen.
+    // Na een komma is iets vereist: expr of een volgende `,`. Een trailing
+    // komma (bv. `COLOR 15,`) is Syntax error, net als op MSX.
     if (isEol() || isStatementEnd()) return { kind: 'Color', fg: null, bg: null, border: null };
     const fg = parseOptionalColorArg();
     let bg: Expr | null = null;
@@ -399,10 +401,12 @@ export function parse(tokens: Token[]): ParseResult {
     const t1 = peek();
     if (t1.kind === 'OP' && t1.op === ',') {
       advance();
+      if (isEol() || isStatementEnd()) throw syntaxError();
       bg = parseOptionalColorArg();
       const t2 = peek();
       if (t2.kind === 'OP' && t2.op === ',') {
         advance();
+        if (isEol() || isStatementEnd()) throw syntaxError();
         border = parseOptionalColorArg();
       }
     }

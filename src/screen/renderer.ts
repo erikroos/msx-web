@@ -34,13 +34,23 @@ export function makeRenderer(screen: ScreenState, doc: Document): Renderer {
       buildGrid();
       fullRebuild = false;
       dirtyRows.clear();
-      // Alle rijen hebben zojuist hun DOM gekregen uit state — niets extra nodig.
       updateCssVars();
       updateModeAttr();
       return;
     }
     for (const r of dirtyRows) {
       renderRow(r);
+      // Als een renderRow een kolom-count-mismatch opmerkt zet hij
+      // `fullRebuild = true`; voer dan direct de rebuild uit i.p.v. de rest
+      // van de dirty-rijen tegen de oude DOM te blijven renderen.
+      if (fullRebuild) {
+        buildGrid();
+        fullRebuild = false;
+        dirtyRows.clear();
+        updateCssVars();
+        updateModeAttr();
+        return;
+      }
     }
     dirtyRows.clear();
     updateCssVars();
@@ -75,10 +85,11 @@ export function makeRenderer(screen: ScreenState, doc: Document): Renderer {
     if (!rowEl || !cells) return;
     const spans = rowEl.children;
     if (spans.length !== cells.length) {
-      // Kolom-count-wijziging (SCREEN-wissel) → volledige herbouw triggert
-      // normaal via fullRebuild; defensief toch hier tolereren.
+      // Kolom-count-wijziging (SCREEN-wissel) → vlag `fullRebuild` en laat
+      // `flush()` de rebuild afhandelen. Geen recursive flush hier (zie
+      // code-review slice 5a): dat zou een halve iteratie over de dirty-set
+      // doen en side-effects dubbel uitvoeren.
       fullRebuild = true;
-      flush();
       return;
     }
     for (let c = 0; c < cells.length; c++) {

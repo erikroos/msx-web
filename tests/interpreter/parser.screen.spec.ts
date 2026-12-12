@@ -87,6 +87,17 @@ describe('parser — slice 5a (CLS/LOCATE/COLOR/SCREEN)', () => {
       expect(s.fg).toBeNull();
       expect(s.bg).not.toBeNull();
     });
+
+    // Code-review slice 5a — trailing comma mag niet stil geslikt worden.
+    it('COLOR 15, → Syntax error (trailing comma)', () => {
+      expect(() => parseFirstStmt('COLOR 15,')).toThrow(/Syntax error/i);
+    });
+    it('COLOR 15, 4, → Syntax error (trailing comma na bg)', () => {
+      expect(() => parseFirstStmt('COLOR 15, 4,')).toThrow(/Syntax error/i);
+    });
+    it('COLOR , → Syntax error (trailing comma zonder args)', () => {
+      expect(() => parseFirstStmt('COLOR ,')).toThrow(/Syntax error/i);
+    });
   });
 
   describe('SCREEN', () => {

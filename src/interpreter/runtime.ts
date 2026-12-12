@@ -327,7 +327,14 @@ export function createRuntime(): Runtime {
   }
 
   function requireScreen(): ScreenApi {
-    if (screenApi === null) throw syntaxError();
+    // Invariant-failure, geen MSX-BASIC-error: een programma dat CLS/LOCATE/
+    // COLOR/SCREEN gebruikt op een runtime zonder gekoppelde ScreenApi is
+    // een wiring-bug, geen Syntax error voor de gebruiker.
+    if (screenApi === null) {
+      throw new Error(
+        'runtime: no ScreenApi bound — call setScreenApi() before CLS/LOCATE/COLOR/SCREEN',
+      );
+    }
     return screenApi;
   }
 
