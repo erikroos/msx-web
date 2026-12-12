@@ -64,6 +64,26 @@ export function stringifyStmt(stmt: Stmt): string {
       return `READ ${stmt.vars.map((v) => v.name.toUpperCase()).join(',')}`;
     case 'Restore':
       return stmt.lineNumber === null ? 'RESTORE' : `RESTORE ${stmt.lineNumber}`;
+    case 'Cls':
+      return 'CLS';
+    case 'Locate': {
+      const base = `LOCATE ${stringifyExpr(stmt.col)},${stringifyExpr(stmt.row)}`;
+      return stmt.cursorOn === null ? base : `${base},${stringifyExpr(stmt.cursorOn)}`;
+    }
+    case 'Color': {
+      const parts: string[] = [];
+      parts.push(stmt.fg === null ? '' : stringifyExpr(stmt.fg));
+      if (stmt.bg !== null || stmt.border !== null) {
+        parts.push(stmt.bg === null ? '' : stringifyExpr(stmt.bg));
+      }
+      if (stmt.border !== null) {
+        parts.push(stringifyExpr(stmt.border));
+      }
+      const joined = parts.join(',');
+      return joined === '' ? 'COLOR' : `COLOR ${joined}`;
+    }
+    case 'Screen':
+      return `SCREEN ${stringifyExpr(stmt.mode)}`;
   }
 }
 

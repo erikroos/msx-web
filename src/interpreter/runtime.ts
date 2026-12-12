@@ -23,6 +23,7 @@ import {
 } from './parser';
 import { Program } from './program';
 import { type SchedulerOptions, runProgram as runProgramAsync } from './scheduler';
+import type { ScreenApi } from './screen-api';
 import { stringifyStmts } from './serializer';
 import { Variables } from './variables';
 
@@ -46,6 +47,7 @@ export interface Runtime {
   runProgram(signal: AbortSignal, options?: SchedulerOptions): Promise<void>;
   onOutput(cb: OutputCallback): () => void;
   setInputController(controller: InputController): void;
+  setScreenApi(api: ScreenApi): void;
   variables: Variables;
   program: Program;
 }
@@ -74,6 +76,7 @@ export function createRuntime(): Runtime {
   let currentLine: number | null = null;
   let dataTable: DataTable | null = null;
   let inputController: InputController | null = null;
+  let screenApi: ScreenApi | null = null;
 
   const emit = (text: string, kind: 'out' | 'err', continuation = false): void => {
     for (const cb of outputCbs) cb(text, kind, continuation);
@@ -89,6 +92,9 @@ export function createRuntime(): Runtime {
     },
     setInputController: (ctrl) => {
       inputController = ctrl;
+    },
+    setScreenApi: (api) => {
+      screenApi = api;
     },
     variables,
     program,
@@ -209,7 +215,9 @@ export function createRuntime(): Runtime {
       text += piece;
       column += piece.length;
       if (item.sep === ',') {
-        const PAD = 14;
+        // BR-11: tab-breedte volgt SCREEN-mode (14 in SCREEN 0, 8 in SCREEN 1).
+        // Zonder gekoppelde screen (bv. unit-tests zonder DOM) is de fallback 14.
+        const PAD = screenApi?.tabWidth ?? 14;
         const next = (Math.floor(column / PAD) + 1) * PAD;
         text += ' '.repeat(next - column);
         column = next;
@@ -289,7 +297,44 @@ export function createRuntime(): Runtime {
       case 'Restore':
         // In direct mode uit scope slice 4: alleen in programmaregels geldig.
         throw syntaxError();
+      case 'Cls': {
+        requireScreen().cls();
+        return null;
+      }
+      case 'Locate': {
+        const col = evaluate(stmt.col, variables);
+        const row = evaluate(stmt.row, variables);
+        if (typeof col !== 'number' || typeof row !== 'number') throw typeMismatch();
+        // Optioneel 3e arg wordt alleen geëvalueerd (zodat eventuele side-effects niet
+        // worden overgeslagen) maar genegeerd — zie BR-23.
+        if (stmt.cursorOn !== null) evaluate(stmt.cursorOn, variables);
+        requireScreen().locate(Math.floor(col), Math.floor(row));
+        return null;
+      }
+      case 'Color': {
+        const fg = stmt.fg === null ? undefined : evalToInt(stmt.fg);
+        const bg = stmt.bg === null ? undefined : evalToInt(stmt.bg);
+        const border = stmt.border === null ? undefined : evalToInt(stmt.border);
+        requireScreen().setColor(fg, bg, border);
+        return null;
+      }
+      case 'Screen': {
+        const n = evalToInt(stmt.mode);
+        requireScreen().setScreen(n);
+        return null;
+      }
     }
+  }
+
+  function requireScreen(): ScreenApi {
+    if (screenApi === null) throw syntaxError();
+    return screenApi;
+  }
+
+  function evalToInt(expr: Expr): number {
+    const v = evaluate(expr, variables);
+    if (typeof v !== 'number') throw typeMismatch();
+    return Math.floor(v);
   }
 
   return internal;

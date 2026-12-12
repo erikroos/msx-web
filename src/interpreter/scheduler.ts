@@ -343,6 +343,14 @@ async function executeStmt(
     case 'Input':
       await runtime.runInput(stmt.promptString, stmt.vars, signalFromRuntime(runtime));
       return { kind: 'next' };
+    case 'Cls':
+    case 'Locate':
+    case 'Color':
+    case 'Screen': {
+      // Zelfde handlers als direct-mode: runtime.executeInline dekt alle vier.
+      runtime.executeInline(stmt);
+      return { kind: 'next' };
+    }
   }
 }
 

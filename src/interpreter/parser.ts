@@ -63,7 +63,11 @@ export type Stmt =
   | { kind: 'Input'; promptString: string | null; vars: InputVar[] }
   | { kind: 'Data'; items: DataItem[] }
   | { kind: 'Read'; vars: InputVar[] }
-  | { kind: 'Restore'; lineNumber: number | null };
+  | { kind: 'Restore'; lineNumber: number | null }
+  | { kind: 'Cls' }
+  | { kind: 'Locate'; col: Expr; row: Expr; cursorOn: Expr | null }
+  | { kind: 'Color'; fg: Expr | null; bg: Expr | null; border: Expr | null }
+  | { kind: 'Screen'; mode: Expr };
 
 export type ParseResult =
   | { kind: 'ProgramLine'; lineNumber: number; stmts: Stmt[] }
@@ -233,9 +237,18 @@ export function parse(tokens: Token[]): ParseResult {
           return parseRead();
         case 'RESTORE':
           return parseRestore();
+        case 'CLS':
+          advance();
+          return { kind: 'Cls' };
+        case 'LOCATE':
+          return parseLocate();
+        case 'COLOR':
+          return parseColor();
+        case 'SCREEN':
+          return parseScreen();
         default:
-          // Alle andere keywords (SCREEN, CLS, LOCATE, COLOR, SAVE, LOAD,
-          // CSAVE, CLOAD, STOP, CONT, ...) zijn Syntax error tot hun slice.
+          // Alle andere keywords (SAVE, LOAD, CSAVE, CLOAD, STOP, CONT, ...)
+          // zijn Syntax error tot hun slice.
           throw syntaxError();
       }
     }
@@ -360,6 +373,61 @@ export function parse(tokens: Token[]): ParseResult {
     }
     const n = parseLineNumber();
     return { kind: 'Restore', lineNumber: n };
+  }
+
+  function parseLocate(): Stmt {
+    advance(); // LOCATE
+    const col = parseExpr(1);
+    expectComma();
+    const row = parseExpr(1);
+    let cursorOn: Expr | null = null;
+    const t = peek();
+    if (t.kind === 'OP' && t.op === ',') {
+      advance();
+      cursorOn = parseExpr(1);
+    }
+    return { kind: 'Locate', col, row, cursorOn };
+  }
+
+  function parseColor(): Stmt {
+    advance(); // COLOR
+    // COLOR [fg][, bg][, border]. Elk argument optioneel; posities tellen.
+    if (isEol() || isStatementEnd()) return { kind: 'Color', fg: null, bg: null, border: null };
+    const fg = parseOptionalColorArg();
+    let bg: Expr | null = null;
+    let border: Expr | null = null;
+    const t1 = peek();
+    if (t1.kind === 'OP' && t1.op === ',') {
+      advance();
+      bg = parseOptionalColorArg();
+      const t2 = peek();
+      if (t2.kind === 'OP' && t2.op === ',') {
+        advance();
+        border = parseOptionalColorArg();
+      }
+    }
+    return { kind: 'Color', fg, bg, border };
+  }
+
+  function parseOptionalColorArg(): Expr | null {
+    // Op positie waar een argument wordt verwacht: expr, of niets (voor volgende `,` of eol).
+    const t = peek();
+    if (t.kind === 'OP' && t.op === ',') return null;
+    if (isEol() || isStatementEnd()) return null;
+    return parseExpr(1);
+  }
+
+  function parseScreen(): Stmt {
+    advance(); // SCREEN
+    if (isEol() || isStatementEnd()) throw syntaxError();
+    const mode = parseExpr(1);
+    return { kind: 'Screen', mode };
+  }
+
+  function expectComma(): void {
+    const t = peek();
+    if (t.kind !== 'OP' || t.op !== ',') throw syntaxError();
+    advance();
   }
 
   function parseAssignRest(): Stmt {

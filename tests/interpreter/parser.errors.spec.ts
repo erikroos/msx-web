@@ -62,10 +62,10 @@ describe('parser - errors (nog-niet-geïmplementeerde keywords)', () => {
     expect(() => parseDirect('PRINT )')).toThrow(/Syntax error/);
   });
 
-  it('weigert slice-5+-keywords als statement (SCREEN, CLS, LOCATE, COLOR)', () => {
-    expect(() => parseDirect('SCREEN 0')).toThrow(/Syntax error/);
-    expect(() => parseDirect('CLS')).toThrow(/Syntax error/);
-    expect(() => parseDirect('LOCATE 10, 5')).toThrow(/Syntax error/);
-    expect(() => parseDirect('COLOR 15, 4')).toThrow(/Syntax error/);
+  it('weigert slice-6+-keywords als statement (SAVE, LOAD, CSAVE, CLOAD)', () => {
+    expect(() => parseDirect('SAVE "A"')).toThrow(/Syntax error/);
+    expect(() => parseDirect('LOAD "A"')).toThrow(/Syntax error/);
+    expect(() => parseDirect('CSAVE "A"')).toThrow(/Syntax error/);
+    expect(() => parseDirect('CLOAD "A"')).toThrow(/Syntax error/);
   });
 });

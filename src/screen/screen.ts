@@ -1,0 +1,200 @@
+// ScreenState — MSX-tekst-grid met cursor, kleuren, mode.
+// Slice 5a: BR-21 (default+wissel), BR-22 (cursor-advance/wrap/scroll/CR/LF/FF),
+// BR-23 (locate), BR-24 (color), BR-25 (border — hier alleen als state;
+// visueel in renderer.ts). DOM-vrij: renderer.ts subscribet en reconcilieert.
+
+import { illegalFunctionCall } from '../interpreter/errors';
+import { SCREEN_DEFAULTS } from './palette';
+
+export interface Cell {
+  char: number;
+  fg: number;
+  bg: number;
+}
+
+export type ScreenMode = 0 | 1;
+
+type Listener = () => void;
+
+const SPACE = 32;
+const CR = 13;
+const LF = 10;
+const FF = 12;
+const ROWS = 24;
+const COLS_FOR: Readonly<Record<ScreenMode, number>> = { 0: 40, 1: 32 };
+const TAB_FOR: Readonly<Record<ScreenMode, number>> = { 0: 14, 1: 8 };
+
+function checkColor(n: number): void {
+  if (!Number.isInteger(n) || n < 0 || n > 15) throw illegalFunctionCall();
+}
+
+export class ScreenState {
+  private _mode: ScreenMode = 0;
+  private _fg = 15;
+  private _bg = 4;
+  private _border = 4;
+  private _cursor = { col: 1, row: 1 };
+  private _grid: Cell[][] = [];
+  private listeners = new Set<Listener>();
+
+  constructor() {
+    this.resetToDefaults(0);
+  }
+
+  get mode(): ScreenMode {
+    return this._mode;
+  }
+  get cols(): number {
+    return COLS_FOR[this._mode];
+  }
+  get rows(): number {
+    return ROWS;
+  }
+  get fg(): number {
+    return this._fg;
+  }
+  get bg(): number {
+    return this._bg;
+  }
+  get borderColor(): number {
+    return this._border;
+  }
+  get cursor(): { col: number; row: number } {
+    return { col: this._cursor.col, row: this._cursor.row };
+  }
+  get grid(): readonly Cell[][] {
+    return this._grid;
+  }
+  get tabWidth(): number {
+    return TAB_FOR[this._mode];
+  }
+
+  subscribe(listener: Listener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private notify(): void {
+    for (const l of this.listeners) l();
+  }
+
+  private resetToDefaults(mode: ScreenMode): void {
+    this._mode = mode;
+    const d = SCREEN_DEFAULTS[mode];
+    this._fg = d.fg;
+    this._bg = d.bg;
+    this._border = d.border;
+    this._cursor = { col: 1, row: 1 };
+    this._grid = this.makeGrid();
+  }
+
+  private makeGrid(): Cell[][] {
+    const cols = this.cols;
+    const grid: Cell[][] = [];
+    for (let r = 0; r < ROWS; r++) {
+      const row: Cell[] = [];
+      for (let c = 0; c < cols; c++) {
+        row.push({ char: SPACE, fg: this._fg, bg: this._bg });
+      }
+      grid.push(row);
+    }
+    return grid;
+  }
+
+  writeChar(code: number): void {
+    if (code === FF) {
+      this.cls();
+      return;
+    }
+    if (code === CR) {
+      this._cursor.col = 1;
+      this.notify();
+      return;
+    }
+    if (code === LF) {
+      this.advanceRow();
+      this.notify();
+      return;
+    }
+    // Printable
+    const row = this._grid[this._cursor.row - 1];
+    const cell = row?.[this._cursor.col - 1];
+    if (cell) {
+      cell.char = code;
+      cell.fg = this._fg;
+      cell.bg = this._bg;
+    }
+    this._cursor.col += 1;
+    if (this._cursor.col > this.cols) {
+      this._cursor.col = 1;
+      this.advanceRow();
+    }
+    this.notify();
+  }
+
+  writeString(text: string): void {
+    for (let i = 0; i < text.length; i++) {
+      this.writeChar(text.charCodeAt(i));
+    }
+  }
+
+  private advanceRow(): void {
+    this._cursor.row += 1;
+    if (this._cursor.row > ROWS) {
+      this.scroll();
+      this._cursor.row = ROWS;
+    }
+  }
+
+  private scroll(): void {
+    this._grid.shift();
+    const row: Cell[] = [];
+    for (let c = 0; c < this.cols; c++) {
+      row.push({ char: SPACE, fg: this._fg, bg: this._bg });
+    }
+    this._grid.push(row);
+  }
+
+  cls(): void {
+    for (const row of this._grid) {
+      for (const cell of row) {
+        cell.char = SPACE;
+        cell.fg = this._fg;
+        cell.bg = this._bg;
+      }
+    }
+    this._cursor = { col: 1, row: 1 };
+    this.notify();
+  }
+
+  locate(col: number, row: number): void {
+    if (
+      !Number.isInteger(col) ||
+      !Number.isInteger(row) ||
+      col < 1 ||
+      col > this.cols ||
+      row < 1 ||
+      row > ROWS
+    ) {
+      throw illegalFunctionCall();
+    }
+    this._cursor = { col, row };
+    this.notify();
+  }
+
+  setColor(fg?: number, bg?: number, border?: number): void {
+    if (fg !== undefined) checkColor(fg);
+    if (bg !== undefined) checkColor(bg);
+    if (border !== undefined) checkColor(border);
+    if (fg !== undefined) this._fg = fg;
+    if (bg !== undefined) this._bg = bg;
+    if (border !== undefined) this._border = border;
+    this.notify();
+  }
+
+  setScreen(n: number): void {
+    if (n !== 0 && n !== 1) throw illegalFunctionCall();
+    this.resetToDefaults(n);
+    this.notify();
+  }
+}
