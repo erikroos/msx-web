@@ -3,8 +3,7 @@
 // - Houdt eigen state: mode, inputStart, lineEnd, onStop-callback.
 // - Owned door terminal.ts; input.ts (GridInputController) is thin wrapper.
 
-import { MsxError } from '../interpreter/errors';
-import type { Runtime } from '../interpreter/runtime';
+import type { RunTrace, Runtime } from '../interpreter/runtime';
 import type { ScreenEvent, ScreenState } from '../screen/screen';
 
 export type InputMode = 'repl' | 'input' | 'run';
@@ -21,6 +20,8 @@ export interface InputReaderOptions {
   emitBootLine?: boolean;
   /** Callback voor `data-run`-attribute-beheer (DOM is terminal.ts' werk). */
   onRunChange?: (running: boolean) => void;
+  /** Elke REPL-commit (na runtime.runWithTrace): bron + trace voor debug-panel. */
+  onReplCommit?: (line: string, trace: RunTrace) => void;
 }
 
 export interface InputCommitEvent {
@@ -40,6 +41,8 @@ export interface InputReader {
   /** Registreer een onCommit-callback (voor INPUT-mode). */
   setOnInputCommit(cb: ((ev: InputCommitEvent) => void) | null): void;
   setOnStop(cb: () => void): void;
+  /** Stop lopende runProgram (Esc + stop-button-click gaan hier door heen). */
+  abort(): void;
 }
 
 const CR = 13;
@@ -49,6 +52,7 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
   const { screen, runtime } = options;
   const emitBoot = options.emitBootLine ?? true;
   const onRunChange = options.onRunChange ?? (() => {});
+  const onReplCommit = options.onReplCommit ?? (() => {});
 
   let mode: InputMode = 'repl';
   let inputStart: Position = { col: 1, row: 1 };
@@ -145,16 +149,9 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
     // Eén Enter-CRLF; onOutput's trailing CRLF komt uit de runtime-pipeline.
     screen.writeString('\r\n');
 
-    let result: ReturnType<Runtime['run']> = null;
-    try {
-      result = runtime.run(line);
-    } catch (e) {
-      if (e instanceof MsxError) {
-        screen.writeString(`${e.msxMessage}\r\n`);
-      } else {
-        throw e;
-      }
-    }
+    // runWithTrace: trace gaat naar debug-panel via onReplCommit.
+    const { result, trace } = runtime.runWithTrace(line);
+    onReplCommit(line, trace);
 
     if (result !== null) {
       if (result.kind === 'async') {
@@ -191,10 +188,15 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
 
   // --- Key handlers ----------------------------------------------------------
 
+  const abort = (): void => {
+    currentCtrl?.abort();
+  };
+
   const onKeyDown = (ev: KeyboardEvent): void => {
-    // Esc is altijd beschikbaar — ook tijdens run.
+    // Esc is altijd beschikbaar — ook tijdens run. Break = abort scheduler.
     if (ev.key === 'Escape') {
       ev.preventDefault();
+      abort();
       if (onStop) onStop();
       return;
     }
@@ -281,17 +283,8 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
     const prev = prevPos(cur);
     if (!beforeOrEqual(inputStart, prev)) return;
     screen.setCursorUnchecked(prev.col, prev.row);
-    // Wis de cel op prev (nu cursor-positie) met spatie + huidige kleuren.
-    const row = screen.grid[prev.row - 1];
-    const cell = row?.[prev.col - 1];
-    if (cell) {
-      cell.char = 32;
-      cell.fg = screen.fg;
-      cell.bg = screen.bg;
-    }
+    screen.clearCellAt(prev.col, prev.row);
     shrinkLineEndToCursor();
-    // setCursorUnchecked notifyt al; cel-mutatie boven zelf niet — forceer.
-    screen.setCursorUnchecked(prev.col, prev.row);
   };
 
   const doArrowLeft = (): void => {
@@ -310,16 +303,18 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
   };
 
   const onPaste = (ev: ClipboardEvent): void => {
-    if (mode === 'run') return;
-    const text = ev.clipboardData?.getData('text/plain') ?? '';
     ev.preventDefault();
-    for (let i = 0; i < text.length; i++) {
-      const code = text.charCodeAt(i);
-      // CRLF / LF / CR gaan door writeChar als tekens (zie aanname 9).
+    if (mode === 'run') return;
+    const raw = ev.clipboardData?.getData('text/plain') ?? '';
+    // Strip CR/LF/FF: control-chars in paste zouden lineEnd corrumperen (tekens
+    // na een CR landen op lagere kolom en zouden een "gat" veroorzaken bij
+    // readCurrentLine). MSX-paste is sowieso een non-authentiek pad; keuze is
+    // "paste = reeks printbare tekens, user drukt zelf Enter".
+    for (let i = 0; i < raw.length; i++) {
+      const code = raw.charCodeAt(i);
+      if (code === CR || code === LF || code === 12) continue;
       screen.writeChar(code);
-      if (code !== CR && code !== LF && code !== 12) {
-        updateLineEndAfterTyping();
-      }
+      updateLineEndAfterTyping();
     }
   };
 
@@ -380,5 +375,6 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
     setOnStop(cb) {
       onStop = cb;
     },
+    abort,
   };
 }

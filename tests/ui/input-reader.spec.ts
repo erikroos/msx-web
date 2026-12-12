@@ -312,3 +312,89 @@ describe('input-reader — ScreenState event-sync', () => {
     expect(screen.grid[23]?.[0]?.char).toBe(32);
   });
 });
+
+describe('input-reader — Esc tijdens RUN aborteert runProgram (code-review fix)', () => {
+  let screen: ScreenState;
+  let runtime: Runtime;
+  let reader: InputReader;
+  let runChanges: boolean[];
+
+  beforeEach(() => {
+    screen = new ScreenState();
+    runtime = createRuntime();
+    runtime.setScreenApi(screen);
+    runtime.onOutput((text, _kind, continuation) => {
+      screen.writeString(text);
+      if (!continuation) screen.writeString('\r\n');
+    });
+    runChanges = [];
+    reader = makeInputReader({
+      screen,
+      runtime,
+      onRunChange: (r) => runChanges.push(r),
+    });
+    reader.start();
+  });
+
+  it('endless loop + Esc → runProgram eindigt binnen 100 ms', async () => {
+    for (const c of '10 GOTO 10') dispatchKey(c);
+    dispatchKey('Enter');
+    for (const c of 'RUN') dispatchKey(c);
+    dispatchKey('Enter');
+    // Wacht 1 tick zodat runProgram daadwerkelijk is gestart.
+    await wait();
+    expect(reader.getMode()).toBe('run');
+    expect(runChanges).toContain(true);
+
+    const t0 = Date.now();
+    dispatchKey('Escape');
+
+    // Wacht tot runChange(false) kwam (max 500 ms).
+    const deadline = Date.now() + 500;
+    while (!runChanges.includes(false) && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    const elapsed = Date.now() - t0;
+
+    expect(runChanges).toContain(false);
+    expect(elapsed).toBeLessThan(200);
+    expect(reader.getMode()).toBe('repl');
+  });
+
+  it('reader.abort() direct aanroepen heeft hetzelfde effect (voor stop-button)', async () => {
+    for (const c of '10 GOTO 10') dispatchKey(c);
+    dispatchKey('Enter');
+    for (const c of 'RUN') dispatchKey(c);
+    dispatchKey('Enter');
+    await wait();
+    expect(reader.getMode()).toBe('run');
+
+    reader.abort();
+    const deadline = Date.now() + 500;
+    while (!runChanges.includes(false) && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    expect(reader.getMode()).toBe('repl');
+  });
+});
+
+describe('input-reader — onReplCommit callback (debug-panel-herstel)', () => {
+  it('na REPL-commit krijgt onReplCommit bron + trace met tokens/ast/result', () => {
+    const screen = new ScreenState();
+    const runtime = createRuntime();
+    runtime.setScreenApi(screen);
+    const spy = vi.fn();
+    const reader = makeInputReader({ screen, runtime, onReplCommit: spy });
+    reader.start();
+
+    for (const c of 'PRINT 2+2') dispatchKey(c);
+    dispatchKey('Enter');
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    const [source, trace] = spy.mock.calls[0] as [string, { tokens: unknown; ast: unknown; result: unknown }];
+    expect(source).toBe('PRINT 2+2');
+    expect(trace.tokens).not.toBeNull();
+    expect(trace.ast).not.toBeNull();
+    expect(trace.result).not.toBeNull();
+  });
+});

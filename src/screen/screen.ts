@@ -220,6 +220,18 @@ export class ScreenState {
     this.notify();
   }
 
+  /** Slice 5b: wis één cel met spatie + huidige kleuren; notifyt. Voor
+   * input-reader-Backspace (zonder encapsulatiebreuk). Out-of-range: no-op. */
+  clearCellAt(col: number, row: number): void {
+    const r = this._grid[row - 1];
+    const cell = r?.[col - 1];
+    if (!cell) return;
+    cell.char = SPACE;
+    cell.fg = this._fg;
+    cell.bg = this._bg;
+    this.notify();
+  }
+
   setColor(fg?: number, bg?: number, border?: number): void {
     if (fg !== undefined) checkColor(fg);
     if (bg !== undefined) checkColor(bg);

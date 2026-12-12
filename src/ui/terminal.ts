@@ -60,30 +60,30 @@ export function mountTerminal(doc: Document, options: TerminalOptions = {}): Ter
       if (running) stopButton?.show();
       else stopButton?.hide();
     },
+    ...(debugPanel
+      ? {
+          onReplCommit: (source, trace) => {
+            debugPanel.update({
+              source,
+              tokens: trace.tokens,
+              ast: trace.ast,
+              result: trace.result,
+              variables: runtime.variables.snapshot(),
+            });
+          },
+        }
+      : {}),
   });
 
   runtime.setInputController(makeGridInputController({ screen, reader }));
-
-  if (debugPanel) {
-    runtime.onOutput(() => {
-      debugPanel.update({
-        source: '(grid-input)',
-        tokens: null,
-        ast: null,
-        result: null,
-        variables: runtime.variables.snapshot(),
-      });
-    });
-  }
 
   stopButton =
     options.stopButton !== undefined
       ? options.stopButton
       : mountStopButton(doc, {
           onStop: () => {
-            // Delegeer naar reader zodat de abort-controller intern
-            // runProgram-promise doet rejecten.
-            reader.setMode('repl');
+            // Delegeer abort naar reader (één abort-pad voor Esc + click).
+            reader.abort();
           },
         });
   stopButton?.hide();

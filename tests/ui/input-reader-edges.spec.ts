@@ -66,11 +66,20 @@ describe('input-reader — edges US-012a..c (slice 5b)', () => {
     expect(row5).toBe('');
   });
 
-  it('US-012c: paste van A\\nB → A op (3,4), B op (4,5) door LF=row+1', () => {
+  it('US-012c: paste strip CR/LF/FF → A en B naast elkaar op dezelfde regel (code-review fix)', () => {
+    // Na code-review (finding 4) worden CR/LF/FF in paste gestript om
+    // lineEnd-corruptie te voorkomen. `A\nB` paste → "AB" op prompt-positie.
     const ev = makePasteEvent('A\nB');
     window.dispatchEvent(ev);
-    expect(screen.grid[3]?.[2]?.char).toBe(65); // 'A'
-    expect(screen.grid[4]?.[3]?.char).toBe(66); // 'B'
+    expect(screen.grid[3]?.[2]?.char).toBe(65); // 'A' op (3,4)
+    expect(screen.grid[3]?.[3]?.char).toBe(66); // 'B' op (4,4) — LF gestript
+  });
+
+  it('US-012c: paste CR tussen tekens → "AB" op aaneengesloten cellen, lineEnd klopt', () => {
+    const ev = makePasteEvent('A\rB');
+    window.dispatchEvent(ev);
+    expect(screen.grid[3]?.[2]?.char).toBe(65);
+    expect(screen.grid[3]?.[3]?.char).toBe(66);
   });
 
   it('US-012b (deels): typen in rij 23/24 triggert scroll; cursor blijft werken', () => {

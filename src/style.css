@@ -73,6 +73,15 @@ body {
   }
 }
 
+/* A11y: respecteer OS-voorkeur voor minder beweging — toon de cursor
+   constant (geen blink). */
+@media (prefers-reduced-motion: reduce) {
+  #screen .cursor {
+    animation: none;
+    opacity: 1;
+  }
+}
+
 /* Stop-button — click-only (slice 5b). */
 #stop-button {
   align-self: flex-start;
