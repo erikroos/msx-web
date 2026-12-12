@@ -29,60 +29,67 @@ function rowText(screen: ScreenState, r: number): string {
     .replace(/ +$/, '');
 }
 
-describe('terminal (slice 5b — grid-cursor-input)', () => {
+describe('terminal (slice 5c — Ok-protocol)', () => {
   let term: Terminal;
   beforeEach(() => {
     document.body.innerHTML = '';
     setupDOM();
   });
 
-  it('mount emit boot-regel: MSX-web BASIC / (lege) / Ok / >', () => {
+  it('mount emit boot-regel: MSX-web BASIC / Ok / (lege) met cursor (1,3)', () => {
     term = mountTerminal(document);
     expect(rowText(term.screen, 0)).toBe('MSX-web BASIC');
-    expect(rowText(term.screen, 1)).toBe('');
-    expect(rowText(term.screen, 2)).toBe('Ok');
-    expect(rowText(term.screen, 3)).toBe('>');
-    expect(term.screen.cursor).toEqual({ col: 3, row: 4 });
+    expect(rowText(term.screen, 1)).toBe('Ok');
+    expect(rowText(term.screen, 2)).toBe('');
+    expect(term.screen.cursor).toEqual({ col: 1, row: 3 });
   });
 
-  it('AC-001.1: PRINT 2+2 → " 4" op nieuwe output-regel', () => {
+  it('AC-001.1: PRINT 2+2 → ingetypte regel + " 4" + Ok', () => {
     term = mountTerminal(document);
     typeString('PRINT 2+2');
     key('Enter');
-    expect(rowText(term.screen, 4)).toBe(' 4');
-    expect(rowText(term.screen, 5)).toBe('>');
+    expect(rowText(term.screen, 2)).toBe('PRINT 2+2');
+    expect(rowText(term.screen, 3)).toBe(' 4');
+    expect(rowText(term.screen, 4)).toBe('Ok');
   });
 
-  it('AC-001.3: PRINT "HELLO" → HELLO output-regel', () => {
+  it('AC-001.3: PRINT "HELLO" → HELLO output-regel + Ok', () => {
     term = mountTerminal(document);
     typeString('PRINT "HELLO"');
     key('Enter');
-    expect(rowText(term.screen, 4)).toBe('HELLO');
+    expect(rowText(term.screen, 3)).toBe('HELLO');
+    expect(rowText(term.screen, 4)).toBe('Ok');
   });
 
-  it('AC-001.11: PRRINT 2+2 → Syntax error', () => {
+  it('AC-001.11: PRRINT 2+2 → Syntax error + Ok', () => {
     term = mountTerminal(document);
     typeString('PRRINT 2+2');
     key('Enter');
-    expect(rowText(term.screen, 4)).toBe('Syntax error');
+    expect(rowText(term.screen, 3)).toBe('Syntax error');
+    expect(rowText(term.screen, 4)).toBe('Ok');
   });
 
-  it('programma-regel (10 REM hallo) → geen output, nieuwe prompt', () => {
+  it('programma-regel (10 REM hallo) → geen output, direct Ok', () => {
     term = mountTerminal(document);
     typeString('10 REM hallo');
     key('Enter');
-    expect(rowText(term.screen, 4)).toBe('>');
+    expect(rowText(term.screen, 2)).toBe('10 REM hallo');
+    expect(rowText(term.screen, 3)).toBe('Ok');
   });
 
-  it('twee opeenvolgende Enters leveren prompts op opvolgende rijen', () => {
+  it('twee opeenvolgende Enters leveren Ok-regels op opvolgende rijen', () => {
     term = mountTerminal(document);
     typeString('PRINT 2+2');
     key('Enter');
     typeString('PRINT "HELLO"');
     key('Enter');
-    expect(rowText(term.screen, 4)).toBe(' 4');
-    expect(rowText(term.screen, 5)).toBe('> PRINT "HELLO"');
+    // Rij 3: PRINT 2+2, rij 4: " 4", rij 5: Ok, rij 6: PRINT "HELLO",
+    // rij 7: HELLO, rij 8: Ok, cursor (1, 9).
+    expect(rowText(term.screen, 2)).toBe('PRINT 2+2');
+    expect(rowText(term.screen, 3)).toBe(' 4');
+    expect(rowText(term.screen, 4)).toBe('Ok');
+    expect(rowText(term.screen, 5)).toBe('PRINT "HELLO"');
     expect(rowText(term.screen, 6)).toBe('HELLO');
-    expect(rowText(term.screen, 7)).toBe('>');
+    expect(rowText(term.screen, 7)).toBe('Ok');
   });
 });

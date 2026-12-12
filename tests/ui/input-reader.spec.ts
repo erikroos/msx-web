@@ -1,7 +1,25 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Runtime, createRuntime } from '../../src/interpreter/runtime';
 import { ScreenState } from '../../src/screen/screen';
 import { type InputReader, makeInputReader } from '../../src/ui/input-reader';
+
+// Globale lijst met readers die in deze file gestart zijn: na elke test
+// stoppen we ze alle om window-keydown-listeners op te schonen (anders
+// ontvangen opgebouwde readers alle keydowns in volgende tests → dubbele
+// Break-regels e.d.).
+const activeReaders: InputReader[] = [];
+
+function trackReader(r: InputReader): InputReader {
+  activeReaders.push(r);
+  return r;
+}
+
+afterEach(() => {
+  while (activeReaders.length > 0) {
+    const r = activeReaders.pop();
+    r?.stop();
+  }
+});
 
 function key(k: string, extra: KeyboardEventInit = {}): KeyboardEvent {
   return new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...extra });
@@ -39,33 +57,32 @@ describe('input-reader — basis & printbaar', () => {
       screen.writeString(text);
       if (!continuation) screen.writeString('\r\n');
     });
-    reader = makeInputReader({ screen, runtime });
+    reader = trackReader(makeInputReader({ screen, runtime }));
     reader.start();
   });
 
-  it('start() emit de boot-regel en zet cursor op (3, 4)', () => {
+  it('AC-013.1: start() emit boot-regel MSX-web BASIC / Ok en zet cursor op (1,3)', () => {
     expect(rowText(screen, 0)).toBe('MSX-web BASIC');
-    expect(rowText(screen, 1)).toBe('');
-    expect(rowText(screen, 2)).toBe('Ok');
-    expect(rowText(screen, 3)).toBe('>');
-    expect(screen.cursor).toEqual({ col: 3, row: 4 });
+    expect(rowText(screen, 1)).toBe('Ok');
+    expect(rowText(screen, 2)).toBe('');
+    expect(screen.cursor).toEqual({ col: 1, row: 3 });
   });
 
-  it('AC-012.2: printbare A → cel (3,4) krijgt A, cursor op (4,4)', () => {
+  it('printbare A → cel (1,3) krijgt A, cursor op (2,3)', () => {
     dispatchKey('A');
-    expect(screen.grid[3]?.[2]?.char).toBe(65);
-    expect(screen.cursor).toEqual({ col: 4, row: 4 });
+    expect(screen.grid[2]?.[0]?.char).toBe(65);
+    expect(screen.cursor).toEqual({ col: 2, row: 3 });
   });
 
   it('shift+teken dispatcht gewoon via KeyboardEvent.key (hoofdletter)', () => {
     dispatchKey('X', { shiftKey: true });
-    expect(screen.grid[3]?.[2]?.char).toBe(88);
+    expect(screen.grid[2]?.[0]?.char).toBe(88);
   });
 
-  it('meerdere tekens → cursor advanceert', () => {
+  it('meerdere tekens → cursor advanceert, geen prompt-prefix', () => {
     for (const c of 'HELLO') dispatchKey(c);
-    expect(rowText(screen, 3)).toBe('> HELLO');
-    expect(screen.cursor).toEqual({ col: 8, row: 4 });
+    expect(rowText(screen, 2)).toBe('HELLO');
+    expect(screen.cursor).toEqual({ col: 6, row: 3 });
   });
 });
 
@@ -82,35 +99,40 @@ describe('input-reader — Enter (REPL-commit)', () => {
       screen.writeString(text);
       if (!continuation) screen.writeString('\r\n');
     });
-    reader = makeInputReader({ screen, runtime });
+    reader = trackReader(makeInputReader({ screen, runtime }));
     reader.start();
   });
 
-  it('AC-012.3: PRINT 1 + Enter → " 1 " op rij 5, nieuwe prompt op rij 6, cursor (3,6)', () => {
+  it('AC-013.2: PRINT 1 + Enter → ingetypte regel + " 1" + Ok + lege regel, cursor (1,6)', () => {
     for (const c of 'PRINT 1') dispatchKey(c);
     dispatchKey('Enter');
-    expect(rowText(screen, 4)).toBe(' 1');
-    expect(rowText(screen, 5)).toBe('>');
-    expect(screen.cursor).toEqual({ col: 3, row: 6 });
+    expect(rowText(screen, 2)).toBe('PRINT 1');
+    expect(rowText(screen, 3)).toBe(' 1');
+    expect(rowText(screen, 4)).toBe('Ok');
+    expect(rowText(screen, 5)).toBe('');
+    expect(screen.cursor).toEqual({ col: 1, row: 6 });
   });
 
-  it('AC-012.10: Enter op lege regel → nieuwe prompt-regel, geen crash', () => {
+  it('AC-013.7: Enter op lege regel → Ok + nieuwe lege regel', () => {
     dispatchKey('Enter');
-    expect(rowText(screen, 4)).toBe('>');
-    expect(screen.cursor).toEqual({ col: 3, row: 5 });
+    expect(rowText(screen, 3)).toBe('Ok');
+    expect(rowText(screen, 4)).toBe('');
+    expect(screen.cursor).toEqual({ col: 1, row: 5 });
   });
 
-  it('Syntax error → "Syntax error" op output-regel', () => {
+  it('AC-013.3: Syntax error → "Syntax error" + Ok op volgende regel', () => {
     for (const c of 'PRRINT 1') dispatchKey(c);
     dispatchKey('Enter');
-    expect(rowText(screen, 4)).toBe('Syntax error');
+    expect(rowText(screen, 2)).toBe('PRRINT 1');
+    expect(rowText(screen, 3)).toBe('Syntax error');
+    expect(rowText(screen, 4)).toBe('Ok');
   });
 
-  it('programma-regel (10 REM test) → geen output, nieuwe prompt', () => {
+  it('AC-013.4: programma-regel (10 REM test) → geen output, direct Ok', () => {
     for (const c of '10 REM test') dispatchKey(c);
     dispatchKey('Enter');
-    // Geen output; direct nieuwe prompt op rij 5.
-    expect(rowText(screen, 4)).toBe('>');
+    expect(rowText(screen, 2)).toBe('10 REM test');
+    expect(rowText(screen, 3)).toBe('Ok');
   });
 });
 
@@ -122,33 +144,33 @@ describe('input-reader — Backspace', () => {
     screen = new ScreenState();
     runtime = createRuntime();
     runtime.setScreenApi(screen);
-    makeInputReader({ screen, runtime }).start();
+    trackReader(makeInputReader({ screen, runtime })).start();
   });
 
-  it('AC-012.4: typ ABC, Backspace → cel (5,4) spatie, cursor (5,4)', () => {
+  it('AC-012.4: typ ABC, Backspace → cel (3,3) spatie, cursor (3,3)', () => {
     for (const c of 'ABC') dispatchKey(c);
     dispatchKey('Backspace');
-    expect(screen.grid[3]?.[4]?.char).toBe(32);
-    expect(screen.cursor).toEqual({ col: 5, row: 4 });
+    expect(screen.grid[2]?.[2]?.char).toBe(32);
+    expect(screen.cursor).toEqual({ col: 3, row: 3 });
   });
 
-  it('AC-012.4: 3× Backspace → cellen 3-5 zijn spatie, cursor (3,4)', () => {
+  it('AC-012.4: 3× Backspace → cellen 1-3 zijn spatie, cursor (1,3)', () => {
     for (const c of 'ABC') dispatchKey(c);
     dispatchKey('Backspace');
     dispatchKey('Backspace');
     dispatchKey('Backspace');
-    expect(screen.grid[3]?.[2]?.char).toBe(32);
-    expect(screen.grid[3]?.[3]?.char).toBe(32);
-    expect(screen.grid[3]?.[4]?.char).toBe(32);
-    expect(screen.cursor).toEqual({ col: 3, row: 4 });
+    expect(screen.grid[2]?.[0]?.char).toBe(32);
+    expect(screen.grid[2]?.[1]?.char).toBe(32);
+    expect(screen.grid[2]?.[2]?.char).toBe(32);
+    expect(screen.cursor).toEqual({ col: 1, row: 3 });
   });
 
   it('AC-012.5: Backspace op inputStart → geen effect', () => {
     const cursorBefore = screen.cursor;
     dispatchKey('Backspace');
     expect(screen.cursor).toEqual(cursorBefore);
-    // Prompt-teken (">") blijft intact.
-    expect(screen.grid[3]?.[0]?.char).toBe(62);
+    // Lege regel blijft leeg (geen `>` meer in slice 5c).
+    expect(screen.grid[2]?.[0]?.char).toBe(32);
   });
 });
 
@@ -160,29 +182,29 @@ describe('input-reader — pijltjes + Home/End', () => {
     screen = new ScreenState();
     runtime = createRuntime();
     runtime.setScreenApi(screen);
-    makeInputReader({ screen, runtime }).start();
+    trackReader(makeInputReader({ screen, runtime })).start();
   });
 
-  it('AC-012.6: HI + ← → cursor (4,4); nog ← → (3,4); nog ← → geen effect; → → (4,4)', () => {
+  it('AC-012.6: HI + ← → cursor (2,3); nog ← → (1,3); nog ← → geen effect; → → (2,3)', () => {
     for (const c of 'HI') dispatchKey(c);
-    expect(screen.cursor).toEqual({ col: 5, row: 4 });
+    expect(screen.cursor).toEqual({ col: 3, row: 3 });
     dispatchKey('ArrowLeft');
-    expect(screen.cursor).toEqual({ col: 4, row: 4 });
+    expect(screen.cursor).toEqual({ col: 2, row: 3 });
     dispatchKey('ArrowLeft');
-    expect(screen.cursor).toEqual({ col: 3, row: 4 });
+    expect(screen.cursor).toEqual({ col: 1, row: 3 });
     dispatchKey('ArrowLeft');
-    expect(screen.cursor).toEqual({ col: 3, row: 4 });
+    expect(screen.cursor).toEqual({ col: 1, row: 3 });
     dispatchKey('ArrowRight');
-    expect(screen.cursor).toEqual({ col: 4, row: 4 });
+    expect(screen.cursor).toEqual({ col: 2, row: 3 });
   });
 
-  it('AC-012.7: HELLO + Home → (3,4); End → (8,4)', () => {
+  it('AC-012.7: HELLO + Home → (1,3); End → (6,3)', () => {
     for (const c of 'HELLO') dispatchKey(c);
-    expect(screen.cursor).toEqual({ col: 8, row: 4 });
+    expect(screen.cursor).toEqual({ col: 6, row: 3 });
     dispatchKey('Home');
-    expect(screen.cursor).toEqual({ col: 3, row: 4 });
+    expect(screen.cursor).toEqual({ col: 1, row: 3 });
     dispatchKey('End');
-    expect(screen.cursor).toEqual({ col: 8, row: 4 });
+    expect(screen.cursor).toEqual({ col: 6, row: 3 });
   });
 
   it('ArrowRight kan niet voorbij lineEnd', () => {
@@ -190,7 +212,7 @@ describe('input-reader — pijltjes + Home/End', () => {
     dispatchKey('ArrowLeft');
     dispatchKey('ArrowRight');
     dispatchKey('ArrowRight'); // 2e → geen effect
-    expect(screen.cursor).toEqual({ col: 4, row: 4 });
+    expect(screen.cursor).toEqual({ col: 2, row: 3 });
   });
 });
 
@@ -202,7 +224,7 @@ describe('input-reader — preventDefault & shortcut-bypass', () => {
     screen = new ScreenState();
     runtime = createRuntime();
     runtime.setScreenApi(screen);
-    makeInputReader({ screen, runtime }).start();
+    trackReader(makeInputReader({ screen, runtime })).start();
   });
 
   it('ArrowUp / ArrowDown / PageUp / PageDown → preventDefault, geen effect', () => {
@@ -223,7 +245,7 @@ describe('input-reader — preventDefault & shortcut-bypass', () => {
     const ev = dispatchKey('r', { ctrlKey: true });
     expect(ev.defaultPrevented).toBe(false);
     // Geen 'r' in grid.
-    expect(screen.grid[3]?.[2]?.char).toBe(32);
+    expect(screen.grid[2]?.[0]?.char).toBe(32);
   });
 
   it('Cmd+teken (meta) wordt niet verwerkt', () => {
@@ -245,14 +267,14 @@ describe('input-reader — state-machine (run/input modes)', () => {
       screen.writeString(text);
       if (!continuation) screen.writeString('\r\n');
     });
-    reader = makeInputReader({ screen, runtime });
+    reader = trackReader(makeInputReader({ screen, runtime }));
     reader.start();
   });
 
   it('setMode("run") → printbare toetsen genegeerd', () => {
     reader.setMode('run');
     dispatchKey('A');
-    expect(screen.grid[3]?.[2]?.char).toBe(32);
+    expect(screen.grid[2]?.[0]?.char).toBe(32);
   });
 
   it('setMode("run") → Esc triggert onStop-callback', () => {
@@ -267,7 +289,7 @@ describe('input-reader — state-machine (run/input modes)', () => {
     reader.setMode('run');
     reader.setMode('repl');
     dispatchKey('A');
-    expect(screen.grid[3]?.[2]?.char).toBe(65);
+    expect(screen.grid[2]?.[0]?.char).toBe(65);
   });
 });
 
@@ -284,7 +306,7 @@ describe('input-reader — ScreenState event-sync', () => {
       screen.writeString(text);
       if (!continuation) screen.writeString('\r\n');
     });
-    reader = makeInputReader({ screen, runtime });
+    reader = trackReader(makeInputReader({ screen, runtime }));
     reader.start();
   });
 
@@ -328,11 +350,13 @@ describe('input-reader — Esc tijdens RUN aborteert runProgram (code-review fix
       if (!continuation) screen.writeString('\r\n');
     });
     runChanges = [];
-    reader = makeInputReader({
-      screen,
-      runtime,
-      onRunChange: (r) => runChanges.push(r),
-    });
+    reader = trackReader(
+      makeInputReader({
+        screen,
+        runtime,
+        onRunChange: (r) => runChanges.push(r),
+      }),
+    );
     reader.start();
   });
 
@@ -378,13 +402,72 @@ describe('input-reader — Esc tijdens RUN aborteert runProgram (code-review fix
   });
 });
 
+describe('input-reader — Ok-protocol edges (slice 5c)', () => {
+  let screen: ScreenState;
+  let runtime: Runtime;
+  let reader: InputReader;
+
+  beforeEach(() => {
+    screen = new ScreenState();
+    runtime = createRuntime();
+    runtime.setScreenApi(screen);
+    runtime.onOutput((text, _kind, continuation) => {
+      screen.writeString(text);
+      if (!continuation) screen.writeString('\r\n');
+    });
+    reader = trackReader(makeInputReader({ screen, runtime }));
+    reader.start();
+  });
+
+  it('US-013c: direct-mode PRINT "A"; → impliciete CR vóór Ok', () => {
+    // Trailing `;` → onOutput krijgt continuation=true, geen trailing CRLF.
+    // emitOk ziet cursor.col=2 → schrijft \r\n + Ok\r\n + lege regel.
+    for (const c of 'PRINT "A";') dispatchKey(c);
+    dispatchKey('Enter');
+    // Regel 3 = ingetypte regel 'PRINT "A";'
+    expect(rowText(screen, 2)).toBe('PRINT "A";');
+    // Regel 4 = output `A` + daarna emitOk's impliciete CR → regel 4 blijft 'A'.
+    expect(rowText(screen, 3)).toBe('A');
+    // Regel 5 = Ok.
+    expect(rowText(screen, 4)).toBe('Ok');
+    // Regel 6 = lege regel met cursor op (1,6).
+    expect(screen.cursor).toEqual({ col: 1, row: 6 });
+  });
+
+  it('AC-013.6: 10 GOTO 10 + RUN + Esc → Break in 10 + Ok + lege regel', async () => {
+    for (const c of '10 GOTO 10') dispatchKey(c);
+    dispatchKey('Enter');
+    for (const c of 'RUN') dispatchKey(c);
+    dispatchKey('Enter');
+    await wait();
+    expect(reader.getMode()).toBe('run');
+    dispatchKey('Escape');
+    // Wacht tot runProgram eindigt én de Break-regel én Ok in het grid staan.
+    const deadline = Date.now() + 500;
+    const seesOk = (): boolean => {
+      for (let r = 0; r < 24; r++) {
+        if (rowText(screen, r) === 'Break in 10' && rowText(screen, r + 1) === 'Ok') return true;
+      }
+      return false;
+    };
+    while ((reader.getMode() === 'run' || !seesOk()) && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    expect(reader.getMode()).toBe('repl');
+    const rows = Array.from({ length: 24 }, (_, i) => rowText(screen, i));
+    const breakIdx = rows.findIndex((r) => r === 'Break in 10');
+    expect(breakIdx).toBeGreaterThanOrEqual(0);
+    expect(rows[breakIdx + 1]).toBe('Ok');
+  });
+});
+
 describe('input-reader — onReplCommit callback (debug-panel-herstel)', () => {
   it('na REPL-commit krijgt onReplCommit bron + trace met tokens/ast/result', () => {
     const screen = new ScreenState();
     const runtime = createRuntime();
     runtime.setScreenApi(screen);
     const spy = vi.fn();
-    const reader = makeInputReader({ screen, runtime, onReplCommit: spy });
+    const reader = trackReader(makeInputReader({ screen, runtime, onReplCommit: spy }));
     reader.start();
 
     for (const c of 'PRINT 2+2') dispatchKey(c);

@@ -2,6 +2,7 @@
 
 - **Status:** geaccepteerd (2026-12-12, gebruikers-akkoord op slice-doc 5b concept-r2)
 - **Datum:** 2026-12-12
+- **Correctie 2026-12-12 (slice 5c):** Boot-regel en commit-protocol herzien naar MSX-authentiek Ok-protocol zonder `> `-prompt-prefix. Zie `specs/slices/05c-ok-protocol.md` en BR-26 in `specs/01-functional.md`.
 
 ## Context
 
@@ -69,7 +70,7 @@ Drie realistische kandidaten:
 ### Code-impact
 - `src/ui/input-reader.ts` (nieuw): `window.addEventListener('keydown', …)` + `window.addEventListener('paste', …)`; state-machine met twee modes (`repl` / `input`); kent `inputStart` en de huidige regel-grenzen.
 - `src/ui/cursor.ts` (nieuw) of in renderer.ts: cursor-sprite als absolute-positioned `div` boven de cel; CSS-animation 500 ms voor blink; `data-run="1"` op `#screen` verbergt hem tijdens `RUN`.
-- `src/ui/terminal.ts`: `<form id="prompt">` + `<input id="cmd">` worden verwijderd uit `index.html` en de mount-code. REPL-prompt wordt getypt als tekens in het grid via `screen.writeString('> ')`. Submit-handler verdwijnt; Enter in de input-reader neemt die rol over.
+- `src/ui/terminal.ts`: `<form id="prompt">` + `<input id="cmd">` worden verwijderd uit `index.html` en de mount-code. Submit-handler verdwijnt; Enter in de input-reader neemt die rol over. Vanaf slice 5c (Ok-protocol): geen `> `-prompt-prefix meer; na elke commit volgt `Ok` op een eigen regel en staat de cursor op een lege regel eronder.
 - `src/ui/input.ts` (DomInputController) wordt vervangen door een grid-based InputController: wacht op Enter, lees regel van `inputStart` tot cursor, parse + return value of redo.
 - `src/main.ts` roept de nieuwe input-reader aan; boot-regel wordt eenmalig ingetypt bij mount.
 

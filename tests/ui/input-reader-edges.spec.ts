@@ -38,48 +38,48 @@ describe('input-reader — edges US-012a..c (slice 5b)', () => {
     makeInputReader({ screen, runtime }).start();
   });
 
-  it('US-012a: typen voorbij kolom 40 → wrap naar volgende rij', () => {
-    // Boot zet cursor op (3, 4). Typ 38 chars → cursor (41, 4) → wrap (1, 5).
-    const long = 'A'.repeat(38);
+  it('US-012a: typen voorbij kolom 40 → wrap naar volgende rij (vanaf 1,3)', () => {
+    // Boot (slice 5c) zet cursor op (1, 3). Typ 40 chars → cursor (1, 4).
+    const long = 'A'.repeat(40);
     typeString(long);
-    expect(screen.cursor).toEqual({ col: 1, row: 5 });
+    expect(screen.cursor).toEqual({ col: 1, row: 4 });
     typeString('B');
-    expect(screen.grid[4]?.[0]?.char).toBe(66);
-    expect(screen.cursor).toEqual({ col: 2, row: 5 });
+    expect(screen.grid[3]?.[0]?.char).toBe(66);
+    expect(screen.cursor).toEqual({ col: 2, row: 4 });
   });
 
   it('US-012c: paste van PRINT 2+2 tekst sequentieel in grid, geen auto-Enter', () => {
     const ev = makePasteEvent('PRINT 2+2');
     window.dispatchEvent(ev);
-    // Verwacht: 9 tekens vanaf (3, 4).
-    const row = screen.grid[3];
+    // Verwacht: 9 tekens vanaf (1, 3) (geen prompt-prefix meer in slice 5c).
+    const row = screen.grid[2];
     const typed = row
-      ?.slice(2, 11)
+      ?.slice(0, 9)
       .map((c) => String.fromCharCode(c.char))
       .join('');
     expect(typed).toBe('PRINT 2+2');
-    // Geen Enter → geen output-regel, rij 5 nog leeg (geen " 4").
-    const row5 = screen.grid[4]
+    // Geen Enter → geen output-regel, rij 4 nog leeg.
+    const row4 = screen.grid[3]
       ?.map((c) => String.fromCharCode(c.char))
       .join('')
       .trim();
-    expect(row5).toBe('');
+    expect(row4).toBe('');
   });
 
   it('US-012c: paste strip CR/LF/FF → A en B naast elkaar op dezelfde regel (code-review fix)', () => {
-    // Na code-review (finding 4) worden CR/LF/FF in paste gestript om
-    // lineEnd-corruptie te voorkomen. `A\nB` paste → "AB" op prompt-positie.
+    // Na code-review (finding 4) worden CR/LF/FF in paste gestript. `A\nB`
+    // paste → "AB" vanaf (1,3) (slice 5c, geen prompt-prefix).
     const ev = makePasteEvent('A\nB');
     window.dispatchEvent(ev);
-    expect(screen.grid[3]?.[2]?.char).toBe(65); // 'A' op (3,4)
-    expect(screen.grid[3]?.[3]?.char).toBe(66); // 'B' op (4,4) — LF gestript
+    expect(screen.grid[2]?.[0]?.char).toBe(65); // 'A' op (1,3)
+    expect(screen.grid[2]?.[1]?.char).toBe(66); // 'B' op (2,3) — LF gestript
   });
 
   it('US-012c: paste CR tussen tekens → "AB" op aaneengesloten cellen, lineEnd klopt', () => {
     const ev = makePasteEvent('A\rB');
     window.dispatchEvent(ev);
-    expect(screen.grid[3]?.[2]?.char).toBe(65);
-    expect(screen.grid[3]?.[3]?.char).toBe(66);
+    expect(screen.grid[2]?.[0]?.char).toBe(65);
+    expect(screen.grid[2]?.[1]?.char).toBe(66);
   });
 
   it('US-012b (deels): typen in rij 23/24 triggert scroll; cursor blijft werken', () => {

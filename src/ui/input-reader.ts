@@ -132,15 +132,20 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
     }
   };
 
-  // --- Prompt-emit + REPL-commit --------------------------------------------
+  // --- Ok-emit + REPL-commit (slice 5c Ok-protocol) -------------------------
 
   const emitBootLine = (): void => {
-    screen.writeString('MSX-web BASIC\r\n\r\nOk\r\n> ');
+    // MSX-authentiek: titel + Ok, geen prompt-prefix.
+    screen.writeString('MSX-web BASIC\r\nOk\r\n');
     setInputStart();
   };
 
-  const emitPrompt = (): void => {
-    screen.writeString('> ');
+  /** Schrijf Ok op een eigen regel; voeg impliciete CR toe als de cursor niet
+   * op kolom 1 staat (bv. na een `PRINT "A";` zonder trailing CRLF). Zet
+   * daarna inputStart op de nieuwe lege regel. */
+  const emitOk = (): void => {
+    if (screen.cursor.col !== 1) screen.writeString('\r\n');
+    screen.writeString('Ok\r\n');
     setInputStart();
   };
 
@@ -162,22 +167,21 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
         void runtime.runProgram(ctrl.signal).finally(() => {
           mode = 'repl';
           onRunChange(false);
-          emitPrompt();
+          emitOk();
           currentCtrl = null;
         });
         return;
       }
       // 'out' + 'err' met leading-content gaat buiten de onOutput-pipeline om
       // als result.text; schrijf het netjes met trailing CRLF (behalve bij
-      // continuation: alleen bij 'out' met continuation=true overslaan).
+      // continuation: alleen bij 'out' met continuation=true overslaan —
+      // emitOk voegt dan zelf de impliciete CR toe).
       screen.writeString(result.text);
-      if (result.kind === 'out' && result.continuation) {
-        // geen CRLF
-      } else {
+      if (!(result.kind === 'out' && result.continuation)) {
         screen.writeString('\r\n');
       }
     }
-    emitPrompt();
+    emitOk();
   };
 
   const commitInput = (): void => {
