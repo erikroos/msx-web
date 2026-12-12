@@ -52,6 +52,8 @@
 - **Border**-kleur geldt rond het grid in beide tekst-modi; range 0–15. Visueel valt de border samen met de achtergrond wanneer border-kleur = bg-kleur (bij de ADR-0002-defaults `COLOR 15, 4, 4` is dat zo — dan oogt er geen extra rand). Een `COLOR , , n` met `n ≠ bg` maakt de border zichtbaar als aparte rand.
 - Kleurnummers 0–15 refereren naar de MSX-TMS9918-palet.
 - **Scrollen:** schrijven voorbij de laatste rij schuift de inhoud 1 rij omhoog.
+- **Cursor (slice 5b):** 1-based (col, row). Zichtbaar als knipperend blok (500 ms); onzichtbaar tijdens `RUN`. Er is **geen** aparte `<input>`-balk — toetsen worden direct in het grid gezet door BR-26.
+- **Boot-regel (slice 5b):** bij page-load eenmalig: `MSX-web BASIC` + CRLF + CRLF + `Ok` + CRLF + `> ` + cursor. Cursor-positie na boot = (3, 4) (direct na `> `).
 
 ### Band (datarecorder)
 
@@ -112,7 +114,22 @@
   - `SGN(x)` = −1 (x<0), 0 (x=0), 1 (x>0).
   - `SQR(x)` = √x; `x < 0` → `Illegal function call`.
   - `RND(x)` = pseudo-random in [0, 1). Argument `x` wordt geaccepteerd maar heeft in fase 1 geen aparte betekenis (MSX gebruikte `x` voor seed-controle; dat valt in slice-doc of uitgestelde beslissing).
-- **BR-20 REPL-echo (toegevoegd 2026-12-10, fixup op slice 1).** Elke invoer die de gebruiker in de REPL-prompt bevestigt (Enter) wordt direct geëchood naar de output-log als één regel: `<prompt-prefix><ingetypte tekst>`. Geldt voor direct-mode-commando's (`PRINT 1`, `LIST`, `RUN`, …) én programma-regels (`10 REM hallo`). Lege Enter zonder tekst echo'd `<prompt-prefix>` alleen. De echo verschijnt vóór eventuele verdere output van het commando. Rationale: MSX-authentiek (getypte tekst blijft op het scherm staan); consistent met INPUT-mode-echo (slice 4, aanname 2). **Vervangen vanaf slice 5b door BR-26 (cursor-input-model); in slice 5a blijft BR-20 gelden (de `<input>`-REPL blijft tijdelijk).**
+- **BR-20 REPL-echo (slice 1 t/m 5a; vervallen vanaf slice 5b).** _Historische regel._ Elke REPL-invoer werd geëchood als één regel `<prompt-prefix><ingetypte tekst>` naar de output. **Vervallen vanaf slice 5b**: in het cursor-input-model (BR-26) zijn de ingetypte tekens al in het grid zichtbaar terwijl ze getypt worden — de Enter-echo-regel heeft geen betekenis meer. Zie BR-26.
+- **BR-26 Cursor-input-model (slice 5b).** Er is geen `<input>`-balk meer. Een grid-cursor op (col, row) ontvangt toetsaanslagen via een `keydown`-listener op `window` en manipuleert ScreenState direct. Gedragsregels:
+  - **Printbare toets** → `writeChar(code)` (BR-22: schrijven + advance + wrap + scroll). Opmaak gaat via huidige `COLOR`-waarden.
+  - **Enter** → commit: lees de regel van `inputStart` tot cursor-positie (over row-grenzen heen volgens leesvolgorde), stuur naar `runtime.runWithTrace`. Na output: cursor op begin volgende rij, nieuwe prompt (`> `) + `inputStart` = cursor na prompt.
+  - **Backspace** → cursor één positie terug (over row-grenzen heen volgens leesvolgorde, `col→col-1`, bij `col=1` → `col=maxCol, row-=1` mits de nieuwe positie ≥ `inputStart`). Op `inputStart` → geen effect. De cel die vrijkomt wordt een spatie met huidige `COLOR`.
+  - **Pijltje links (`←`)** → cursor één terug (zelfde wrap-regel als Backspace) mits nieuwe positie ≥ `inputStart`. Verandert geen cellen.
+  - **Pijltje rechts (`→`)** → cursor één verder (wrap naar volgende rij bij `col > maxCol`) mits nieuwe positie ≤ regel-einde (laatste getypte cel, niet verder).
+  - **Home** → cursor terug naar `inputStart`.
+  - **End** → cursor voorbij de laatste getypte cel (op kolom direct na die cel).
+  - **Pijl-omhoog / omlaag / PageUp / PageDown** → `preventDefault`, verder negeren.
+  - **Esc** tijdens `RUN` → Break-protocol (slice 3-4).
+  - **Toetsen met modifier Ctrl/Alt/Cmd/Meta** (behalve Cmd+V paste-fallback, zie BR-26-noot) → `preventDefault`-niet, laat de browser/OS afhandelen (copy-plak enz.).
+  - **inputStart**: wordt gezet door de prompt-emitter (REPL-prompt `> ` → `inputStart` = cursor na `> `; INPUT-prompt `? ` of `NAME? ` → idem).
+  - **Cursor-blink**: knipperend blok (500 ms aan/uit, CSS-animation). Tijdens `RUN` (asynchrone programma) is de cursor onzichtbaar (`display:none` via `data-run="1"` op `#screen`), zodat alleen programma-output beweegt.
+  - **Boot-regel** (eenmalig, bij page-load, vóór de eerste prompt): `MSX-web BASIC` + CRLF + CRLF + `Ok` + CRLF + `> ` + cursor. Cursor-positie na boot = na `> ` op rij 4.
+  - **INPUT-mode** (slice 4): gebruikt hetzelfde cursor-model; de prompt (`? ` of `NAME? `) wordt als tekens in het grid getypt vóór de cursor; REPL-mode staat op pauze tot `RUN` klaar of Esc.
 - **BR-21 Screen-mode default en wissel (slice 5a).** Bij pagina-load: `SCREEN 0`, cursor op (1, 1), kleuren `COLOR 15, 4, 4` (ADR-0002-defaults). `SCREEN n` met `n ∈ {0, 1}` wist het grid, reset cursor naar (1, 1) en reset effectieve `COLOR` naar de ADR-0002-defaults voor die modus. `SCREEN n` met `n ∉ {0, 1}` → `Illegal function call`; grid en kleuren blijven ongewijzigd (AC-006.9). `SCREEN` zonder argument → `Syntax error` (parser-fout).
 - **BR-22 Cursor-advance (slice 5a).** Printbare character naar screen → cel op (col, row) krijgt char + effectieve kleuren, daarna `col += 1`. `col > maxCol` (40 in SCREEN 0, 32 in SCREEN 1): `col = 1`, `row += 1`. `row > 24`: scroll 1 rij omhoog (rij 1 valt weg; alle rijen schuiven op; rij 24 wordt lege cellen met effectieve bg), `row = 24`. `CHR$(13)` (CR) = `col = 1`, `row` blijft. `CHR$(10)` (LF) = `row += 1` (met scroll bij `row > 24`), `col` blijft. `CHR$(12)` (FF) = alias voor `CLS`. Een `PRINT`-regel zonder trailing `;`/`,` eindigt met CR + LF naar het scherm (consistente teletype-conventie; bevestigd door gebruiker 2026-12-12).
 - **BR-23 LOCATE (slice 5a).** `LOCATE col, row [, cursor_on]` zet de cursor op (col, row), 1-based. Buiten bereik `(col < 1 || col > maxCol || row < 1 || row > 24)` → `Illegal function call` (AC-006.5, AC-006.6, AC-006.7). Het optionele 3e argument `cursor_on` (0 of 1) wordt in fase 1 **geparsed maar genegeerd**; cursor-aan/uit komt eventueel later.
