@@ -1,6 +1,8 @@
 # Slice 5a — Grid + screen-statements (SCREEN/COLOR/CLS/LOCATE + BR-11 wrap/scroll)
 
-> **Status: geaccepteerd** (2026-12-12, gebruikers-akkoord op concept-r2 + teletype-CR/LF-keuze). Spec-review-1 (2026-12-12) verwerkt: scope gesplitst in 5a+5b (B5), blockers B1/B3 vóóraf in fase 1 geland (commit `99bcad3`), B4/B6 hieronder expliciet verwerkt. Bouw start: TDD per aanname, tests eerst rood.
+> **Status: opgeleverd** (2026-12-12). Alle AC-006.1..9 + edges US-006a..k afgevinkt, 461/461 tests groen, Chrome-handmatig oké, perf `FOR I=1 TO 10000:PRINT I:NEXT` = 119 ms (ruim onder BR-11-limiet 2 s). Code-review (medium, 6 findings) verwerkt in commit `a27c319`: 3 important gefixed, 3 nits bewust overgeslagen. Firefox-check: openstaand bij gebruiker (live Pages-deploy).
+>
+> **Historie:** geaccepteerd 2026-12-12 (gebruikers-akkoord op concept-r2 + teletype-CR/LF-keuze); spec-review-1 (2026-12-12) verwerkt: scope gesplitst in 5a+5b (B5), blockers B1/B3 vóóraf in fase 1 geland (commit `99bcad3`), B4/B6 expliciet verwerkt.
 >
 > Verwijzingen `[tussen haakjes]` zijn naar fase 1 (`01-functional.md`), fase 2 (`02-technical.md`), fase 3 (`03-plan.md`), ADR-0002 (TMS9918-palet) of eerdere slice-docs.
 >
