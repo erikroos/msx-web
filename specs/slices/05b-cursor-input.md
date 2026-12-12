@@ -1,6 +1,6 @@
 # Slice 5b — Cursor-based input in het grid
 
-> **Status: concept-r1** (2026-12-12). Wordt gebouwd nadat spec-review-2 en gebruikers-akkoord verwerkt zijn.
+> **Status: concept-r2** (2026-12-12). Spec-review-2 (2026-12-12) verwerkt: 9 blockers B1..B9 geadresseerd, 8 niet-blockers verwerkt waar ze niet-triviaal zijn. Klaar voor gebruikers-akkoord.
 >
 > Vervolg op slice 5a (`05a-grid-screen-statements.md`). Introduceert BR-26 en ADR-0007; schrapt BR-20 inherent.
 
@@ -53,59 +53,94 @@ Na slice 5b voelt msx-web als een echte MSX: boot-regel, prompt, cursor, geen ap
 
 ## Productkeuzes (bevestigd 2026-12-12)
 
-1. **Boot-regel**: simpel `MSX-web BASIC` (geen MSX/Microsoft-replica).
+1. **Boot-regel**: simpel `MSX-web BASIC` (geen MSX/Microsoft-replica). Kleur: slice-5a-defaults (`COLOR 15, 4` = wit op blauw) — N1.
 2. **Cursor-stijl**: knipperend blok (500 ms aan/uit, inverse van cel eronder, verborgen tijdens `RUN`).
 3. **Pijltjes-gedrag**: `←/→` bewegen cursor binnen huidige regel (wrap over row-grens); `Home`/`End` naar `inputStart`/regel-einde. `↑/↓` + PageUp/PageDown genegeerd (met `preventDefault`).
+4. **Backspace-semantiek** (open vraag 1 → bevestigd): MSX-style no-shift — Backspace wist de cel vóór de cursor + verplaatst cursor; cellen rechts van cursor schuiven niet op. "Gaten" blijven zichtbaar tot overschrijven.
+5. **a11y** (open vraag 2 → bevestigd): `role="application"` op `#screen` (geen `aria-live`), met `aria-label="MSX-scherm"`. Volledige screenreader-dekking is out-of-scope in fase 1 (grid is inherent visueel). Slice-5a's `role="log"` wordt in 5b vervangen — B3.
 
-## Aannames (ter bevestiging)
+## Aannames (concept-r2, blockers verwerkt)
 
 1. **Input-reader-architectuur** (ADR-0007): `window.addEventListener('keydown', …)` + `paste`-listener in `src/ui/input-reader.ts`; eigen cursor-sprite. Geen `<input>`, geen `contenteditable`.
-2. **State-machine**: input-reader heeft twee modes: `repl` (default) en `input` (tijdens US-004 INPUT). INPUT-controller zet mode. Tijdens `run` (asynchrone programma zonder INPUT) negeert de keydown-handler printbare toetsen; Esc blijft werken (Break).
-3. **`inputStart`-tracking**: `inputStart: {col, row}` leeft in de input-reader (niet in `ScreenState`). Wordt gezet door de prompt-emitter (REPL `writeString('> ')` → na laatste `> `-teken; INPUT `writeString(prompt)` → na laatste prompt-teken). Mechanisme: input-reader krijgt een expliciete `setInputStart()`-call na elke prompt-write (niet proberen af te leiden uit ScreenState).
-4. **Scroll + `inputStart`**: bij scroll (`ScreenState.scroll`) stuurt ScreenState een event dat de input-reader opvangt (nieuw `subscribe`-signaal, of een `onScroll`-callback); input-reader doet `inputStart.row -= 1` en clampt op (1, 1).
-5. **Regel-grenzen**: de "huidige regel" loopt van `inputStart` tot de huidige `cursor`-positie bij typing; bij ← of Home blijft de eind-grens staan tot hij overschreven of naar links voorbij gewandeld wordt. Formeel: naast `inputStart` houdt input-reader een `lineEnd: {col, row}` bij — de verst-rechterse positie waar iets getypt staat. Wordt bijgewerkt bij printbaar + bij Backspace (shrinkt mee).
-6. **Backspace-semantiek**: wist cel waar cursor nu staat **nee** — wist de cel 1 positie vóór de cursor en zet cursor daar. Als `cursor == inputStart` → no-op. "Wissen" = cel-char = SPACE + cel-fg/bg = huidige `COLOR`-waarden. Als `cursor` niet op `lineEnd` staat, worden de cellen rechts van de nieuwe cursor-positie *niet* opgeschoven (MSX schuift niet in input; de ingetypte tekst heeft "gaten" tot user ze overschrijft). **Ter bevestiging**: alternatief is schuiven zoals een moderne editor; MSX deed het niet.
-7. **Cursor-sprite-DOM**: één extra `<div class="cursor">` kind van `#screen`; absolute-position op basis van cursor-coords × cel-breedte/-hoogte. Gebruikt JavaScript om `transform: translate(…)` bij te werken. CSS-animation 500 ms `opacity` 1↔0. CSS-selector `#screen[data-run="1"] .cursor { display: none; }`.
-8. **Cel-breedte/-hoogte-meting**: één keer bij mount gemeten via `.cell`-`getBoundingClientRect()`; input-reader gebruikt die constanten. Bij window-resize: her-meten. Fase-1-vereenvoudiging: geen zoom-reactive meting; als user zoomt kan de cursor-sprite tijdelijk een halve cel verschuiven tot de volgende hermeting.
-9. **Paste-event**: `window.addEventListener('paste', …)` in input-reader. Haalt `event.clipboardData.getData('text/plain')` op; itereert over tekens via `writeChar`. CRLF en LF in clipboard worden **als tekens** geschreven (BR-22: LF = rij+1, CR = col=1). Geen auto-split op regels (tegen auto-execute-paste-aanvallen uit clipboard; user drukt zelf Enter om te commiten). Bij lange paste: scherm kan scrollen volgens BR-22.
-10. **REPL-commit** (Enter): lees chars van `inputStart` tot `lineEnd` leesvolgorde: rij voor rij, kolom 1..maxCol; concat tot string, trim trailing spaties niet (voor exacte rondtrip in debug-panel). Stuur string naar `runtime.runWithTrace`. Resultaat loopt via `runtime.onOutput` → `screen.writeString` + CRLF (ongewijzigd t.o.v. slice 5a). Daarna `screen.writeString('\r\n> ')` + `setInputStart(cursor)`. Als het commit-resultaat `kind:'async'` is: `data-run="1"` op `#screen`; na await van `runProgram`: `data-run="0"` + nieuwe prompt.
-11. **Boot-regel-emit**: eenmalig bij `mountTerminal`-aanroep, vóór de input-reader start: `screen.writeString('MSX-web BASIC\r\n\r\nOk\r\n> ')`; daarna `setInputStart({col: screen.cursor.col, row: screen.cursor.row})`. Boot-tekens dragen huidige `COLOR` (fg=15, bg=4).
-12. **Shortcut-afhandeling**: toetsen met `event.ctrlKey || event.altKey || event.metaKey` **behalve** de pure modifiers (Shift+teken voor hoofdletter) worden niet door de input-reader verwerkt (geen `preventDefault`). Ctrl+V/Cmd+V is geen apart pad — de browser dispatcht `paste` zelf, en die listener handelt het af. Ctrl+C/Cmd+C → browser-copy werkt niet (geen selectie in grid); ok, geen scope voor copy-uit-grid in 5b.
-13. **Focus-model**: het grid krijgt geen zichtbare focus-outline. `<body>` krijgt `tabindex="-1"`; input-reader luistert op `window` zodat focus-steal niet relevant is. Visuele focus-indicator: de knipperende cursor zelf.
-14. **a11y**: `#screen` krijgt `role="application"` + `aria-live="polite"` (al aanwezig) + `aria-label="MSX-scherm"`; dat vertelt screenreaders dat dit een eigen-besturing-widget is en ze moeten de live-updates vertellen. Toegankelijkheid voor blinde gebruikers is **niet volledig** in fase 1 (MSX-BASIC in het grid is inherent visueel); zie open vraag onder.
-15. **INPUT-mode**: slice 4's `DomInputController` wordt vervangen door `GridInputController` in `src/ui/input.ts`. Request-flow:
-    - `screen.writeString(prompt)`; `setInputStart(cursor)`; `mode = 'input'`.
-    - Wacht op Enter. Op commit: lees string van `inputStart` tot `lineEnd`, parse via `parseInputLine`.
-    - `mode = 'repl'` bij `ok` of `redo`; bij `redo`: schrijf `?Redo from start\r\n`, nieuwe prompt `? `, opnieuw wachten.
-    - Abort: zelfde als slice 4 (signal, rejectet promise).
-16. **debug-panel**: blijft werken; het panel leest `trace` uit `runWithTrace`. Geen aanpassingen nodig behalve de callers die de regel inlezen.
-17. **stop-button**: blijft werken; `onStop` aborteert net als slice 4. Tijdens `RUN` is de knop zichtbaar (niet via grid).
-18. **Backward-compat met tests**: bestaande `tests/ui/terminal.spec.ts` en `tests/ui/input.spec.ts` worden herschreven. Nieuwe tests dispatchen `KeyboardEvent`s op `window`. We gebruiken één helper die KeyboardEvents voor printbare tekens en speciale toetsen produceert.
+2. **State-machine** (één eigenaar — B8, B9): `input-reader.ts` bezit `mode: 'repl' | 'input' | 'run'`. Transities:
+   - `repl` → `run` als `rt.run(line)` een `async`-RunResult geeft; weer naar `repl` als `runProgram`-promise settle't of Esc Break triggert.
+   - `repl` → `input` wanneer `GridInputController.request()` wordt aangeroepen; weer `repl` na `ok` of definitieve abort.
+   - In `run`-mode worden printbare toetsen én pijltjes/Backspace/Enter genegeerd; alleen Esc gaat door.
+   - Esc-afhandeling heeft precies één owner: input-reader. `stop-button` wordt afgeslankt tot click-only + `onStop`-callback; geen eigen keyboard-listener (B8).
+3. **`inputStart`-tracking** (B5 uitgebreid): `inputStart: {col, row}` en `lineEnd: {col, row}` leven in input-reader (niet in `ScreenState`). Wordt gezet door een expliciete `inputReader.setInputStart(screen.cursor)`-call direct na elke prompt-write. Reset-regels:
+   - Bij `CLS` of `SCREEN n`: ScreenState zendt `onReset`-signaal; input-reader doet `inputStart = {col: 1, row: 1}`, `lineEnd = inputStart`.
+   - Bij `LOCATE`-via-runtime: ScreenState zendt `onCursorJump`-signaal; input-reader zet `inputStart = screen.cursor`, `lineEnd = inputStart`.
+   - Bij typing, Backspace, pijltjes: input-reader beheert zelf (zie aanname 6).
+4. **Scroll + `inputStart`** (B5): bij scroll (`ScreenState.scroll`) stuurt ScreenState een `onScroll`-signaal; input-reader doet `inputStart.row -= 1` en `lineEnd.row -= 1`. Als `inputStart.row < 1`: clamp op `(1, 1)`, `lineEnd` idem; Backspace stopt daar dan.
+5. **Regel-leesvolgorde** (B1 — drie-regel-regel): de "huidige regel" loopt van `inputStart` tot `lineEnd`; de commit-string wordt gelezen volgens:
+   - **Als `inputStart.row == lineEnd.row`**: lees cellen `[inputStart.col .. lineEnd.col-1]` van die rij.
+   - **Anders**:
+     - startrij (`inputStart.row`): kolommen `[inputStart.col .. maxCol]`.
+     - tussenrijen (`inputStart.row+1 .. lineEnd.row-1`): kolommen `[1 .. maxCol]`.
+     - eindrij (`lineEnd.row`): kolommen `[1 .. lineEnd.col-1]`.
+   - Concat naar één string zonder trimmen; de prompt-tekens `> ` of `? ` komen zo buiten de range te vallen.
+6. **Backspace-semantiek** (bevestigd in Productkeuzes 4): wist de cel 1 positie vóór de cursor en zet cursor daar. Als `cursor == inputStart` → no-op. "Wissen" = cel-char = SPACE + fg/bg = huidige `COLOR`. Cellen rechts van cursor worden **niet** opgeschoven. Als Backspace `cursor` onder `lineEnd` brengt: `lineEnd` schuift mee naar nieuwe `cursor`-positie (MSX-style; de "gat"-cellen rechts van lineEnd gaan uit de regel).
+7. **Cursor-sprite-DOM**: één extra `<div class="cursor" data-col="N" data-row="M">` kind van `#screen` (B6 — expliciete `data-col`/`data-row` voor jsdom-testbaarheid). Absolute-position op basis van cursor-coords × cel-breedte/-hoogte via `transform: translate(…)`. CSS-animation 500 ms `opacity` 1↔0. CSS-selector `#screen[data-run="1"] .cursor { display: none; }` (N4 — CSS zelf niet jsdom-testbaar; `data-run`-attribute wél, en dat is de AC).
+8. **Cel-breedte/-hoogte-meting**: één keer bij mount via `.cell`-`getBoundingClientRect()`; input-reader gebruikt die constanten. Hermeten bij:
+   - `window.resize`,
+   - SCREEN-wissel (N7 — kolom-count verandert dus cel-breedte in CSS verandert).
+   - In jsdom retourneert `getBoundingClientRect` `{0,0,…}`: dan zijn de pixel-coords `(0, 0)` en test-asserties leunen op `data-col`/`data-row` (aanname 7). Handmatige browser-check dekt het pixel-pad.
+9. **Paste-event** (B7): `window.addEventListener('paste', …)` in input-reader. Haalt `event.clipboardData.getData('text/plain')` op; itereert over tekens via `screen.writeChar`. CRLF en LF **in de clipboard-tekst** worden als tekens geschreven (BR-22: LF = rij+1, CR = col=1) — een geplakt `A\nB` geeft dus een "trapje" (N5). Geen auto-split op regels (security — tegen clipboard-auto-execute). Bij lange paste: scherm kan scrollen volgens BR-22. **Test-fixture**: `tests/setup-paste.ts` exporteert een `makePasteEvent(text)`-helper die een `ClipboardEvent` via `new DataTransfer()` construeert; alle paste-tests gebruiken die helper.
+10. **REPL-commit** (B2 — één CRLF-pad): bij Enter in `repl`-mode:
+    - Lees regel-string per aanname 5.
+    - Schrijf exact één `\r\n` naar `screen` (cursor naar begin volgende rij).
+    - Roep `runtime.runWithTrace(line)`. Resultaat:
+      - `kind: 'out'`: `runtime.onOutput`-pipeline schrijft al zelf `text + '\r\n'` (slice 5a-pad, ongewijzigd).
+      - `kind: 'err'`: idem.
+      - `kind: 'async'`: `#screen.dataset.run = '1'`; `await runProgram(…)`; `#screen.dataset.run = '0'`.
+      - `null` (lege regel): geen output-schrijven.
+    - Schrijf dan `'> '` als nieuwe prompt (**zonder** voorafgaande CRLF — die zat al in de output-pipeline of in de Enter-CRLF bij lege regel).
+    - Roep `setInputStart(screen.cursor)` + `setLineEnd(screen.cursor)`.
+11. **Boot-regel-emit**: eenmalig bij `mountTerminal`-aanroep, vóór de input-reader start: `screen.writeString('MSX-web BASIC\r\n\r\nOk\r\n> ')`; daarna `inputReader.setInputStart(screen.cursor)` + `setLineEnd(screen.cursor)`. Boot-tekens dragen huidige `COLOR` (fg=15, bg=4). Cursor-positie na boot = `(3, 4)`.
+12. **Shortcut-afhandeling**: toetsen met `event.ctrlKey || event.altKey || event.metaKey` worden door input-reader niet verwerkt en krijgen géén `preventDefault` (N8 — browser-shortcuts Ctrl+R enz. blijven werken; alleen jsdom-testbaar als "handler returnt early"). Paste gaat via `paste`-event, niet via Ctrl+V-keydown. Ctrl+C/Cmd+C: browser-copy werkt niet (geen selectie in grid); out-of-scope.
+13. **Focus-model**: `<body>` krijgt `tabindex="-1"`; input-reader luistert op `window` zodat focus-steal niet relevant is. Geen zichtbare focus-outline; de knipperende cursor is de focus-indicator.
+14. **a11y** (B3 definitief): `#screen` krijgt `role="application"` + `aria-label="MSX-scherm"`. **Geen `aria-live`** (botst met `role="application"`). `tests/index-html.spec.ts` wordt bijgewerkt: `role="application"` en géén `aria-live`-assertie meer.
+15. **INPUT-mode** (B9 — input-reader blijft owner): `GridInputController` in `src/ui/input.ts` is een dunne delegatie-wrapper boven input-reader.
+    - `request(prompt, vars, signal)`: `screen.writeString(prompt)`; `inputReader.setInputStart(screen.cursor)`; `inputReader.setMode('input')`.
+    - Wacht op een `commit`-event van input-reader (alleen bij Enter in `input`-mode).
+    - Op commit: parse via `parseInputLine(raw, vars)`. `redo` → `screen.writeString('?Redo from start\r\n? ')` + `setInputStart`; blijf in `input`-mode. `ok` → `setMode('repl')`.
+    - Abort via signal: `setMode('repl')` + reject.
+16. **ScreenState publieke API** (B4): slice 5a's class krijgt **drie nieuwe publieke methoden**, dus "§Scheiding ongewijzigd" is ingetrokken.
+    - `setCursorUnchecked(col, row): void` — zet `_cursor` zonder throw; clamp op `[1..cols] × [1..rows]`. Bedoeld voor input-reader na BR-26-nav. Validerende `locate()` (BR-23) blijft bestaan voor runtime.
+    - `subscribe` krijgt een tweede variant (of nieuw `onEvent(kind, listener)`-pad) voor `onScroll` en `onReset` en `onCursorJump`. Mechanisme: ScreenState pusht `ScreenEvent`-objecten (`{kind: 'change'|'scroll'|'reset'|'cursorJump'}`); bestaande `subscribe(fn)` blijft werken via adapter die `'change'` passet.
+    - Scroll / `cls` / `setScreen` / `locate` emitten hun specifieke event bovenop de change-notify.
+17. **debug-panel**: blijft werken; het panel leest `trace` uit `runWithTrace`. Geen aanpassingen nodig.
+18. **stop-button** (B8): click-only + `onStop`-callback. Geen eigen keyboard-listener; input-reader roept `onStop` aan bij Esc tijdens `run`-mode.
+19. **Backward-compat met tests**: bestaande `tests/ui/terminal.spec.ts` en `tests/ui/input.spec.ts` worden volledig herschreven. Nieuwe tests dispatchen `KeyboardEvent`s op `window`; test-fixtures: `tests/setup-keyboard.ts` (helpers voor printbare, Backspace, Enter, pijltjes) + `tests/setup-paste.ts`. jsdom ≥ 25 vereist (al huidige versie).
+20. **Consistentie-invariant** (N6): na elke keydown/paste geldt: `inputStart <= screen.cursor <= lineEnd` in leesvolgorde (startrij-col, dan row-row). Dit wordt in een `input-reader.invariants.spec.ts` getest: random-sequences van printbaar/Backspace/←/→/Home/End mogen deze invariant niet breken (property-based test, 100 sequences).
 
 ## DOM-contract (slice 5b)
 
 ```html
 <main id="app">
-  <div id="screen" role="application" aria-live="polite" aria-label="MSX-scherm" data-mode="0" data-run="0">
+  <div id="screen" role="application" aria-label="MSX-scherm" data-mode="0" data-run="0">
     <div class="row">...</div>
     ... (24 rijen) ...
-    <div class="cursor" style="transform: translate(…px, …px); --cur-cell-bg: #ffffff;"></div>
+    <div class="cursor" data-col="3" data-row="4" style="transform: translate(…px, …px);"></div>
   </div>
   <!-- geen <form id="prompt"> / <input id="cmd"> meer -->
 </main>
 ```
 
 CSS:
-- `.cursor { position: absolute; width: var(--msx-cell-w); height: var(--msx-cell-h); background: var(--cur-cell-bg, #ffffff); mix-blend-mode: difference; animation: blink 1s steps(1) infinite; }`
+- `.cursor { position: absolute; width: var(--msx-cell-w); height: var(--msx-cell-h); background: var(--msx-15); mix-blend-mode: difference; animation: blink 1s steps(1) infinite; pointer-events: none; }`
 - `#screen[data-run="1"] .cursor { display: none; }`
-- Cursor-kleur: inverse van de cel eronder, ongeveer, via `mix-blend-mode: difference`.
+- Cursor-kleur: inverse van de cel eronder via `mix-blend-mode: difference`.
+- `data-col`/`data-row` op `.cursor` zijn de **primaire** test-asserties (jsdom-vriendelijk — zie aanname 7).
 
 ## Scheiding verantwoordelijkheden
 
-- **ScreenState** (slice 5a, ongewijzigd): grid + cursor + mode + kleuren + scroll. Weet niets van input.
-- **renderer.ts** (slice 5a + kleine uitbreiding): cursor-sprite elk in-position updaten bij `subscribe`-tick; CSS-vars `--msx-cell-w`/`-h` + `--cur-cell-bg` zetten.
-- **input-reader.ts** (slice 5b, nieuw): keydown/paste. Houdt `inputStart` + `lineEnd`. Schrijft via `screen.writeChar/writeString`, verplaatst `screen._cursor` via een nieuwe helper (niet direct de private, maar `screen.setCursor(col, row)` zonder validatie-gooi want we komen altijd uit valide state). Scope-wissel via `setMode('repl'|'input'|'run')`.
-- **terminal.ts** (slice 5b, afgeslankt): mount, hookup; geen submit-handler; geen Form. REPL-commit is nu intern aan input-reader.
+- **ScreenState** (slice 5a + **uitbreiding** per aanname 16): grid + cursor + mode + kleuren + scroll. Weet niets van input. **Nieuw**: `setCursorUnchecked(col, row)` + event-signalen `onScroll` / `onReset` / `onCursorJump` naast de bestaande change-notify.
+- **renderer.ts** (slice 5a + kleine uitbreiding): cursor-sprite in-position updaten bij `subscribe`-tick; `data-col`/`data-row` op `.cursor` zetten; `data-run`-attribute op `#screen` beheren; CSS-vars `--msx-cell-w`/`-h` zetten na mount en bij SCREEN-wissel.
+- **input-reader.ts** (slice 5b, nieuw): keydown/paste + mode-state-machine. Houdt `inputStart` + `lineEnd`. Luistert op ScreenState's `onScroll`/`onReset`/`onCursorJump` om die te hersynchroniseren. Enige owner van Esc-afhandeling (B8).
+- **terminal.ts** (slice 5b, afgeslankt): mount, hookup; geen submit-handler, geen `<form>`. REPL-commit en boot-regel-emit zijn intern aan input-reader. Voert de boot-regel uit en bindt debug-panel.
+- **stop-button.ts** (slice 5b, afgeslankt — B8): click-only; `onStop` wordt zowel door clicks als door input-reader's Esc-afhandeling getriggerd (via gedeelde callback).
+- **input.ts** (`GridInputController`, slice 5b, herschreven — B9): dunne wrapper die input-reader's mode-switch en commit-pad delegeert.
 
 ## Tests (contract)
 
@@ -122,12 +157,26 @@ CSS:
 - Slice 5a (opgeleverd; palette, screen, renderer, screen-statements).
 - ADR-0007 geaccepteerd.
 
-## Open vragen (voor gebruiker vóór bouw)
+## Open vragen
 
-1. **Backspace op "gat"-regel** (aanname 6): MSX-style no-shift, of modern shift-left? Mijn aanbeveling: MSX-style (geen shift). Bevestigen.
-2. **a11y-niveau**: `role="application"` voor volledige keyboard-control is standard, maar blokkeert screenreader-voorlezen. Bevestigen dat volledige screenreader-dekking out-of-scope is in fase 1.
-3. **Boot-regel-kleur**: in het palet is het slice-5a-default `COLOR 15, 4` (wit op blauw). Boot-regel volgt dit. OK?
+Geen meer na concept-r2: Backspace no-shift, a11y-niveau en boot-regel-kleur zijn verwerkt in Productkeuzes 4, 5 en 1. Overige open vragen zijn verwerkt in aannames of expliciet "bewust níet in deze slice".
+
+## Review-tabel (spec-review-2 — 2026-12-12)
+
+| Blocker | Thema | Status | Waar verwerkt |
+| --- | --- | --- | --- |
+| B1 | Leesvolgorde Enter-commit (aanname 5 vs 10) | Opgelost | Aanname 5 drie-regel-regel |
+| B2 | Triple CRLF-emit bij Enter+PRINT | Opgelost | Aanname 10 — één Enter-CRLF, onOutput's trailing CRLF behouden, prompt zonder voorafgaande CRLF |
+| B3 | `role="application"` vs `role="log"` | Opgelost | Productkeuze 5 + aanname 14 (geen `aria-live` meer) |
+| B4 | ScreenState publieke API | Opgelost | Aanname 16 — `setCursorUnchecked` + event-signalen; "ongewijzigd" is ingetrokken |
+| B5 | CLS/SCREEN/LOCATE reset `inputStart` | Opgelost | Aanname 3 + 4 — `onReset`/`onCursorJump` events |
+| B6 | `getBoundingClientRect` in jsdom | Opgelost | Aanname 7 — `data-col`/`data-row` als primaire test-assertie |
+| B7 | Paste-event in jsdom | Opgelost | Aanname 9 — `tests/setup-paste.ts` + `makePasteEvent` helper |
+| B8 | Esc-ownership botst met stop-button | Opgelost | Aanname 2 + 18 — input-reader is enige owner, stop-button click-only |
+| B9 | GridInputController vs input-reader owner | Opgelost | Aanname 2 + 15 — input-reader bezit mode-state; controller delegeert |
+
+Niet-blockers N1, N4, N5, N6, N7, N8 verwerkt. N2, N3 geaccepteerd als handmatige-check-rond-de-automatische-tests.
 
 ## Status
 
-Nog niet door spec-review-2. Zodra gebruiker akkoord geeft op aannames + open vragen: subagent-review, verwerken, bouwen.
+Concept-r2, klaar voor gebruikers-akkoord. Na akkoord: ADR-0007 → geaccepteerd, bouwen volgens TDD (tests eerst rood, dan groen).
