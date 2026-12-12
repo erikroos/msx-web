@@ -49,7 +49,7 @@
 
 - Tekst-grid: 40×24 cellen in `SCREEN 0`, 32×24 in `SCREEN 1`.
 - Elke cel: character (0–255) + voorgrondkleur (0–15) + achtergrondkleur (0–15). Weergave in het DOM: elke cel is een element met attributen `data-fg="<n>"` en `data-bg="<n>"` voor de kleurnummers 0–15; concrete RGB-waarden worden pas in fase 2 (`02-technical.md` of ADR) vastgelegd.
-- **Border**-kleur geldt rond het grid (zichtbaar in `SCREEN 1`); range 0–15.
+- **Border**-kleur geldt rond het grid in beide tekst-modi; range 0–15. Visueel valt de border samen met de achtergrond wanneer border-kleur = bg-kleur (bij de ADR-0002-defaults `COLOR 15, 4, 4` is dat zo — dan oogt er geen extra rand). Een `COLOR , , n` met `n ≠ bg` maakt de border zichtbaar als aparte rand.
 - Kleurnummers 0–15 refereren naar de MSX-TMS9918-palet.
 - **Scrollen:** schrijven voorbij de laatste rij schuift de inhoud 1 rij omhoog.
 
@@ -92,7 +92,7 @@
   - `PRINT` zonder expressielijst → cursor naar nieuwe regel (één lege regel).
   - `PRINT expr` → print het resultaat gevolgd door een newline.
   - `PRINT expr;` → cursor blijft direct achter expr (geen newline).
-  - `PRINT expr,` → cursor springt naar de volgende tab-kolom (elke 14 kolommen vanaf 1); geen newline.
+  - `PRINT expr,` → cursor springt naar de volgende tab-kolom; geen newline. Tab-kolommen zijn **14 breed in `SCREEN 0`** (40-kolom-modus) en **8 breed in `SCREEN 1`** (32-kolom-modus). Vóór slice 5 is er alleen SCREEN 0 (vaste breedte 14).
   - Wrap bij de laatste kolom van de huidige scherm-mode; scroll op de laatste rij.
   - **Formattering van getallen (MSX-conform):**
     - Positief of nul → leidende spatie, trailing spatie: `PRINT 4` → `` ` 4 ` `` (plus newline).
