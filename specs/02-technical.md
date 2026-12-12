@@ -163,8 +163,10 @@ msx-web/
 │   │   ├── errors.ts              # foutmeldingen uit bijlage B
 │   │   └── types.ts               # TapeEntry, ProgramLine, enz.
 │   ├── screen/
-│   │   ├── screen.ts              # tekst-grid, cursor, scroll, CLS/LOCATE/COLOR
-│   │   └── palette.ts             # TMS9918 RGB-tabel + SCREEN 0 defaults (ADR-0002)
+│   │   ├── screen.ts              # ScreenState: grid, cursor, scroll, CLS/LOCATE/COLOR [slice 5a BR-21..25]
+│   │   ├── palette.ts             # TMS9918 RGB-tabel + SCREEN 0/1 defaults (ADR-0002)
+│   │   ├── renderer.ts            # DOM-reconciliatie (dirty rows + rAF-flush); CSS-vars voor bg/border
+│   │   └── input-reader.ts        # [slice 5b] window-keydown → grid-cursor-input (BR-26)
 │   ├── tape/
 │   │   ├── storage.ts             # localStorage-backend; wrapper rond setItem (injecteerbaar in tests)
 │   │   └── bas.ts                 # .BAS import/export (LF/CRLF, trailing \n)
@@ -183,7 +185,9 @@ msx-web/
     │   ├── runtime.us-002.spec.ts
     │   └── …
     ├── screen/
-    │   └── screen.spec.ts
+    │   ├── palette.spec.ts
+    │   ├── screen.spec.ts
+    │   └── renderer.spec.ts
     ├── tape/
     │   ├── storage.spec.ts
     │   └── bas.spec.ts
