@@ -1,4 +1,6 @@
 import { type Runtime, createRuntime } from '../interpreter/runtime';
+import { makeRenderer } from '../screen/renderer';
+import { ScreenState } from '../screen/screen';
 import type { DebugPanel } from './debug-panel';
 import { makeDomInputController } from './input';
 import { type StopButton, mountStopButton } from './stop-button';
@@ -8,43 +10,42 @@ export interface TerminalOptions {
   debugPanel?: DebugPanel | null;
   stopButton?: StopButton | null;
   stepsPerYield?: number;
+  screen?: ScreenState;
 }
 
-export function mountTerminal(doc: Document, options: TerminalOptions = {}): void {
+export interface Terminal {
+  readonly screen: ScreenState;
+  readonly runtime: Runtime;
+  /** Forceer synchrone renderer-flush (voor tests). */
+  flush(): void;
+}
+
+export function mountTerminal(doc: Document, options: TerminalOptions = {}): Terminal {
   const form = doc.getElementById('prompt') as HTMLFormElement | null;
   const input = doc.getElementById('cmd') as HTMLInputElement | null;
-  const output = doc.getElementById('output');
+  const screenEl = doc.getElementById('screen');
 
-  if (!form || !input || !output) {
+  if (!form || !input || !screenEl) {
     throw new Error('mountTerminal: required DOM elements not found');
   }
 
   const runtime = options.runtime ?? createRuntime();
+  const screen = options.screen ?? new ScreenState();
   const debugPanel = options.debugPanel ?? null;
 
-  const appendLine = (text: string, kind: 'out' | 'err', continuation = false): void => {
-    if (continuation) {
-      const last = output.lastElementChild as HTMLElement | null;
-      if (last !== null && last.dataset.kind === kind) {
-        last.textContent = (last.textContent ?? '') + text;
-        return;
-      }
-    }
-    const row = doc.createElement('div');
-    row.className = 'line';
-    row.dataset.kind = kind;
-    row.textContent = text;
-    if (continuation) row.dataset.continuation = 'true';
-    output.appendChild(row);
-  };
+  const renderer = makeRenderer(screen, doc);
+  renderer.mount(screenEl);
 
-  // Callback-pad voor async RUN + multi-statement direct-mode output.
-  runtime.onOutput(appendLine);
+  runtime.setScreenApi(screen);
 
-  // INPUT-controller bindt hetzelfde prompt-input element.
-  runtime.setInputController(
-    makeDomInputController({ doc, output: output as HTMLElement, promptInput: input }),
-  );
+  // Runtime emit → screen (character-stream). CRLF bij einde regel tenzij
+  // continuation=true (trailing `;`/`,` in PRINT; INPUT-prompt).
+  runtime.onOutput((text, _kind, continuation) => {
+    screen.writeString(text);
+    if (!continuation) screen.writeString('\r\n');
+  });
+
+  runtime.setInputController(makeDomInputController({ screen, promptInput: input }));
 
   let currentCtrl: AbortController | null = null;
   const stopButton =
@@ -57,14 +58,15 @@ export function mountTerminal(doc: Document, options: TerminalOptions = {}): voi
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    // Tijdens INPUT-wacht hoort de REPL geen BASIC-regel te parseren; de
-    // ui/input.ts-keydown-listener handelt de Enter af. Zie zijn dataset-flag.
     if (input.dataset.msxInputMode === '1') return;
     const line = input.value;
     input.value = '';
-    // BR-20: elke REPL-invoer wordt geëchood als `<prompt-prefix><tekst>`.
+    // BR-20: elke REPL-invoer wordt geëchood in het grid als één regel.
     const promptPrefix = form.dataset.prompt ?? '>';
-    appendLine(`${promptPrefix}${line === '' ? '' : ` ${line}`}`, 'out');
+    const echo = `${promptPrefix}${line === '' ? '' : ` ${line}`}`;
+    screen.writeString(echo);
+    screen.writeString('\r\n');
+
     const { result, trace } = runtime.runWithTrace(line);
 
     if (result !== null) {
@@ -83,7 +85,9 @@ export function mountTerminal(doc: Document, options: TerminalOptions = {}): voi
           currentCtrl = null;
         });
       } else {
-        appendLine(result.text, result.kind);
+        // Direct-mode result (bv. error of niet-async out): schrijf naar scherm.
+        screen.writeString(result.text);
+        if (result.kind !== 'out' || !result.continuation) screen.writeString('\r\n');
       }
     }
 
@@ -95,4 +99,10 @@ export function mountTerminal(doc: Document, options: TerminalOptions = {}): voi
     }
     input.focus();
   });
+
+  return {
+    screen,
+    runtime,
+    flush: () => renderer.flush(),
+  };
 }

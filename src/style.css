@@ -1,30 +1,166 @@
 :root {
   color-scheme: light;
+  /* TMS9918 palette (ADR-0002) — kleur 1..15; kleur 0 (Transparent) wordt
+     via --msx-bg-effective of --msx-fg-effective afgeleid. */
+  --msx-1: #000000;
+  --msx-2: #3eb849;
+  --msx-3: #74d07d;
+  --msx-4: #5955e0;
+  --msx-5: #8076f1;
+  --msx-6: #b95e51;
+  --msx-7: #65dbef;
+  --msx-8: #db6559;
+  --msx-9: #ff897d;
+  --msx-10: #ccc35e;
+  --msx-11: #ded087;
+  --msx-12: #3aa241;
+  --msx-13: #b766b5;
+  --msx-14: #cccccc;
+  --msx-15: #ffffff;
 }
 
 body {
   margin: 0;
   padding: 1rem;
   font-family: ui-monospace, Menlo, Consolas, monospace;
-  background: #ffffff;
-  color: #000000;
+  background: #2a2a2a;
+  color: #ffffff;
 }
 
-#screen {
+#app {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.5rem;
   max-width: 80ch;
 }
 
-#output .line {
+/* MSX-scherm — tekst-grid met border (BR-25) */
+#screen {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  background: var(--msx-border-effective, #5955e0);
+  line-height: 1;
+  font-variant-ligatures: none;
+}
+
+#screen .row {
+  display: flex;
+  background: var(--msx-bg-effective, #5955e0);
+  min-height: 1em;
+}
+
+#screen .cell {
+  display: inline-block;
   white-space: pre;
+  min-width: 1ch;
+  text-align: center;
+}
+
+/* Kleur-mapping: data-fg/data-bg per cel → palette CSS-vars.
+   Kleur 0 "Transparent" erft de effectieve bg (op #screen). */
+#screen .cell[data-fg="0"] {
+  color: var(--msx-bg-effective);
+}
+#screen .cell[data-fg="1"] {
+  color: var(--msx-1);
+}
+#screen .cell[data-fg="2"] {
+  color: var(--msx-2);
+}
+#screen .cell[data-fg="3"] {
+  color: var(--msx-3);
+}
+#screen .cell[data-fg="4"] {
+  color: var(--msx-4);
+}
+#screen .cell[data-fg="5"] {
+  color: var(--msx-5);
+}
+#screen .cell[data-fg="6"] {
+  color: var(--msx-6);
+}
+#screen .cell[data-fg="7"] {
+  color: var(--msx-7);
+}
+#screen .cell[data-fg="8"] {
+  color: var(--msx-8);
+}
+#screen .cell[data-fg="9"] {
+  color: var(--msx-9);
+}
+#screen .cell[data-fg="10"] {
+  color: var(--msx-10);
+}
+#screen .cell[data-fg="11"] {
+  color: var(--msx-11);
+}
+#screen .cell[data-fg="12"] {
+  color: var(--msx-12);
+}
+#screen .cell[data-fg="13"] {
+  color: var(--msx-13);
+}
+#screen .cell[data-fg="14"] {
+  color: var(--msx-14);
+}
+#screen .cell[data-fg="15"] {
+  color: var(--msx-15);
+}
+#screen .cell[data-bg="0"] {
+  background: var(--msx-bg-effective);
+}
+#screen .cell[data-bg="1"] {
+  background: var(--msx-1);
+}
+#screen .cell[data-bg="2"] {
+  background: var(--msx-2);
+}
+#screen .cell[data-bg="3"] {
+  background: var(--msx-3);
+}
+#screen .cell[data-bg="4"] {
+  background: var(--msx-4);
+}
+#screen .cell[data-bg="5"] {
+  background: var(--msx-5);
+}
+#screen .cell[data-bg="6"] {
+  background: var(--msx-6);
+}
+#screen .cell[data-bg="7"] {
+  background: var(--msx-7);
+}
+#screen .cell[data-bg="8"] {
+  background: var(--msx-8);
+}
+#screen .cell[data-bg="9"] {
+  background: var(--msx-9);
+}
+#screen .cell[data-bg="10"] {
+  background: var(--msx-10);
+}
+#screen .cell[data-bg="11"] {
+  background: var(--msx-11);
+}
+#screen .cell[data-bg="12"] {
+  background: var(--msx-12);
+}
+#screen .cell[data-bg="13"] {
+  background: var(--msx-13);
+}
+#screen .cell[data-bg="14"] {
+  background: var(--msx-14);
+}
+#screen .cell[data-bg="15"] {
+  background: var(--msx-15);
 }
 
 #prompt {
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
+  color: #ffffff;
 }
 
 #prompt::before {

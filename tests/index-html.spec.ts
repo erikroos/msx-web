@@ -8,12 +8,13 @@ function parse(src: string): Document {
 }
 
 describe('index.html DOM-contract (slice-doc §DOM-contract)', () => {
-  it('#output heeft role="log" en aria-live="polite"', () => {
+  it('#screen heeft role="log", aria-live="polite" en aria-label="MSX-scherm"', () => {
     const doc = parse(html);
-    const output = doc.getElementById('output');
-    expect(output).not.toBeNull();
-    expect(output?.getAttribute('role')).toBe('log');
-    expect(output?.getAttribute('aria-live')).toBe('polite');
+    const screen = doc.getElementById('screen');
+    expect(screen).not.toBeNull();
+    expect(screen?.getAttribute('role')).toBe('log');
+    expect(screen?.getAttribute('aria-live')).toBe('polite');
+    expect(screen?.getAttribute('aria-label')).toBe('MSX-scherm');
   });
 
   it('#cmd heeft aria-label="BASIC-invoer"', () => {

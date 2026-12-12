@@ -4,25 +4,21 @@ import {
   type InputResult,
   parseInputLine,
 } from '../interpreter/input-controller';
+import type { ScreenState } from '../screen/screen';
 
 export interface DomInputOptions {
-  doc: Document;
-  output: HTMLElement;
+  screen: ScreenState;
   promptInput: HTMLInputElement;
-  /** Zet INPUT-mode uit (bv. REPL-input weer accepteren). */
-  onEnter?: () => void;
 }
 
 /**
- * Maakt een InputController die de bestaande REPL-input hergebruikt voor
- * INPUT-wacht. Gedrag per aanname 1/2/12/13 uit slice-doc:
- * - prompt verschijnt al via emitOutput door de runtime
- * - Enter commit de regel
- * - Backspace werkt binnen de input (browser-default binnen <input>)
- * - Abort: Promise rejectet via signal-listener
+ * Maakt een InputController die het bestaande REPL-`<input>`-element
+ * hergebruikt voor INPUT-wacht (slice 5a: `<input>` blijft; grid-cursor-input
+ * komt in 5b). Bij commit wordt `prompt + raw` als één regel in het scherm
+ * geschreven (character-stream → ScreenState).
  */
 export function makeDomInputController(options: DomInputOptions): InputController {
-  const { doc, output, promptInput } = options;
+  const { screen, promptInput } = options;
   const form = promptInput.form;
   return {
     request({ prompt, vars, signal }: InputRequest): Promise<InputResult> {
@@ -31,17 +27,13 @@ export function makeDomInputController(options: DomInputOptions): InputControlle
           reject(abortError());
           return;
         }
-        // INPUT-prompt visueel als REPL-prefix (aanname 2, slice-doc):
-        // vervang `>` tijdelijk door de prompt via data-attribute.
+        // Prompt-prefix visueel wisselen (REPL-input-balk toont nu `? ` of `NAAM? `).
         const prevPrompt = form?.dataset.prompt ?? '>';
         if (form) form.dataset.prompt = prompt;
-        // INPUT-mode-flag: terminal.ts's submit-handler slaat zichzelf over.
-        // Voorkomt dubbele verwerking van de Enter-toets (keydown-preventDefault
-        // stopt in sommige browsers de implicit form submission niet betrouwbaar).
+        // INPUT-mode-flag voor terminal.ts's submit-handler.
         promptInput.dataset.msxInputMode = '1';
         promptInput.disabled = false;
         promptInput.value = '';
-        // Focus op volgende tick: Firefox-quirk met disabled→focus timing.
         setTimeout(() => promptInput.focus(), 0);
 
         const cleanup = (): void => {
@@ -60,8 +52,9 @@ export function makeDomInputController(options: DomInputOptions): InputControlle
           ev.stopPropagation();
           const raw = promptInput.value;
           promptInput.value = '';
-          // Echo de volledige regel (prompt + input) als één output-regel.
-          appendRow(doc, output, prompt + raw);
+          // Echo prompt + input in het grid als één regel.
+          screen.writeString(prompt + raw);
+          screen.writeString('\r\n');
           const parsed = parseInputLine(raw, vars);
           cleanup();
           resolve(parsed === null ? { kind: 'redo' } : { kind: 'ok', values: parsed });
@@ -71,14 +64,6 @@ export function makeDomInputController(options: DomInputOptions): InputControlle
       });
     },
   };
-}
-
-function appendRow(doc: Document, output: HTMLElement, text: string): void {
-  const row = doc.createElement('div');
-  row.className = 'line';
-  row.dataset.kind = 'out';
-  row.textContent = text;
-  output.appendChild(row);
 }
 
 function abortError(): Error {

@@ -1,0 +1,146 @@
+// DOM-brug voor ScreenState. Subscribet op state-wijzigingen en reconcilieert
+// de grid-DOM in batch via requestAnimationFrame. Volgt aanname 13 (ScreenState
+// observable; renderer de DOM-brug) en aanname 15 (dirty-row-set + rAF-flush).
+
+import { hexFor } from './palette';
+import type { ScreenState } from './screen';
+
+export interface Renderer {
+  mount(container: HTMLElement): void;
+  unmount(): void;
+  /** Forceer synchrone reconcile (voor tests en handmatige flush). */
+  flush(): void;
+}
+
+export function makeRenderer(screen: ScreenState, doc: Document): Renderer {
+  let container: HTMLElement | null = null;
+  let rows: HTMLDivElement[] = [];
+  const dirtyRows = new Set<number>();
+  let fullRebuild = true;
+  let rafId: number | null = null;
+  let unsub: (() => void) | null = null;
+
+  const schedule = (): void => {
+    if (rafId !== null) return;
+    rafId = (doc.defaultView ?? globalThis).requestAnimationFrame(() => {
+      rafId = null;
+      flush();
+    });
+  };
+
+  const flush = (): void => {
+    if (!container) return;
+    if (fullRebuild) {
+      buildGrid();
+      fullRebuild = false;
+      dirtyRows.clear();
+      // Alle rijen hebben zojuist hun DOM gekregen uit state — niets extra nodig.
+      updateCssVars();
+      updateModeAttr();
+      return;
+    }
+    for (const r of dirtyRows) {
+      renderRow(r);
+    }
+    dirtyRows.clear();
+    updateCssVars();
+    updateModeAttr();
+  };
+
+  const buildGrid = (): void => {
+    if (!container) return;
+    container.textContent = '';
+    rows = [];
+    const grid = screen.grid;
+    for (let r = 0; r < grid.length; r++) {
+      const rowEl = doc.createElement('div');
+      rowEl.className = 'row';
+      const cells = grid[r] ?? [];
+      for (const cell of cells) {
+        const span = doc.createElement('span');
+        span.className = 'cell';
+        span.dataset.fg = String(cell.fg);
+        span.dataset.bg = String(cell.bg);
+        span.textContent = String.fromCharCode(cell.char);
+        rowEl.appendChild(span);
+      }
+      container.appendChild(rowEl);
+      rows.push(rowEl);
+    }
+  };
+
+  const renderRow = (r: number): void => {
+    const rowEl = rows[r];
+    const cells = screen.grid[r];
+    if (!rowEl || !cells) return;
+    const spans = rowEl.children;
+    if (spans.length !== cells.length) {
+      // Kolom-count-wijziging (SCREEN-wissel) → volledige herbouw triggert
+      // normaal via fullRebuild; defensief toch hier tolereren.
+      fullRebuild = true;
+      flush();
+      return;
+    }
+    for (let c = 0; c < cells.length; c++) {
+      const cell = cells[c];
+      const span = spans[c] as HTMLElement | undefined;
+      if (!cell || !span) continue;
+      const ch = String.fromCharCode(cell.char);
+      if (span.textContent !== ch) span.textContent = ch;
+      const fgStr = String(cell.fg);
+      if (span.dataset.fg !== fgStr) span.dataset.fg = fgStr;
+      const bgStr = String(cell.bg);
+      if (span.dataset.bg !== bgStr) span.dataset.bg = bgStr;
+    }
+  };
+
+  const updateCssVars = (): void => {
+    if (!container) return;
+    const bgHex = hexFor(screen.bg) ?? '#000000';
+    const borderHex = hexFor(screen.borderColor) ?? '#000000';
+    container.style.setProperty('--msx-bg-effective', bgHex);
+    container.style.setProperty('--msx-border-effective', borderHex);
+  };
+
+  const updateModeAttr = (): void => {
+    if (!container) return;
+    container.dataset.mode = String(screen.mode);
+  };
+
+  const onStateChange = (): void => {
+    // Pragmatisch: markeer alle rijen dirty. renderRow() is cheap (idempotente
+    // string-compare), dus overhead is laag. Bij SCREEN-wissel wordt fullRebuild
+    // in de mount-/setScreen-detectie geraakt — maar aangezien we daar niet
+    // rechtstreeks worden gebeld, markeren we het via kolom-count-check in
+    // renderRow (defensief) plus een expliciete check hier.
+    if (!container) return;
+    const currentCols = screen.cols;
+    const domCols = rows[0]?.children.length ?? 0;
+    if (currentCols !== domCols) fullRebuild = true;
+    for (let r = 0; r < screen.grid.length; r++) dirtyRows.add(r);
+    schedule();
+  };
+
+  return {
+    mount(c: HTMLElement) {
+      container = c;
+      fullRebuild = true;
+      flush();
+      unsub = screen.subscribe(onStateChange);
+    },
+    unmount() {
+      if (unsub) unsub();
+      unsub = null;
+      if (rafId !== null && container?.ownerDocument?.defaultView) {
+        container.ownerDocument.defaultView.cancelAnimationFrame(rafId);
+      }
+      rafId = null;
+      container = null;
+      rows = [];
+      dirtyRows.clear();
+    },
+    flush() {
+      flush();
+    },
+  };
+}
