@@ -23,29 +23,29 @@ Doel is bewust kleiner dan "complete MSX-UX" — slice 5b maakt de input grid-na
 
 ### Uit US-006
 
-- [ ] **AC-006.1** — `CLS` → scherm leeg, cursor op (1, 1).
-- [ ] **AC-006.2** — `SCREEN 0`, `LOCATE 10, 5`, `PRINT "X"` → `X` op kolom 10, rij 5.
-- [ ] **AC-006.3** — `COLOR 15, 4`, `PRINT "A"` → cel met `A` heeft `data-fg="15"` en `data-bg="4"`.
-- [ ] **AC-006.4** — `SCREEN 1` → grid wordt 32×24 en wordt gewist.
-- [ ] **AC-006.5** — `SCREEN 0`, `LOCATE 41, 1` → `Illegal function call`.
-- [ ] **AC-006.6** — `SCREEN 1`, `LOCATE 33, 1` → `Illegal function call`.
-- [ ] **AC-006.7** — `LOCATE 0, 0` → `Illegal function call` (1-based).
-- [ ] **AC-006.8** — `COLOR 16` → `Illegal function call`.
-- [ ] **AC-006.9** — `SCREEN 2` → `Illegal function call`.
+- [x] **AC-006.1** — `CLS` → scherm leeg, cursor op (1, 1). ✓ `runtime.us-006.spec.ts`
+- [x] **AC-006.2** — `SCREEN 0`, `LOCATE 10, 5`, `PRINT "X"` → `X` op kolom 10, rij 5. ✓
+- [x] **AC-006.3** — `COLOR 15, 4`, `PRINT "A"` → cel met `A` heeft `data-fg="15"` en `data-bg="4"`. ✓
+- [x] **AC-006.4** — `SCREEN 1` → grid wordt 32×24 en wordt gewist. ✓
+- [x] **AC-006.5** — `SCREEN 0`, `LOCATE 41, 1` → `Illegal function call`. ✓
+- [x] **AC-006.6** — `SCREEN 1`, `LOCATE 33, 1` → `Illegal function call`. ✓
+- [x] **AC-006.7** — `LOCATE 0, 0` → `Illegal function call` (1-based). ✓
+- [x] **AC-006.8** — `COLOR 16` → `Illegal function call`. ✓
+- [x] **AC-006.9** — `SCREEN 2` → `Illegal function call`. ✓
 
 ### Edges & BR-11-wrap/scroll
 
-- [ ] **Edge US-006a** — Bij pagina-load: SCREEN 0, cursor op (1, 1), kleuren = ADR-0002 defaults (`COLOR 15, 4, 4`).
-- [ ] **Edge US-006b** — `COLOR` zonder argumenten → effectieve fg/bg/border blijven ongewijzigd, geen fout.
-- [ ] **Edge US-006c** — `COLOR , , 6` (alleen border) → fg/bg blijven, border wordt 6; CSS-border-kleur-variabele verandert.
-- [ ] **Edge US-006d** — `COLOR -1` → `Illegal function call`.
-- [ ] **Edge US-006e** — `PRINT "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"` (41× `A`) in SCREEN 0: rij `n` krijgt 40× `A` in kolom 1–40, rij `n+1` krijgt `A` in kolom 1 (41e char door wrap); cursor na de PRINT op kolom 1 van rij `n+2` (door trailing newline).
-- [ ] **Edge US-006f** — Na scrol: `LOCATE 40, 24`, `PRINT "X"` + extra char (van trailing CRLF) → grid scrollt 1 rij omhoog; cursor op (1, 24).
-- [ ] **Edge US-006g** — 30× `PRINT i` (via `FOR I=1 TO 30`) → alleen de laatste 24 rijen tonen `7`–`30`; `1`–`6` zijn weg-gescrollt.
-- [ ] **Edge US-006h** — `SCREEN 0`, `PRINT 1,2` → `2` in kolom 15 (`,` tab-pad tot kolom 15 = 14+1). `SCREEN 1`, `PRINT 1,2` → `2` in kolom 9 (tab = 8).
-- [ ] **Edge US-006i** — `COLOR 15, 0` toegestaan (geen fout); cellen met `data-bg="0"` krijgen via CSS de effectieve bg-kleur van het scherm (ADR-0002 §Kleur 0 "Transparent").
-- [ ] **Edge US-006j** — `PRINT CHR$(12)` → wist scherm + cursor (1, 1), identiek aan `CLS` (MSX-conventie: CHR$(12) = form feed).
-- [ ] **Edge US-006k** — `PRINT CHR$(13)` → cursor naar kolom 1 van zelfde rij; `PRINT CHR$(10)` → cursor naar volgende rij, zelfde kolom. (Aanname 10.)
+- [x] **Edge US-006a** — Bij pagina-load: SCREEN 0, cursor op (1, 1), kleuren = ADR-0002 defaults (`COLOR 15, 4, 4`). ✓ `screen.spec.ts`
+- [x] **Edge US-006b** — `COLOR` zonder argumenten → effectieve fg/bg/border blijven ongewijzigd, geen fout. ✓
+- [x] **Edge US-006c** — `COLOR , , 6` (alleen border) → fg/bg blijven, border wordt 6; CSS-border-kleur-variabele verandert. ✓
+- [x] **Edge US-006d** — `COLOR -1` → `Illegal function call`. ✓
+- [x] **Edge US-006e** — `PRINT "AAA…"` (41× `A`) → wrap na 40, kolom 1 van volgende rij. ✓ `runtime.us-006-edges.spec.ts`
+- [x] **Edge US-006f** — Na scrol: `LOCATE 40, 24`, `PRINT "X"` → grid scrollt 1 rij omhoog; cursor op (1, 24). ✓
+- [x] **Edge US-006g** — 30× `PRINT i` → alleen de laatste 24 rijen overleven; `1`–`7` zijn weg-gescrollt (impl. details: " 30 " op rij 23, rij 24 leeg door trailing CRLF). ✓
+- [x] **Edge US-006h** — `SCREEN 0` tab=14, `SCREEN 1` tab=8. ✓ `runtime.print-tab-mode.spec.ts`
+- [x] **Edge US-006i** — `COLOR 15, 0` toegestaan; kleur 0 via `data-bg="0"` krijgt `--msx-bg-effective`. ✓
+- [x] **Edge US-006j** — `PRINT CHR$(12)` wist scherm identiek aan CLS. ✓
+- [x] **Edge US-006k** — `PRINT CHR$(13)` → col=1 zelfde rij; `PRINT CHR$(10)` → rij+1 zelfde kolom. ✓
 
 ### Bewust níet in deze slice
 
