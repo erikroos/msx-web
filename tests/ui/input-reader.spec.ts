@@ -391,7 +391,10 @@ describe('input-reader — onReplCommit callback (debug-panel-herstel)', () => {
     dispatchKey('Enter');
 
     expect(spy).toHaveBeenCalledTimes(1);
-    const [source, trace] = spy.mock.calls[0] as [string, { tokens: unknown; ast: unknown; result: unknown }];
+    const [source, trace] = spy.mock.calls[0] as [
+      string,
+      { tokens: unknown; ast: unknown; result: unknown },
+    ];
     expect(source).toBe('PRINT 2+2');
     expect(trace.tokens).not.toBeNull();
     expect(trace.ast).not.toBeNull();
