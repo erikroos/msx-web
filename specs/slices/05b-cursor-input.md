@@ -1,6 +1,6 @@
 # Slice 5b — Cursor-based input in het grid
 
-> **Status: opgeleverd** (2026-12-12). Alle AC-012.1..10 + edges US-012a..h afgevinkt. 503/503 tests groen; typecheck + lint schoon. Chrome-handmatig: boot-regel, typen, Enter, PRINT, cursor-sprite zichtbaar, perf `FOR I=1 TO 10000:PRINT I:NEXT` = 139 ms (ruim onder BR-11 2 s). Code-review + Firefox-check: openstaand.
+> **Status: opgeleverd** (2026-12-12). Alle AC-012.1..10 + edges US-012a..h afgevinkt. 507/507 tests groen; typecheck + lint schoon; GH Pages CI (commit `df19f21`) succesvol. Chrome-handmatig: boot-regel, typen, Enter, PRINT, cursor-sprite zichtbaar, perf `FOR I=1 TO 10000:PRINT I:NEXT` = 139 ms (ruim onder BR-11 2 s), Esc stopt `10 GOTO 10` binnen 6 ms. Code-review (9 bevindingen, 4 important + 5 nit, allemaal verwerkt in commit `72fa2ad`). Firefox-check: openstaand bij gebruiker.
 >
 > Vervolg op slice 5a (`05a-grid-screen-statements.md`). Introduceert BR-26 en ADR-0007; schrapt BR-20 inherent.
 
