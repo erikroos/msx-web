@@ -56,7 +56,10 @@ met AI-agents, in dezelfde stijl als `recepten-app`.
 - **Echte MSX-hardware-emulatie:** geen Z80-CPU, geen VDP, geen PSG, geen
   sprites, geen cartridges, geen diskette, geen printer. (Later eventueel via
   WebMSX of blueMSX-wasm onder dezelfde schil; dat is géén onderdeel van dit
-  project.)
+  project. Een niet-bindende verkenning van wat een VDP-/PSG-uitbreiding zou
+  kosten — gemotiveerd door een concreet voorbeeld uit 1986 — staat in
+  [`03-plan.md § Lange-termijn verkenning — Cavia Race`](03-plan.md). Die
+  verkenning verandert niets aan deze scope-regel.)
 - **`.CAS` tape-images** en **getokeniseerde (binary) `.BAS`-bestanden** —
   alleen ASCII `.BAS`.
 - **Model-specifieke BASIC-uitbreidingen** (MSX2/2+/TurboR): screen-modes

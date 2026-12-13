@@ -137,3 +137,33 @@ Gereviewd door een verse general-purpose subagent, op basis van `CLAUDE.md`, `00
 | K9 | BR-17 alleen aan slice 1 toegewezen | Slice 3 BR-kolom noemt BR-17 (`LIST`-normalisatie) expliciet; parser-case-insens blijft slice 1. |
 | K10 | Fase-1-open-vragen niet terug-genoemd | Open vragen in dit doc eindigt met expliciete terug-verwijzing naar `01-functional.md`. |
 | K11 | `DIM`/`REM` zonder slice-allocatie | Slice 3 AC-kolom noemt `DIM` en `REM` als parse-only no-ops. |
+
+---
+
+## Lange-termijn verkenning — Cavia Race (buiten fase 1, geen commitment)
+
+Op 2026-12-13 vroeg de gebruiker naar het programma **"Cavia Race"** uit *Basic programma's voor MSX computers* (Kluwer Technische Boeken, 1986; auteursrechtelijk beschermd, geen open licentie — zie [00-product.md Out-of-scope §"Importeren van auteursrechtelijk beschermde listings"](00-product.md)). Een inventarisatie van wat zo'n typisch SCREEN 2-spel nodig heeft, is hieronder vastgelegd zodat we weten wat *gezien* is maar **nog niet** in scope staat. Dit document maakt deze functies niet in-scope; dat vereist een expliciete fase-0-wijziging + nieuwe US's + ADR-ronde.
+
+### Benodigde uitbreidingen (globaal, op volgorde van afhankelijkheid)
+
+1. **Graphics-mode SCREEN 2** — 256×192 bitmap, 16-kleuren TMS9918-palet. Nieuwe renderer-backend (canvas 2D naast huidige grid-renderer). Raakt `src/screen/*` fundamenteel.
+2. **Graphics-primitieven** — `LINE`, `PSET`, `PRESET`, `CIRCLE`, `PAINT`; `COLOR fg,bg,border` ook in graphics-context; eventueel `VDP()`, `VPEEK`, `VPOKE`.
+3. **Sprites** — `SPRITE$(n) = "bitpattern"`, `PUT SPRITE n,(x,y),kleur,patroon`, `SPRITE ON/OFF`, botsingsdetectie. VDP-sprite-tabel-emulatie (max 32 sprites, 4 per scanline op MSX1).
+4. **Game-input** — `STICK(n)` (joystick/cursor-richting 0–8), `STRIG(n)` (fire-knop). `INKEY$` bestaat nog niet; mogelijk hier erbij.
+5. **Geluid** — `PLAY "mml-string"` (MML-parser) en/of `SOUND reg,waarde` (directe PSG AY-3-8910-registers). Nieuwe audio-backend (Web Audio API).
+6. **Scheduler voor animatie** — 60 Hz frame-loop i.p.v. huidige event-driven tick; `ON INTERVAL=n GOSUB` (timer-interrupt); `TIME`-systeemvariabele.
+7. **Klein spul** — `KEY OFF`, computed `ON x GOTO lijst` (als nog niet aanwezig), `DEF FN` (als nodig).
+
+### Impact op bestaande specs
+
+- **Fase 0**: huidige out-of-scope-regels ("geen VDP, geen PSG, geen sprites, geen geluid") zouden **omgedraaid** moeten worden. Vereist fase-0-wijziging én ADR (bv. "ADR-00XX: Emulatie-diepte verhogen naar SCREEN 2 + sprites + PSG"). Alternatief: WebMSX of blueMSX-wasm inhuren achter dezelfde schil (nu óók als optie genoemd in fase 0).
+- **Fase 2**: huidige renderer-architectuur (text-grid) heeft geen hook voor pixel-buffer. Een tweede backend-interface naast de bestaande. Audio-stack is er helemaal niet.
+- **Fase 3**: minimaal 3–5 nieuwe slices (SCREEN 2 + primitieven → sprites → game-input → geluid → timer-scheduler). Niet triviaal naast lopende fase-1-slices te plannen; eerder een eigen fase (4 of 5).
+
+### Juridisch (herhaald voor zichtbaarheid)
+
+Cavia Race letterlijk overnemen in deze publieke repo of op een publieke demo = inbreuk zonder toestemming Kluwer/auteur. Zelf intypen voor privégebruik = thuiskopie-exceptie (art. 16c Aw). Techniek/speelidee opnieuw implementeren = vrij (ideeën niet beschermd). **Deze repo neemt geen beschermde listings op**, consistent met fase 0.
+
+### Status
+
+Verkenning, 2026-12-13. Geen slice, geen ADR, geen gewijzigde scope. Als later besloten wordt dit op te pakken: start met expliciete fase-0-herziening en user-akkoord.
