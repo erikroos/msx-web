@@ -36,13 +36,13 @@ export function programToSource(program: Program): string {
   return lines.join('\n');
 }
 
-/** SAVE-pad. Throws MsxError. */
+/** SAVE-pad. Throws MsxError. Returns de genormaliseerde naam bij succes. */
 export function doSave(
   program: Program,
   rawName: unknown,
   store: TapeStore,
   clock: () => Date,
-): void {
+): string {
   const name = normalizeTapeName(rawName);
   const entry: TapeEntry = {
     source: programToSource(program),
@@ -54,10 +54,11 @@ export function doSave(
     if (e instanceof TapeQuotaError) throw deviceIoError();
     throw e;
   }
+  return name;
 }
 
-/** LOAD-pad: atomic reload. Throws MsxError. */
-export function doLoad(rawName: unknown, store: TapeStore, program: Program): void {
+/** LOAD-pad: atomic reload. Throws MsxError. Returns de genormaliseerde naam bij succes. */
+export function doLoad(rawName: unknown, store: TapeStore, program: Program): string {
   const name = normalizeTapeName(rawName);
   let entry: TapeEntry;
   try {
@@ -85,4 +86,5 @@ export function doLoad(rawName: unknown, store: TapeStore, program: Program): vo
   }
   program.clear();
   for (const p of parsed) program.set(p.line, p.stmts);
+  return name;
 }

@@ -81,7 +81,10 @@ export function tokenize(source: string): Token[] {
   while (i < n) {
     const ch = source.charAt(i);
 
-    if (ch === ' ' || ch === '\t') {
+    if (ch === ' ' || ch === '\t' || ch === '\r') {
+      // '\r' wordt stilzwijgend geskipt zodat CRLF-bronnen (clipboard-paste,
+      // `.BAS`-upload in slice 6c, toekomstige MERGE) niet breken. Slice 6b
+      // bijvangst (B7 uit spec-review).
       i++;
       continue;
     }

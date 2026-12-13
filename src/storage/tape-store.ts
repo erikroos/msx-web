@@ -9,10 +9,27 @@ export interface TapeEntry {
   savedAt: string;
 }
 
+/**
+ * Lichtgewicht meta-info per entry, voor het bibliotheekpaneel.
+ * `size` is UTF-8-bytes van `source`; bij corrupte entries 0.
+ */
+export interface TapeEntryMeta {
+  name: string;
+  savedAt: string;
+  size: number;
+  corrupt: boolean;
+}
+
 export interface TapeStore {
   save(name: string, entry: TapeEntry): void;
   load(name: string): TapeEntry;
   remove(name: string): void;
+  list(): TapeEntryMeta[];
+  subscribe(listener: () => void): () => void;
+}
+
+export function getSize(entry: TapeEntry): number {
+  return new Blob([entry.source]).size;
 }
 
 /** Adapter-eigen errors; runtime vertaalt ze naar MSX-errors. */
@@ -47,6 +64,7 @@ function validEntryShape(obj: unknown): obj is TapeEntry {
 
 export class LocalStorageTapeStore implements TapeStore {
   private storage: Storage;
+  private listeners = new Set<() => void>();
 
   constructor(storage: Storage = window.localStorage) {
     this.storage = storage;
@@ -57,10 +75,10 @@ export class LocalStorageTapeStore implements TapeStore {
     const json = JSON.stringify(entry);
     try {
       this.storage.setItem(key, json);
-    } catch (e) {
-      // Elk setItem-falen wordt behandeld als quota-vol (meestal is dat ook zo).
+    } catch (_e) {
       throw new TapeQuotaError();
     }
+    this.notify();
   }
 
   load(name: string): TapeEntry {
@@ -81,27 +99,102 @@ export class LocalStorageTapeStore implements TapeStore {
 
   remove(name: string): void {
     this.storage.removeItem(KEY_PREFIX + name);
+    this.notify();
+  }
+
+  list(): TapeEntryMeta[] {
+    const metas: TapeEntryMeta[] = [];
+    for (let i = 0; i < this.storage.length; i++) {
+      const key = this.storage.key(i);
+      if (key === null || !key.startsWith(KEY_PREFIX)) continue;
+      const name = key.slice(KEY_PREFIX.length);
+      const raw = this.storage.getItem(key);
+      // Tolerant pad: niet via load(), zodat corrupte entries wél in de lijst komen.
+      if (raw === null) continue;
+      try {
+        const parsed = JSON.parse(raw) as unknown;
+        if (!validEntryShape(parsed)) {
+          metas.push({ name, savedAt: '', size: 0, corrupt: true });
+        } else {
+          metas.push({
+            name,
+            savedAt: parsed.savedAt,
+            size: getSize(parsed),
+            corrupt: false,
+          });
+        }
+      } catch {
+        metas.push({ name, savedAt: '', size: 0, corrupt: true });
+      }
+    }
+    metas.sort((a, b) => a.name.localeCompare(b.name));
+    return metas;
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private notify(): void {
+    for (const l of this.listeners) l();
   }
 }
 
 /** In-memory stub voor tests; kan opt-in errors throwen. */
 export class InMemoryTapeStore implements TapeStore {
   private entries = new Map<string, TapeEntry>();
+  /** Keys van entries die bij list() als corrupt moeten verschijnen. */
+  readonly corruptEntries = new Set<string>();
+  private listeners = new Set<() => void>();
   /** Zet op 'quota' om elke save te laten throwen. */
   throwOnSave: 'quota' | null = null;
 
   save(name: string, entry: TapeEntry): void {
     if (this.throwOnSave === 'quota') throw new TapeQuotaError();
     this.entries.set(name, entry);
+    this.notify();
   }
 
   load(name: string): TapeEntry {
+    if (this.corruptEntries.has(name)) throw new TapeCorruptError(`corrupt: ${name}`);
     const e = this.entries.get(name);
     if (!e) throw new TapeMissingError(name);
     return e;
   }
 
   remove(name: string): void {
-    this.entries.delete(name);
+    const had = this.entries.delete(name);
+    this.corruptEntries.delete(name);
+    if (had) this.notify();
+  }
+
+  list(): TapeEntryMeta[] {
+    const metas: TapeEntryMeta[] = [];
+    const seen = new Set<string>();
+    for (const [name, entry] of this.entries) {
+      if (this.corruptEntries.has(name)) {
+        metas.push({ name, savedAt: '', size: 0, corrupt: true });
+      } else {
+        metas.push({ name, savedAt: entry.savedAt, size: getSize(entry), corrupt: false });
+      }
+      seen.add(name);
+    }
+    // Corrupte entries die GEEN echte entry hebben (test-seed) komen ook in de lijst.
+    for (const name of this.corruptEntries) {
+      if (seen.has(name)) continue;
+      metas.push({ name, savedAt: '', size: 0, corrupt: true });
+    }
+    metas.sort((a, b) => a.name.localeCompare(b.name));
+    return metas;
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private notify(): void {
+    for (const l of this.listeners) l();
   }
 }

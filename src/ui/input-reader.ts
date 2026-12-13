@@ -43,6 +43,13 @@ export interface InputReader {
   setOnStop(cb: () => void): void;
   /** Stop lopende runProgram (Esc + stop-button-click gaan hier door heen). */
   abort(): void;
+  /**
+   * Voer een REPL-regel uit alsof de gebruiker hem typte + Enter indrukte.
+   * Schrijft `line` + CRLF op het scherm, draait runtime.run, echoed err-text
+   * en emit Ok. Alleen geldig in REPL-mode; anders no-op. Bron: panel-klik
+   * (ADR-0009 optie B).
+   */
+  runReplLine(line: string): void;
 }
 
 const CR = 13;
@@ -381,5 +388,26 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
       onStop = cb;
     },
     abort,
+    runReplLine(line) {
+      // Alleen zinvol in REPL-mode. Negeer stilzwijgend bij run/input zodat
+      // paneel-klik tijdens RUN niets kapotmaakt.
+      if (mode !== 'repl') return;
+      // Echo de regel alsof de user hem typte, gevolgd door Enter-CRLF.
+      screen.writeString(`${line}\r\n`);
+      const { result, trace } = runtime.runWithTrace(line);
+      onReplCommit(line, trace);
+      if (result?.kind === 'async') {
+        // Panel levert geen async-statements (LOAD is sync); safeguard: start niets.
+        emitOk();
+        return;
+      }
+      if (result !== null) {
+        screen.writeString(result.text);
+        if (!(result.kind === 'out' && result.continuation)) {
+          screen.writeString('\r\n');
+        }
+      }
+      emitOk();
+    },
   };
 }

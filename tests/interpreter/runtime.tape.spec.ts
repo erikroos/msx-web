@@ -182,6 +182,8 @@ describe('runtime SAVE/LOAD/CSAVE/CLOAD — AC-007.* + edges', () => {
           throw new TapeCorruptError('bad');
         },
         remove: () => {},
+        list: () => [],
+        subscribe: () => () => {},
       };
       const rt = createRuntime({ tapeStore: throwing, clock });
       const r = rt.run('LOAD "CAS:X"');

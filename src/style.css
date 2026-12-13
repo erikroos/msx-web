@@ -27,11 +27,135 @@ body {
   color: #ffffff;
 }
 
+#layout {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(220px, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  #layout {
+    grid-template-columns: 1fr;
+  }
+}
+
 #app {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   max-width: 80ch;
+}
+
+/* Bibliotheekpaneel (slice 6b) */
+#library-panel {
+  background: #1a1a1a;
+  border: 1px solid #444;
+  border-radius: 4px;
+  padding: 0.75rem;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  color: #ddd;
+  max-width: 320px;
+}
+
+#library-panel h2 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1rem;
+  color: var(--msx-15);
+  border-bottom: 1px solid #333;
+  padding-bottom: 0.25rem;
+}
+
+.library-empty {
+  color: #888;
+  font-style: italic;
+  margin: 0.5rem 0;
+}
+
+.library-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.library-item {
+  display: flex;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.library-load {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  gap: 0 0.5rem;
+  align-items: baseline;
+  background: #2a2a2a;
+  border: 1px solid #444;
+  border-radius: 3px;
+  color: #ddd;
+  font-family: inherit;
+  font-size: 0.85rem;
+  padding: 0.4rem 0.5rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.library-load:hover,
+.library-load:focus-visible {
+  background: #333;
+  border-color: #666;
+  outline: none;
+}
+
+.library-name {
+  font-weight: bold;
+  color: var(--msx-15);
+}
+
+.library-size {
+  color: #999;
+  font-size: 0.75rem;
+  justify-self: end;
+}
+
+.library-date {
+  grid-column: 1 / -1;
+  color: #888;
+  font-size: 0.7rem;
+}
+
+.library-warn {
+  color: var(--msx-9);
+  font-size: 0.9rem;
+}
+
+.library-item-corrupt .library-load {
+  border-color: var(--msx-8);
+  opacity: 0.8;
+}
+
+.library-delete {
+  background: #2a2a2a;
+  border: 1px solid #444;
+  border-radius: 3px;
+  color: #888;
+  font-family: inherit;
+  font-size: 1rem;
+  width: 2rem;
+  cursor: pointer;
+}
+
+.library-delete:hover,
+.library-delete:focus-visible {
+  background: var(--msx-8);
+  color: #fff;
+  border-color: var(--msx-8);
+  outline: none;
 }
 
 /* MSX-scherm — tekst-grid met border (BR-25) + cursor-sprite (slice 5b) */

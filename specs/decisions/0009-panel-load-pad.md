@@ -1,6 +1,6 @@
 ## ADR-0009 — Panel-LOAD-pad + observability-model
 
-- **Status:** voorgesteld (2026-12-13; wacht op gebruikers-akkoord op slice-doc 6b concept-r2 + optie B)
+- **Status:** geaccepteerd (2026-12-13, gebruikers-akkoord op slice-doc 6b concept-r2 + optie B)
 - **Datum:** 2026-12-13
 
 ## Context

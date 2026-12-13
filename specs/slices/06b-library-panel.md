@@ -1,8 +1,6 @@
 # Slice 6b — Bibliotheekpaneel (UI)
 
-> **Status: concept-r2** (2026-12-13). Spec-review verwerkt (11 blockers; zie review-tabel onderaan). Scope versmald van "US-008 + US-009" naar alleen **US-008 + `lastProgramName`-infrastructuur** per gebruikers-akkoord (B4). `.BAS`-import/export verschuift naar slice 6c.
->
-> Wacht op gebruikers-akkoord op concept-r2 + ADR-0009 vóór bouw.
+> **Status: opgeleverd** (2026-12-13). Spec-review verwerkt; gebruikers-akkoord op concept-r2 + ADR-0009 ontvangen; TDD + handmatige browser-check gedaan. 596 tests groen. Scope versmald van "US-008 + US-009" naar alleen **US-008 + `lastProgramName`-infrastructuur + CRLF-bijvangst in lexer** per gebruikers-akkoord (B4). `.BAS`-import/export staat in slice 6c (stub).
 
 ## Doel
 
@@ -19,14 +17,14 @@ Dit slice legt ook de `lastProgramName`-infrastructuur neer (storage-adapter + r
 
 ## Acceptance criteria
 
-- [ ] **AC-008.1** — Met minstens één bewaard programma → paneel toont lijst met naam + datum + grootte-in-bytes per item.
-- [ ] **AC-008.2** — Klik op lijstitem `DEMO` → runtime laadt het programma (effect identiek aan `LOAD "CAS:DEMO"`); in de REPL verschijnt `LOAD "CAS:DEMO"` + `Ok` (of `Device I/O error` + `Ok` bij foutpad). Verifieerbaar via terminal-grid-inhoud én runtime-program-state.
-- [ ] **AC-008.3** — Klik op verwijder-icoon + bevestigen → entry verdwijnt uit paneel én uit `localStorage`; daarna is `LOAD "CAS:DEMO"` een `Device I/O error`.
-- [ ] **AC-last-program-name-save** — Na succesvolle `SAVE "CAS:FOO"` → `lastProgramNameStore.get() === 'FOO'`.
-- [ ] **AC-last-program-name-load** — Na succesvolle `LOAD "CAS:FOO"` → `lastProgramNameStore.get() === 'FOO'`.
-- [ ] **AC-last-program-name-new** — Na `NEW` → `lastProgramNameStore.get() === ''` (BR-15-geest: NEW wist runtime-state, inclusief deze; B9).
-- [ ] **AC-subscribe-save** — SAVE in de REPL triggert `tapeStore`-listeners → paneel refresht met de nieuwe entry zonder user-actie.
-- [ ] **AC-list-corrupt** — Corrupte `localStorage`-entry (geknoei via devtools) in `list()` → `{ name, savedAt: '', size: 0, corrupt: true }`; paneel toont de entry met een waarschuwingsmarkering; klik erop → `Device I/O error` via `LOAD`-pad.
+- [x] **AC-008.1** — Met minstens één bewaard programma → paneel toont lijst met naam + datum + grootte-in-bytes per item.
+- [x] **AC-008.2** — Klik op lijstitem `DEMO` → runtime laadt het programma (effect identiek aan `LOAD "CAS:DEMO"`); in de REPL verschijnt `LOAD "CAS:DEMO"` + `Ok` (of `Device I/O error` + `Ok` bij foutpad). Verifieerbaar via terminal-grid-inhoud én runtime-program-state.
+- [x] **AC-008.3** — Klik op verwijder-icoon + bevestigen → entry verdwijnt uit paneel én uit `localStorage`; daarna is `LOAD "CAS:DEMO"` een `Device I/O error`.
+- [x] **AC-last-program-name-save** — Na succesvolle `SAVE "CAS:FOO"` → `lastProgramNameStore.get() === 'FOO'`.
+- [x] **AC-last-program-name-load** — Na succesvolle `LOAD "CAS:FOO"` → `lastProgramNameStore.get() === 'FOO'`.
+- [x] **AC-last-program-name-new** — Na `NEW` → `lastProgramNameStore.get() === ''` (BR-15-geest: NEW wist runtime-state, inclusief deze; B9).
+- [x] **AC-subscribe-save** — SAVE in de REPL triggert `tapeStore`-listeners → paneel refresht met de nieuwe entry zonder user-actie.
+- [x] **AC-list-corrupt** — Corrupte `localStorage`-entry (geknoei via devtools) in `list()` → `{ name, savedAt: '', size: 0, corrupt: true }`; paneel toont de entry met een waarschuwingsmarkering; klik erop → `Device I/O error` via `LOAD`-pad.
 
 ## Edges
 

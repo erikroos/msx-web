@@ -1,3 +1,7 @@
+import {
+  type LastProgramNameStore,
+  LocalStorageLastProgramNameStore,
+} from '../storage/last-program-name';
 import { LocalStorageTapeStore, type TapeStore } from '../storage/tape-store';
 import { DataTable } from './data';
 import {
@@ -32,6 +36,7 @@ import { Variables } from './variables';
 export interface CreateRuntimeOptions {
   tapeStore?: TapeStore;
   clock?: () => Date;
+  lastProgramNameStore?: LastProgramNameStore;
 }
 
 export type RunResult =
@@ -86,6 +91,8 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   let screenApi: ScreenApi | null = null;
   const tapeStore: TapeStore = options?.tapeStore ?? new LocalStorageTapeStore();
   const clock: () => Date = options?.clock ?? (() => new Date());
+  const lastProgramNameStore: LastProgramNameStore =
+    options?.lastProgramNameStore ?? new LocalStorageLastProgramNameStore();
 
   const emit = (text: string, kind: 'out' | 'err', continuation = false): void => {
     for (const cb of outputCbs) cb(text, kind, continuation);
@@ -272,15 +279,18 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
       case 'New':
         program.clear();
         variables.clear();
+        lastProgramNameStore.set('');
         return null;
       case 'Save': {
         const rawName = evaluate(stmt.name, variables);
-        doSave(program, rawName, tapeStore, clock);
+        const name = doSave(program, rawName, tapeStore, clock);
+        lastProgramNameStore.set(name);
         return null;
       }
       case 'Load': {
         const rawName = evaluate(stmt.name, variables);
-        doLoad(rawName, tapeStore, program);
+        const name = doLoad(rawName, tapeStore, program);
+        lastProgramNameStore.set(name);
         return null;
       }
       case 'Goto':
