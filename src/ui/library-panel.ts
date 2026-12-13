@@ -46,7 +46,7 @@ export function mountLibraryPanel(doc: Document, options: LibraryPanelOptions): 
 
   function refresh(): void {
     const metas = options.tapeStore.list();
-    el.innerHTML = '';
+    el.replaceChildren();
     const header = doc.createElement('h2');
     header.textContent = 'Bibliotheek';
     el.appendChild(header);
@@ -76,7 +76,6 @@ export function mountLibraryPanel(doc: Document, options: LibraryPanelOptions): 
     loadBtn.type = 'button';
     loadBtn.className = 'library-load';
     loadBtn.setAttribute('aria-label', `Laad ${meta.name}`);
-    loadBtn.innerHTML = '';
     const nameEl = doc.createElement('span');
     nameEl.className = 'library-name';
     nameEl.textContent = meta.name;
@@ -127,7 +126,7 @@ export function mountLibraryPanel(doc: Document, options: LibraryPanelOptions): 
     unmount() {
       if (unsubStore) unsubStore();
       unsubStore = null;
-      el.innerHTML = '';
+      el.replaceChildren();
     },
   };
 }
