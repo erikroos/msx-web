@@ -22,6 +22,7 @@ describe('parser — INPUT', () => {
     expect(s).toEqual({
       kind: 'Input',
       promptString: null,
+      promptSeparator: null,
       vars: [{ name: 'A', isString: false }],
     });
   });
@@ -31,15 +32,27 @@ describe('parser — INPUT', () => {
     expect(s).toEqual({
       kind: 'Input',
       promptString: null,
+      promptSeparator: null,
       vars: [{ name: 'N$', isString: true }],
     });
   });
 
-  it('INPUT "NAAM? ", N$ → prompt + string-var', () => {
+  it('INPUT "NAAM? ", N$ → prompt + string-var (komma-variant)', () => {
     const s = parseDirect('INPUT "NAAM? ", N$');
     expect(s).toEqual({
       kind: 'Input',
       promptString: 'NAAM? ',
+      promptSeparator: ',',
+      vars: [{ name: 'N$', isString: true }],
+    });
+  });
+
+  it('INPUT "NAAM";N$ → prompt + string-var (puntkomma-variant, slice 6d)', () => {
+    const s = parseDirect('INPUT "NAAM";N$');
+    expect(s).toEqual({
+      kind: 'Input',
+      promptString: 'NAAM',
+      promptSeparator: ';',
       vars: [{ name: 'N$', isString: true }],
     });
   });
@@ -49,6 +62,7 @@ describe('parser — INPUT', () => {
     expect(s).toEqual({
       kind: 'Input',
       promptString: null,
+      promptSeparator: null,
       vars: [
         { name: 'A', isString: false },
         { name: 'B', isString: false },
@@ -62,6 +76,10 @@ describe('parser — INPUT', () => {
 
   it('INPUT A, → trailing komma → Syntax error (Edge US-004h)', () => {
     expect(() => parseDirect('INPUT A,')).toThrowError(/Syntax error/);
+  });
+
+  it('INPUT "p"N$ zonder scheider → Syntax error (Edge US-004d)', () => {
+    expect(() => parseDirect('INPUT "p"N$')).toThrowError(/Syntax error/);
   });
 });
 

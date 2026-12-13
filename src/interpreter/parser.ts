@@ -60,7 +60,13 @@ export type Stmt =
   | { kind: 'New' }
   | { kind: 'Dim' }
   | { kind: 'Rem'; text: string }
-  | { kind: 'Input'; promptString: string | null; vars: InputVar[] }
+  | {
+      kind: 'Input';
+      promptString: string | null;
+      /** Scheidingsteken tussen prompt en vars: ';' voegt auto-"? " toe, ',' niet. null = geen prompt-string. */
+      promptSeparator: ',' | ';' | null;
+      vars: InputVar[];
+    }
   | { kind: 'Data'; items: DataItem[] }
   | { kind: 'Read'; vars: InputVar[] }
   | { kind: 'Restore'; lineNumber: number | null }
@@ -304,13 +310,18 @@ export function parse(tokens: Token[]): ParseResult {
   function parseInput(): Stmt {
     advance(); // INPUT
     let promptString: string | null = null;
+    let promptSeparator: ',' | ';' | null = null;
     const first = peek();
     if (first.kind === 'STRING') {
       advance();
       promptString = first.value;
-      const comma = peek();
-      if (comma.kind !== 'OP' || comma.op !== ',') throw syntaxError();
-      advance();
+      const sep = peek();
+      if (sep.kind === 'OP' && (sep.op === ',' || sep.op === ';')) {
+        promptSeparator = sep.op;
+        advance();
+      } else {
+        throw syntaxError();
+      }
     }
     const vars: InputVar[] = [];
     while (true) {
@@ -326,7 +337,7 @@ export function parse(tokens: Token[]): ParseResult {
       break;
     }
     if (vars.length === 0) throw syntaxError();
-    return { kind: 'Input', promptString, vars };
+    return { kind: 'Input', promptString, promptSeparator, vars };
   }
 
   function parseData(): Stmt {

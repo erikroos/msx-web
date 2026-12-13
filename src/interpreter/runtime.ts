@@ -78,7 +78,12 @@ export interface InternalRuntime extends Runtime {
   readInto(vars: InputVar[]): void;
   restoreData(lineNumber: number | null): void;
   // INPUT
-  runInput(promptString: string | null, vars: InputVar[], signal: AbortSignal): Promise<void>;
+  runInput(
+    promptString: string | null,
+    promptSeparator: ',' | ';' | null,
+    vars: InputVar[],
+    signal: AbortSignal,
+  ): Promise<void>;
 }
 
 export function createRuntime(options?: CreateRuntimeOptions): Runtime {
@@ -144,13 +149,21 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
       if (dataTable === null) dataTable = new DataTable(program);
       dataTable.restore(lineNumber ?? undefined);
     },
-    runInput: async (promptString, vars, signal) => {
+    runInput: async (promptString, promptSeparator, vars, signal) => {
       if (inputController === null) throw syntaxError();
-      const prompt = promptString === null ? '? ' : `${promptString}? `;
+      // Slice 6d: MSX-authentiek. ';' voegt "? " toe, ',' niet; geen prompt-string → "? ".
+      let prompt: string;
+      if (promptString === null) {
+        prompt = '? ';
+      } else if (promptSeparator === ';') {
+        prompt = `${promptString}? `;
+      } else {
+        prompt = promptString;
+      }
       while (true) {
-        // Prompt wordt NIET als output geëmit (aanname 2, slice-doc): de UI
-        // toont hem als REPL-prefix. Bij commit echoed de UI prompt + input
-        // als één output-regel.
+        // Prompt wordt NIET als output geëmit — de UI schrijft hem direct naar
+        // het grid (zie src/ui/input.ts:30). Deze call geeft hem alleen aan de
+        // InputController zodat die weet wat vóór de cursor staat.
         const result = await inputController.request({ prompt, vars, signal });
         if (result.kind === 'redo') {
           emit(REDO_FROM_START, 'err');

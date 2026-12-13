@@ -56,7 +56,8 @@ export function stringifyStmt(stmt: Stmt): string {
     case 'Input': {
       const varList = stmt.vars.map((v) => v.name.toUpperCase()).join(',');
       if (stmt.promptString === null) return `INPUT ${varList}`;
-      return `INPUT "${stmt.promptString}",${varList}`;
+      // Slice 6d: scheidingsteken terugschrijven voor roundtrip-trouw (SAVE/LOAD).
+      return `INPUT "${stmt.promptString}"${stmt.promptSeparator}${varList}`;
     }
     case 'Data':
       return `DATA ${stmt.items.map(stringifyDataItem).join(',')}`;

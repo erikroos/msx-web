@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { makeTestInputController } from '../../src/interpreter/input-controller';
+import {
+  type InputController,
+  type InputRequest,
+  type InputResult,
+  makeTestInputController,
+} from '../../src/interpreter/input-controller';
 import { createRuntime } from '../../src/interpreter/runtime';
 
 async function runWithInput(
@@ -20,6 +25,41 @@ async function runWithInput(
   return { out, errs };
 }
 
+/** Tracking-wrapper rond makeTestInputController: vangt elke req.prompt op (slice 6d, B3). */
+function trackingInputController(answers: string[]): {
+  controller: InputController;
+  prompts: string[];
+} {
+  const prompts: string[] = [];
+  const inner = makeTestInputController(answers);
+  const controller: InputController = {
+    request(req: InputRequest): Promise<InputResult> {
+      prompts.push(req.prompt);
+      return inner.request(req);
+    },
+  };
+  return { controller, prompts };
+}
+
+async function runCapturingPrompts(
+  lines: string[],
+  answers: string[],
+): Promise<{ out: string[]; errs: string[]; prompts: string[] }> {
+  const rt = createRuntime();
+  const out: string[] = [];
+  const errs: string[] = [];
+  rt.onOutput((text, kind) => {
+    if (kind === 'err') errs.push(text);
+    else out.push(text);
+  });
+  const { controller, prompts } = trackingInputController(answers);
+  rt.setInputController(controller);
+  for (const line of lines) rt.run(line);
+  const ctrl = new AbortController();
+  await rt.runProgram(ctrl.signal);
+  return { out, errs, prompts };
+}
+
 describe('runtime — US-004 INPUT', () => {
   // De prompt wordt door de UI (niet de runtime) als REPL-prefix getoond
   // (aanname 2 slice-doc). Runtime-tests gebruiken de test-stub en zien
@@ -32,13 +72,34 @@ describe('runtime — US-004 INPUT', () => {
     expect(out).toEqual([' 14 ']);
   });
 
-  it('AC-004.2: INPUT "NAAM? ", N$ → user typt ANN → "HI ANN"', async () => {
-    const { out, errs } = await runWithInput(
+  it('AC-004.2 (6d-r2): INPUT "NAAM? ", N$ → prompt exact "NAAM? " (geen dubbel-?)', async () => {
+    const { out, errs, prompts } = await runCapturingPrompts(
       ['10 INPUT "NAAM? ", N$', '20 PRINT "HI " + N$'],
       ['ANN'],
     );
     expect(errs).toEqual([]);
     expect(out).toEqual(['HI ANN']);
+    expect(prompts).toEqual(['NAAM? ']);
+  });
+
+  it('AC-004.6 (6d): INPUT "NAAM";N$ → prompt "NAAM? " (auto-? via ;)', async () => {
+    const { out, errs, prompts } = await runCapturingPrompts(
+      ['10 INPUT "NAAM";N$', '20 PRINT "HI " + N$'],
+      ['ANN'],
+    );
+    expect(errs).toEqual([]);
+    expect(out).toEqual(['HI ANN']);
+    expect(prompts).toEqual(['NAAM? ']);
+  });
+
+  it('AC-004.6-edge (6d): INPUT "Naam? ";N$ → prompt "Naam? ? " (dubbel, MSX-authentiek)', async () => {
+    const { prompts } = await runCapturingPrompts(['10 INPUT "Naam? ";N$'], ['x']);
+    expect(prompts).toEqual(['Naam? ? ']);
+  });
+
+  it('AC-004.7 (6d): INPUT A zonder prompt-string → prompt "? "', async () => {
+    const { prompts } = await runCapturingPrompts(['10 INPUT A'], ['42']);
+    expect(prompts).toEqual(['? ']);
   });
 
   it('AC-004.3: INPUT A → user typt abc → ?Redo from start, dan 5 → " 10 "', async () => {

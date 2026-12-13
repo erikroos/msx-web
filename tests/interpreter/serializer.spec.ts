@@ -14,6 +14,18 @@ describe('serializer — BR-17 canonical form', () => {
     expect(canonical('PRINT 2+2')).toBe('PRINT 2 + 2');
   });
 
+  it('INPUT roundtrip komma-variant (slice 6d)', () => {
+    expect(canonical('INPUT "NAAM? ",N$')).toBe('INPUT "NAAM? ",N$');
+  });
+
+  it('INPUT roundtrip puntkomma-variant (slice 6d)', () => {
+    expect(canonical('INPUT "NAAM";N$')).toBe('INPUT "NAAM";N$');
+  });
+
+  it('INPUT zonder prompt-string', () => {
+    expect(canonical('INPUT A,B')).toBe('INPUT A,B');
+  });
+
   it('PRINT zonder expressie', () => {
     expect(canonical('PRINT')).toBe('PRINT');
   });

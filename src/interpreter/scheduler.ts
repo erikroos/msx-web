@@ -343,7 +343,12 @@ async function executeStmt(
       runtime.restoreData(stmt.lineNumber);
       return { kind: 'next' };
     case 'Input':
-      await runtime.runInput(stmt.promptString, stmt.vars, signalFromRuntime(runtime));
+      await runtime.runInput(
+        stmt.promptString,
+        stmt.promptSeparator,
+        stmt.vars,
+        signalFromRuntime(runtime),
+      );
       return { kind: 'next' };
     case 'Cls':
     case 'Locate':
