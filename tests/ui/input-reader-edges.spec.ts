@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { type Runtime, createRuntime } from '../../src/interpreter/runtime';
 import { ScreenState } from '../../src/screen/screen';
 import { makeInputReader } from '../../src/ui/input-reader';
+import { trackReader } from '../helpers/input-reader-track';
 
 function key(k: string): void {
   window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
@@ -35,7 +36,7 @@ describe('input-reader — edges US-012a..c (slice 5b)', () => {
       screen.writeString(text);
       if (!continuation) screen.writeString('\r\n');
     });
-    makeInputReader({ screen, runtime }).start();
+    trackReader(makeInputReader({ screen, runtime })).start();
   });
 
   it('US-012a: typen voorbij kolom 40 → wrap naar volgende rij (vanaf 1,3)', () => {

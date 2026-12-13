@@ -158,24 +158,25 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
     const { result, trace } = runtime.runWithTrace(line);
     onReplCommit(line, trace);
 
+    // Async-run: emitOk gebeurt in de finally() na runProgram; hier stoppen.
+    if (result?.kind === 'async') {
+      const ctrl = new AbortController();
+      currentCtrl = ctrl;
+      mode = 'run';
+      onRunChange(true);
+      void runtime.runProgram(ctrl.signal).finally(() => {
+        mode = 'repl';
+        onRunChange(false);
+        emitOk();
+        currentCtrl = null;
+      });
+      return;
+    }
+
+    // Sync-pad: schrijf result.text (voor 'out' + 'err') met trailing CRLF,
+    // behalve bij PRINT met continuation (dan voegt emitOk zelf de
+    // impliciete CR toe). Daarna altijd één emitOk.
     if (result !== null) {
-      if (result.kind === 'async') {
-        const ctrl = new AbortController();
-        currentCtrl = ctrl;
-        mode = 'run';
-        onRunChange(true);
-        void runtime.runProgram(ctrl.signal).finally(() => {
-          mode = 'repl';
-          onRunChange(false);
-          emitOk();
-          currentCtrl = null;
-        });
-        return;
-      }
-      // 'out' + 'err' met leading-content gaat buiten de onOutput-pipeline om
-      // als result.text; schrijf het netjes met trailing CRLF (behalve bij
-      // continuation: alleen bij 'out' met continuation=true overslaan —
-      // emitOk voegt dan zelf de impliciete CR toe).
       screen.writeString(result.text);
       if (!(result.kind === 'out' && result.continuation)) {
         screen.writeString('\r\n');

@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ScreenState } from '../../src/screen/screen';
 import { type Terminal, mountTerminal } from '../../src/ui/terminal';
+import { trackReader } from '../helpers/input-reader-track';
+
+function mount(doc: Document): Terminal {
+  const t = mountTerminal(doc);
+  trackReader(t.reader);
+  return t;
+}
 
 function setupDOM(): void {
   document.body.innerHTML = `
@@ -37,7 +44,7 @@ describe('terminal (slice 5c — Ok-protocol)', () => {
   });
 
   it('mount emit boot-regel: MSX-web BASIC / Ok / (lege) met cursor (1,3)', () => {
-    term = mountTerminal(document);
+    term = mount(document);
     expect(rowText(term.screen, 0)).toBe('MSX-web BASIC');
     expect(rowText(term.screen, 1)).toBe('Ok');
     expect(rowText(term.screen, 2)).toBe('');
@@ -45,7 +52,7 @@ describe('terminal (slice 5c — Ok-protocol)', () => {
   });
 
   it('AC-001.1: PRINT 2+2 → ingetypte regel + " 4" + Ok', () => {
-    term = mountTerminal(document);
+    term = mount(document);
     typeString('PRINT 2+2');
     key('Enter');
     expect(rowText(term.screen, 2)).toBe('PRINT 2+2');
@@ -54,7 +61,7 @@ describe('terminal (slice 5c — Ok-protocol)', () => {
   });
 
   it('AC-001.3: PRINT "HELLO" → HELLO output-regel + Ok', () => {
-    term = mountTerminal(document);
+    term = mount(document);
     typeString('PRINT "HELLO"');
     key('Enter');
     expect(rowText(term.screen, 3)).toBe('HELLO');
@@ -62,7 +69,7 @@ describe('terminal (slice 5c — Ok-protocol)', () => {
   });
 
   it('AC-001.11: PRRINT 2+2 → Syntax error + Ok', () => {
-    term = mountTerminal(document);
+    term = mount(document);
     typeString('PRRINT 2+2');
     key('Enter');
     expect(rowText(term.screen, 3)).toBe('Syntax error');
@@ -70,7 +77,7 @@ describe('terminal (slice 5c — Ok-protocol)', () => {
   });
 
   it('programma-regel (10 REM hallo) → geen output, direct Ok', () => {
-    term = mountTerminal(document);
+    term = mount(document);
     typeString('10 REM hallo');
     key('Enter');
     expect(rowText(term.screen, 2)).toBe('10 REM hallo');
@@ -78,7 +85,7 @@ describe('terminal (slice 5c — Ok-protocol)', () => {
   });
 
   it('twee opeenvolgende Enters leveren Ok-regels op opvolgende rijen', () => {
-    term = mountTerminal(document);
+    term = mount(document);
     typeString('PRINT 2+2');
     key('Enter');
     typeString('PRINT "HELLO"');

@@ -55,7 +55,7 @@ _
 
 - [x] **US-013a** — Scrolling na veel Ok-regels: `inputStart` schuift via scroll-event (5b-dekking blijft geldig). ✓
 - [x] **US-013b** — Enter op lege regel = AC-013.7. ✓
-- [x] **US-013c** — Direct-mode `PRINT "A";` + Enter → impliciete CR + Ok op volgende regel. ✓ `input-reader.spec.ts`
+- [x] **US-013c** — Commando met trailing-`;`-PRINT in zowel direct-mode (`PRINT "A";` + Enter) als RUN-mode (`10 PRINT "A";` + RUN): `A` wordt geschreven zonder trailing CRLF (onOutput honoreert `continuation=true`), cursor eindigt op kolom ≠ 1. emitOk's impliciete `\r\n` vangt beide gevallen af onafhankelijk van of het via de REPL- of RUN-weg komt, dan `Ok\r\n` + lege regel. ✓ `input-reader.spec.ts`
 
 ## Aannames
 

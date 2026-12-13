@@ -1,25 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Runtime, createRuntime } from '../../src/interpreter/runtime';
 import { ScreenState } from '../../src/screen/screen';
 import { type InputReader, makeInputReader } from '../../src/ui/input-reader';
-
-// Globale lijst met readers die in deze file gestart zijn: na elke test
-// stoppen we ze alle om window-keydown-listeners op te schonen (anders
-// ontvangen opgebouwde readers alle keydowns in volgende tests → dubbele
-// Break-regels e.d.).
-const activeReaders: InputReader[] = [];
-
-function trackReader(r: InputReader): InputReader {
-  activeReaders.push(r);
-  return r;
-}
-
-afterEach(() => {
-  while (activeReaders.length > 0) {
-    const r = activeReaders.pop();
-    r?.stop();
-  }
-});
+import { trackReader } from '../helpers/input-reader-track';
 
 function key(k: string, extra: KeyboardEventInit = {}): KeyboardEvent {
   return new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...extra });
@@ -443,7 +426,8 @@ describe('input-reader — Ok-protocol edges (slice 5c)', () => {
     expect(reader.getMode()).toBe('run');
     dispatchKey('Escape');
     // Wacht tot runProgram eindigt én de Break-regel én Ok in het grid staan.
-    const deadline = Date.now() + 500;
+    // Deadline ruim (2s, in lijn met BR-11-perf) om CI-load te verdragen.
+    const deadline = Date.now() + 2000;
     const seesOk = (): boolean => {
       for (let r = 0; r < 24; r++) {
         if (rowText(screen, r) === 'Break in 10' && rowText(screen, r + 1) === 'Ok') return true;

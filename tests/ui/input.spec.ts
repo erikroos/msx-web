@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ScreenState } from '../../src/screen/screen';
 import { type Terminal, mountTerminal } from '../../src/ui/terminal';
+import { trackReader } from '../helpers/input-reader-track';
+
+function mount(doc: Document): Terminal {
+  const t = mountTerminal(doc);
+  trackReader(t.reader);
+  return t;
+}
 
 function setupDOM(): void {
   document.body.innerHTML = `
@@ -37,7 +44,7 @@ describe('UI — INPUT (slice 5b: grid-cursor-input)', () => {
   });
 
   it('INPUT N$ → prompt "?" in grid, Enter commit, PRINT "HI "+N$ volgt', async () => {
-    term = mountTerminal(document);
+    term = mount(document);
     typeString('10 INPUT N$');
     key('Enter');
     typeString('20 PRINT "HI "+N$');
@@ -54,8 +61,30 @@ describe('UI — INPUT (slice 5b: grid-cursor-input)', () => {
     expect(rowsAfter).toContain('HI ANN');
   });
 
+  // AC-013.8: na een INPUT-cyclus in RUN moet Ok op een eigen regel verschijnen
+  // via emitOk in runProgram.finally (slice 5c).
+  it('AC-013.8: INPUT + END → Ok op een eigen regel', async () => {
+    term = mount(document);
+    typeString('10 INPUT N$');
+    key('Enter');
+    typeString('20 PRINT N$');
+    key('Enter');
+    typeString('RUN');
+    key('Enter');
+    await flushAsync();
+    typeString('HI');
+    key('Enter');
+    await flushAsync();
+    const rows = Array.from({ length: 24 }, (_, i) => rowText(term.screen, i));
+    const hiIdx = rows.findIndex((r) => r === 'HI');
+    expect(hiIdx).toBeGreaterThanOrEqual(0);
+    expect(rows[hiIdx + 1]).toBe('Ok');
+    // Cursor moet op (1, hiIdx+3) staan (lege regel onder Ok).
+    expect(term.screen.cursor.col).toBe(1);
+  });
+
   it('INPUT A + user typt abc → ?Redo from start, dan 5 → " 10"', async () => {
-    term = mountTerminal(document);
+    term = mount(document);
     typeString('10 INPUT A');
     key('Enter');
     typeString('20 PRINT A*2');
