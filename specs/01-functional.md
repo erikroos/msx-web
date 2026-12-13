@@ -301,9 +301,10 @@
   ```
 
   when ik het upload, then wordt het zichtbaar als actief programma (`LIST` toont beide regels) en is `RUN` mogelijk.
-- **AC-009.2** — Given een actief programma, when ik "download als .BAS" klik, then krijg ik een tekstbestand terug waarvan de inhoud exact de `LIST`-output is (regelnummer + spatie + source + `\n` per regel), **inclusief** een afsluitende `\n` na de laatste regel.
-- **AC-009.3** — Given een `.BAS`-bestand > 64 KB, when ik upload, then toont de UI een "bestand te groot"-melding en wordt niets ingeladen; het actieve programma blijft ongewijzigd. *(Exacte UI-tekst in het slice-doc van de import/export-slice.)*
-- **AC-009.4** — Given een `.BAS`-bestand met een regel langer dan 255 tekens, when ik upload, then toont de UI het regelnummer van de foutregel en wordt niets ingeladen (alles-of-niets). *(Exacte UI-tekst in het slice-doc van de import/export-slice.)*
+- **AC-009.2** — Given een actief programma, when ik "download als .BAS" klik, then krijg ik een tekstbestand terug waarvan de inhoud gelijk is aan `programToSource(program) + '\n'` (regelnummer + spatie + source, `\n`-separated, mét afsluitende `\n`). Filename = `<lastProgramName || 'UNTITLED'>.BAS`. *(Geherformuleerd in slice 6c-r2: "exact `LIST`-output" was dubbelzinnig; `programToSource` is normatief in `src/interpreter/tape-ops.ts`.)*
+- **AC-009.3** — Given een `.BAS`-bestand > 64 KB (65_536 bytes UTF-8), when ik upload, then toont de UI exact `"Bestand te groot (maximaal 64 KB)."` en wordt niets ingeladen; het actieve programma blijft ongewijzigd.
+- **AC-009.4** — Given een `.BAS`-bestand met een regel langer dan 255 tekens (code-points), when ik upload, then toont de UI exact `"Regel <N>: te lang (maximaal 255 tekens). Niets geladen."` waarbij `<N>` het 1-based bestandsregelnummer is (lege regels meegeteld), en wordt niets ingeladen (alles-of-niets).
+- **AC-009.5** — Given een `.BAS`-bestand dat leeg is of uitsluitend whitespace/lege regels bevat, when ik upload, then toont de UI exact `"Bestand bevat geen BASIC-regels."` en blijft het actieve programma **onaangeroerd**. *(Toegevoegd in slice 6c-r2 na spec-review B3: voorkomt stilzwijgende `program.clear()` op een mis-geselecteerd bestand.)*
 
 ### US-010 — Foutmeldingen in MSX-stijl, functies, break
 
