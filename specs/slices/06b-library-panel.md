@@ -37,7 +37,7 @@ Dit slice legt ook de `lastProgramName`-infrastructuur neer (storage-adapter + r
 
 ## Aannames
 
-1. **UI-layout** — paneel rechts van het scherm; desktop-first; mobile-stacking via CSS flex-wrap. Mobile-breakpoint is géén expliciete eis.
+1. **UI-layout** — paneel **onder** het scherm (volle breedte van `#layout`), zodat het scherm zijn eigen natuurlijke MSX-breedte behoudt. *Correctie na opleverings-feedback 2026-12-13*: oorspronkelijk stond het rechts naast het scherm (CSS-grid 2-koloms), maar dat comprimeerde het scherm bij schermen onder ~1000 px. Nu een verticale flex-kolom; `#library-panel` heeft `max-width: 80ch` zodat het paneel niet buitensporig breed wordt.
 2. **Paneel is DOM-mounted bij page-load** (zoals terminal); geen collapse-knop.
 3. **Panel-LOAD-mechanisme: optie B** per ADR-0009 (helper `terminal.loadFromPanel(name)` die REPL-echo + `doLoad` + `emitOk` combineert). Dit garandeert AC-008.2 "inclusief foutpaden" (B2 uit review).
 4. **TapeStore-uitbreiding** (per ADR-0009):

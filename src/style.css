@@ -28,16 +28,10 @@ body {
 }
 
 #layout {
-  display: grid;
-  grid-template-columns: minmax(0, auto) minmax(220px, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: 1rem;
   align-items: start;
-}
-
-@media (max-width: 900px) {
-  #layout {
-    grid-template-columns: 1fr;
-  }
 }
 
 #app {
@@ -47,7 +41,8 @@ body {
   max-width: 80ch;
 }
 
-/* Bibliotheekpaneel (slice 6b) */
+/* Bibliotheekpaneel (slice 6b) — onder het scherm zodat het scherm zijn
+   volle breedte houdt. */
 #library-panel {
   background: #1a1a1a;
   border: 1px solid #444;
@@ -55,7 +50,8 @@ body {
   padding: 0.75rem;
   font-family: ui-monospace, Menlo, Consolas, monospace;
   color: #ddd;
-  max-width: 320px;
+  width: 100%;
+  max-width: 80ch;
 }
 
 #library-panel h2 {
