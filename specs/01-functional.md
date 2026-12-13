@@ -215,8 +215,10 @@
 **Acceptance criteria**
 
 - **AC-004.1** — Given `10 INPUT A` / `20 PRINT A*2`, when `RUN` + gebruiker typt `7` + Enter, then verschijnt `` ` 14 ` ``.
-- **AC-004.2** — Given `10 INPUT "NAAM? ", N$` / `20 PRINT "HI " + N$`, when `RUN` + gebruiker typt `ANN` + Enter, then verschijnt eerst `` `NAAM? ` `` als prompt en daarna `` `HI ANN` ``.
+- **AC-004.2** — Given `10 INPUT "NAAM? ", N$` / `20 PRINT "HI " + N$`, when `RUN` + gebruiker typt `ANN` + Enter, then is de prompt die runtime aan de InputController geeft **exact** `` `NAAM? ` `` (één `?`, géén auto-toevoeging) en verschijnt daarna op een nieuwe regel `` `HI ANN` ``. *(Herzien in slice 6d-r2: de oude formulering liet dubbel-`?` bij `,`-variant open; de runtime voegde altijd `? ` toe, wat MSX1-ontrouw is.)*
 - **AC-004.3** — Given `10 INPUT A`, when `RUN` + gebruiker typt `abc` + Enter, then verschijnt `` `?Redo from start` `` (zonder `in <regelnr>`-suffix; zie BR-7 en bijlage B) en de prompt wacht opnieuw.
+- **AC-004.6** — Given `10 INPUT "NAAM";N$` / `20 PRINT "HI " + N$`, when `RUN` + gebruiker typt `ANN` + Enter, then is de prompt die runtime geeft **exact** `` `NAAM? ` `` (de runtime voegt `? ` toe omdat `;` als scheidingsteken werd gebruikt) en verschijnt daarna `` `HI ANN` ``. Een programmeur die zelf al `? ` typte (`INPUT "Naam? ";N$`) krijgt letterlijk `` `Naam? ? ` `` — MSX-authentiek (geen normalisatie). *(Toegevoegd in slice 6d-r2.)*
+- **AC-004.7** — Given `10 INPUT A` (zonder prompt-string), when `RUN`, then is de prompt **exact** `` `? ` ``. *(Toegevoegd in slice 6d-r2 als regressie-anker; was impliciet, maakt het nu testbaar.)*
 
 **Edge cases**
 
