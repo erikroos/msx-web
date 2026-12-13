@@ -20,4 +20,9 @@ const debugPanel = mountDebugPanel(document, params);
 const opts: Parameters<typeof mountTerminal>[1] = { runtime, debugPanel };
 if (stepsPerYield !== undefined) opts.stepsPerYield = stepsPerYield;
 const terminal = mountTerminal(document, opts);
-mountLibraryPanel(document, { tapeStore, reader: terminal.reader });
+mountLibraryPanel(document, {
+  tapeStore,
+  reader: terminal.reader,
+  program: runtime.program,
+  lastProgramNameStore,
+});

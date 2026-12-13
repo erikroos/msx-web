@@ -201,4 +201,36 @@ describe('runtime SAVE/LOAD/CSAVE/CLOAD — AC-007.* + edges', () => {
       expect(rt.program.sortedLines()).toEqual([5]);
     });
   });
+
+  describe('AC-doLoad-stricter (slice 6c, B2)', () => {
+    it('tape-entry met regel > 255 tekens → Device I/O error', () => {
+      const store = new InMemoryTapeStore();
+      store.save('BIG', { source: `10 PRINT "${'A'.repeat(300)}"`, savedAt: FIXED_ISO });
+      const rt = createRuntime({ tapeStore: store, clock });
+      rt.run('5 PRINT "intact"');
+      const r = rt.run('LOAD "CAS:BIG"');
+      expect(r).toEqual({ kind: 'err', text: 'Device I/O error' });
+      expect(rt.program.sortedLines()).toEqual([5]);
+    });
+
+    it('tape-entry met regel zonder regelnummer → Device I/O error', () => {
+      const store = new InMemoryTapeStore();
+      store.save('NO_NUM', { source: 'PRINT "hi"', savedAt: FIXED_ISO });
+      const rt = createRuntime({ tapeStore: store, clock });
+      rt.run('5 PRINT "intact"');
+      const r = rt.run('LOAD "CAS:NO_NUM"');
+      expect(r).toEqual({ kind: 'err', text: 'Device I/O error' });
+      expect(rt.program.sortedLines()).toEqual([5]);
+    });
+
+    it('lege tape-source → program.clear() + Ok (NIET Device I/O error)', () => {
+      const store = new InMemoryTapeStore();
+      store.save('EMPTY', { source: '', savedAt: FIXED_ISO });
+      const rt = createRuntime({ tapeStore: store, clock });
+      rt.run('5 PRINT "intact"');
+      const r = rt.run('LOAD "CAS:EMPTY"');
+      expect(r).toBeNull();
+      expect(rt.program.sortedLines()).toEqual([]);
+    });
+  });
 });

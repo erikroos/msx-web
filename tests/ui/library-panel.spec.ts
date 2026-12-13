@@ -53,6 +53,8 @@ function makeHarness(opts?: { confirmFn?: (msg: string) => boolean }): {
   const panel = mountLibraryPanel(document, {
     tapeStore,
     reader,
+    program: runtime.program,
+    lastProgramNameStore,
     ...(opts?.confirmFn ? { confirmFn: opts.confirmFn } : {}),
   });
   return { tapeStore, panel, screen, runtime };

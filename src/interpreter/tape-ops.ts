@@ -1,5 +1,5 @@
-// Pure tape-operaties voor SAVE/LOAD (slice 6a). Vertalen TapeStore-errors
-// naar MSX-errors en orchestreren het reload-pad.
+// Pure tape-operaties voor SAVE/LOAD (slice 6a) + parseProgramLines helper
+// (slice 6c B6-refactor): één parse-pad voor doLoad én .BAS-upload.
 
 import {
   TapeCorruptError,
@@ -8,9 +8,9 @@ import {
   TapeQuotaError,
   type TapeStore,
 } from '../storage/tape-store';
-import { deviceIoError, illegalFunctionCall, syntaxError } from './errors';
+import { MsxError, deviceIoError, illegalFunctionCall } from './errors';
 import { tokenize } from './lexer';
-import { parse } from './parser';
+import { type Stmt, parse } from './parser';
 import type { Program } from './program';
 import { stringifyStmts } from './serializer';
 
@@ -57,6 +57,70 @@ export function doSave(
   return name;
 }
 
+export type ParsedLine = { line: number; stmts: Stmt[] };
+export type ParseFailReason = 'empty' | 'tooLong' | 'noLineNumber' | 'syntaxError';
+export type ParseLinesResult =
+  | { ok: true; lines: ParsedLine[] }
+  | { ok: false; lineNumber: number; reason: ParseFailReason };
+
+const MAX_LINE_CODEPOINTS = 255;
+
+function startsWithDigit(line: string): boolean {
+  const trimmed = line.trimStart();
+  if (trimmed.length === 0) return false;
+  const first = trimmed.charCodeAt(0);
+  return first >= 48 && first <= 57;
+}
+
+/**
+ * Parse een `.BAS`-source of tape-source naar ProgramLine-nodes.
+ * Alles-of-niets: eerste fout stopt het pad en levert `ok: false` met
+ * 1-based bestandsregelnummer (lege regels meegeteld).
+ *
+ * `empty`-reason: source bevat uitsluitend whitespace/lege regels. `doLoad`
+ * behandelt dit NIET als fout (tape mag leeg zijn); upload (6c) toont wel
+ * een feedback-regel (AC-009.5).
+ */
+export function parseProgramLines(source: string): ParseLinesResult {
+  const rawLines = source.length === 0 ? [''] : source.split('\n');
+  const parsed: ParsedLine[] = [];
+  let anyNonEmpty = false;
+  for (let i = 0; i < rawLines.length; i++) {
+    const lineSrc = rawLines[i] as string;
+    const lineNumber = i + 1;
+    if (lineSrc.trim() === '') continue;
+    anyNonEmpty = true;
+    if ([...lineSrc].length > MAX_LINE_CODEPOINTS) {
+      return { ok: false, lineNumber, reason: 'tooLong' };
+    }
+    const beginsDigit = startsWithDigit(lineSrc);
+    let r: ReturnType<typeof parse>;
+    try {
+      const tokens = tokenize(lineSrc);
+      r = parse(tokens);
+    } catch (e) {
+      if (!(e instanceof MsxError)) throw e;
+      return {
+        ok: false,
+        lineNumber,
+        reason: beginsDigit ? 'syntaxError' : 'noLineNumber',
+      };
+    }
+    if (r.kind !== 'ProgramLine') {
+      return {
+        ok: false,
+        lineNumber,
+        reason: beginsDigit ? 'syntaxError' : 'noLineNumber',
+      };
+    }
+    parsed.push({ line: r.lineNumber, stmts: r.stmts });
+  }
+  if (!anyNonEmpty) {
+    return { ok: false, lineNumber: 0, reason: 'empty' };
+  }
+  return { ok: true, lines: parsed };
+}
+
 /** LOAD-pad: atomic reload. Throws MsxError. Returns de genormaliseerde naam bij succes. */
 export function doLoad(rawName: unknown, store: TapeStore, program: Program): string {
   const name = normalizeTapeName(rawName);
@@ -69,22 +133,16 @@ export function doLoad(rawName: unknown, store: TapeStore, program: Program): st
     }
     throw e;
   }
-  // Atomic reload: parse eerst alles; alleen bij volledig succes schrijven we naar program.
-  const linesSrc = entry.source.length === 0 ? [] : entry.source.split('\n');
-  const parsed: Array<{ line: number; stmts: import('./parser').Stmt[] }> = [];
-  for (const lineSrc of linesSrc) {
-    if (lineSrc.trim() === '') continue;
-    try {
-      const tokens = tokenize(lineSrc);
-      const r = parse(tokens);
-      if (r.kind !== 'ProgramLine') throw syntaxError();
-      parsed.push({ line: r.lineNumber, stmts: r.stmts });
-    } catch {
-      // Elke parse-fout bij LOAD = corrupte band.
-      throw deviceIoError();
+  const result = parseProgramLines(entry.source);
+  if (result.ok === false) {
+    // 'empty' betekent lege tape — niet als fout behandelen.
+    if (result.reason === 'empty') {
+      program.clear();
+      return name;
     }
+    throw deviceIoError();
   }
   program.clear();
-  for (const p of parsed) program.set(p.line, p.stmts);
+  for (const p of result.lines) program.set(p.line, p.stmts);
   return name;
 }

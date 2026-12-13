@@ -157,6 +157,45 @@ body {
   outline: none;
 }
 
+/* Download/Upload-knoprij (slice 6c) */
+.library-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.library-download-btn,
+.library-upload-btn {
+  background: #2a2a2a;
+  border: 1px solid #444;
+  border-radius: 3px;
+  color: #ddd;
+  font-family: inherit;
+  font-size: 0.8rem;
+  padding: 0.4rem 0.75rem;
+  cursor: pointer;
+}
+
+.library-download-btn:hover,
+.library-upload-btn:hover,
+.library-download-btn:focus-visible,
+.library-upload-btn:focus-visible {
+  background: #333;
+  border-color: #666;
+  outline: none;
+}
+
+.library-upload-feedback {
+  margin: 0.5rem 0 0 0;
+  font-size: 0.8rem;
+  color: #999;
+  min-height: 1.2em;
+}
+
+.library-upload-feedback-error {
+  color: var(--msx-9);
+}
+
 /* MSX-scherm — tekst-grid met border (BR-25) + cursor-sprite (slice 5b) */
 #screen {
   display: flex;
