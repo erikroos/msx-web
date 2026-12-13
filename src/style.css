@@ -31,7 +31,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  align-items: start;
+  /* Geen align-items: start — dat zou #app tot zijn inhoudsbreedte laten
+     krimpen. Default 'stretch' geeft #app en #library-panel ieder hun eigen
+     max-width (80ch). */
 }
 
 #app {
