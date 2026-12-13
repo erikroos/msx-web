@@ -67,7 +67,9 @@ export type Stmt =
   | { kind: 'Cls' }
   | { kind: 'Locate'; col: Expr; row: Expr; cursorOn: Expr | null }
   | { kind: 'Color'; fg: Expr | null; bg: Expr | null; border: Expr | null }
-  | { kind: 'Screen'; mode: Expr };
+  | { kind: 'Screen'; mode: Expr }
+  | { kind: 'Save'; name: Expr; alias: 'csave' | null }
+  | { kind: 'Load'; name: Expr; alias: 'cload' | null };
 
 export type ParseResult =
   | { kind: 'ProgramLine'; lineNumber: number; stmts: Stmt[] }
@@ -246,9 +248,16 @@ export function parse(tokens: Token[]): ParseResult {
           return parseColor();
         case 'SCREEN':
           return parseScreen();
+        case 'SAVE':
+          return parseTapeCmd('Save', null);
+        case 'LOAD':
+          return parseTapeCmd('Load', null);
+        case 'CSAVE':
+          return parseTapeCmd('Save', 'csave');
+        case 'CLOAD':
+          return parseTapeCmd('Load', 'cload');
         default:
-          // Alle andere keywords (SAVE, LOAD, CSAVE, CLOAD, STOP, CONT, ...)
-          // zijn Syntax error tot hun slice.
+          // Alle andere keywords zijn Syntax error tot hun slice.
           throw syntaxError();
       }
     }
@@ -257,6 +266,17 @@ export function parse(tokens: Token[]): ParseResult {
       return parseAssignRest();
     }
     throw syntaxError();
+  }
+
+  function parseTapeCmd(kind: 'Save' | 'Load', alias: 'csave' | 'cload' | null): Stmt {
+    advance(); // keyword
+    if (isEol() || isStatementEnd()) {
+      // Slice 6a: alle 4 vormen vereisen een filespec.
+      throw syntaxError();
+    }
+    const name = parseExpr(1);
+    if (kind === 'Save') return { kind: 'Save', name, alias: alias as 'csave' | null };
+    return { kind: 'Load', name, alias: alias as 'cload' | null };
   }
 
   function parsePrint(): Stmt {

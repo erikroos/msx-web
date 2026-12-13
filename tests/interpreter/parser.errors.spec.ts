@@ -62,10 +62,5 @@ describe('parser - errors (nog-niet-geïmplementeerde keywords)', () => {
     expect(() => parseDirect('PRINT )')).toThrow(/Syntax error/);
   });
 
-  it('weigert slice-6+-keywords als statement (SAVE, LOAD, CSAVE, CLOAD)', () => {
-    expect(() => parseDirect('SAVE "A"')).toThrow(/Syntax error/);
-    expect(() => parseDirect('LOAD "A"')).toThrow(/Syntax error/);
-    expect(() => parseDirect('CSAVE "A"')).toThrow(/Syntax error/);
-    expect(() => parseDirect('CLOAD "A"')).toThrow(/Syntax error/);
-  });
+  // SAVE/LOAD/CSAVE/CLOAD zijn in slice 6a geïmplementeerd; zie parser.tape.spec.ts.
 });

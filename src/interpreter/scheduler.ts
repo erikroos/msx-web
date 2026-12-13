@@ -327,9 +327,11 @@ async function executeStmt(
     case 'Run':
     case 'New':
     case 'List':
+    case 'Save':
+    case 'Load':
       // Tijdens RUN zijn deze statements geen no-ops: ze horen niet in een programmaregel.
       // Direct-mode-REPL handelt ze af; in programmamodus zijn ze onzinnig maar niet strafbaar.
-      // Volg MSX: NEW tijdens RUN beëindigt de run; RUN/LIST tijdens RUN is doorgaans eveneens 'End'.
+      // Volg MSX: NEW tijdens RUN beëindigt de run; RUN/LIST/SAVE/LOAD tijdens RUN eveneens 'End'.
       return { kind: 'end' };
     case 'Data':
       // DATA is pre-scanned (zie runProgram); tijdens executie no-op.

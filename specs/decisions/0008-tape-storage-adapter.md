@@ -1,6 +1,6 @@
 ## ADR-0008 — Storage-adapter voor cassette-entries (TapeStore-interface + runtime-DI)
 
-- **Status:** voorgesteld (2026-12-13, wacht op gebruikers-akkoord op slice-doc 6a concept-r2)
+- **Status:** geaccepteerd (2026-12-13, gebruikers-akkoord op slice-doc 6a concept-r2 + optie 3)
 - **Datum:** 2026-12-13
 
 ## Context

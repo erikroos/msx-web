@@ -9,6 +9,7 @@ export const ERROR_OUT_OF_MEMORY = 'Out of memory';
 export const ERROR_STRING_TOO_LONG = 'String too long';
 export const ERROR_BREAK = 'Break';
 export const ERROR_OUT_OF_DATA = 'Out of DATA';
+export const ERROR_DEVICE_IO = 'Device I/O error';
 export const REDO_FROM_START = '?Redo from start';
 
 export class MsxError extends Error {
@@ -32,3 +33,4 @@ export const outOfMemory = (): MsxError => new MsxError(ERROR_OUT_OF_MEMORY);
 export const stringTooLong = (): MsxError => new MsxError(ERROR_STRING_TOO_LONG);
 export const breakError = (): MsxError => new MsxError(ERROR_BREAK);
 export const outOfData = (): MsxError => new MsxError(ERROR_OUT_OF_DATA);
+export const deviceIoError = (): MsxError => new MsxError(ERROR_DEVICE_IO);

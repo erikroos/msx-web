@@ -84,6 +84,10 @@ export function stringifyStmt(stmt: Stmt): string {
     }
     case 'Screen':
       return `SCREEN ${stringifyExpr(stmt.mode)}`;
+    case 'Save':
+      return `${stmt.alias === 'csave' ? 'CSAVE' : 'SAVE'} ${stringifyExpr(stmt.name)}`;
+    case 'Load':
+      return `${stmt.alias === 'cload' ? 'CLOAD' : 'LOAD'} ${stringifyExpr(stmt.name)}`;
   }
 }
 

@@ -18,7 +18,7 @@
 - Verzameling **regels**, geïndexeerd op regelnummer.
 - **Regelnummer:** integer in `[0, 65529]` (MSX-BASIC-limiet). Buiten range bij invoer → `Syntax error`.
 - **Max aantal regels:** geen harde spec-grens; praktische grens valt in fase 2 (geheugen/localStorage).
-- **Naam bij opslag op band:** 1–6 tekens, `[A-Z0-9_]`, case-insensitief, uniek in `localStorage`. Tekens erbuiten → `Illegal function call`. Afdwingers: **V** (validator in de SAVE-parser) én **Storage** (localStorage-key); zie BR-12.
+- **Naam bij opslag op band:** 1–6 tekens, `[A-Z0-9_]`, case-insensitief, uniek in `localStorage`. Tekens erbuiten → `Illegal function call`. Afdwinging: **V-only** (validator in de SAVE/LOAD-runtime; zie `02-technical.md` D1); `localStorage`-API legt dit zelf niet op. Herzien in slice 6a — "V én Storage" uit concept-r1 bleek dubbel-pad (recepten-app-les: dubbele afdwinging laat één pad ongetest).
 
 ### Regel
 
@@ -266,7 +266,7 @@
 - **AC-007.2** — Given een bewaard programma `DEMO`, when ik `NEW` + Enter en `LOAD "CAS:DEMO"` + Enter typ, then toont `LIST` dezelfde regels als vóór `NEW`.
 - **AC-007.3** — Given een programma, when ik `CSAVE "X"` + Enter typ, then is het effect identiek aan `SAVE "CAS:X"`.
 - **AC-007.4** — Given een programma op band onder naam `X`, when ik `CLOAD "X"` + Enter typ, then is het effect identiek aan `LOAD "CAS:X"`.
-- **AC-007.5** — Given een leeg programma, when ik `LOAD "CAS:ONBEKEND"` + Enter typ, then verschijnt `` `Device I/O error` ``.
+- **AC-007.5** — Given een leeg programma, when ik `LOAD "CAS:NOPE"` + Enter typ (`NOPE` is 1–6 tekens maar niet bewaard op band), then verschijnt `` `Device I/O error` ``. *Correctie: concept-r1 gebruikte `"CAS:ONBEKEND"` (8 tekens); dat botste met BR-12 (`{1,6}`). Gefikst in slice 6a.*
 - **AC-007.6** — Given een bewaard programma `DEMO` met inhoud A, en een huidig programma met inhoud B, when ik `SAVE "CAS:DEMO"` + Enter typ, then overschrijft het zonder waarschuwing; `LOAD "CAS:DEMO"` levert daarna inhoud B.
 - **AC-007.7** — Given een programma, when ik `SAVE "DEMO"` + Enter typ (zonder `CAS:`-prefix), then is het effect identiek aan `SAVE "CAS:DEMO"`.
 

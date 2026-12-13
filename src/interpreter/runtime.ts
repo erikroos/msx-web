@@ -1,3 +1,4 @@
+import { LocalStorageTapeStore, type TapeStore } from '../storage/tape-store';
 import { DataTable } from './data';
 import {
   MsxError,
@@ -25,7 +26,13 @@ import { Program } from './program';
 import { type SchedulerOptions, runProgram as runProgramAsync } from './scheduler';
 import type { ScreenApi } from './screen-api';
 import { stringifyStmts } from './serializer';
+import { doLoad, doSave } from './tape-ops';
 import { Variables } from './variables';
+
+export interface CreateRuntimeOptions {
+  tapeStore?: TapeStore;
+  clock?: () => Date;
+}
 
 export type RunResult =
   | { kind: 'out'; text: string; continuation?: boolean }
@@ -69,7 +76,7 @@ export interface InternalRuntime extends Runtime {
   runInput(promptString: string | null, vars: InputVar[], signal: AbortSignal): Promise<void>;
 }
 
-export function createRuntime(): Runtime {
+export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   const variables = new Variables();
   const program = new Program();
   const outputCbs = new Set<OutputCallback>();
@@ -77,6 +84,8 @@ export function createRuntime(): Runtime {
   let dataTable: DataTable | null = null;
   let inputController: InputController | null = null;
   let screenApi: ScreenApi | null = null;
+  const tapeStore: TapeStore = options?.tapeStore ?? new LocalStorageTapeStore();
+  const clock: () => Date = options?.clock ?? (() => new Date());
 
   const emit = (text: string, kind: 'out' | 'err', continuation = false): void => {
     for (const cb of outputCbs) cb(text, kind, continuation);
@@ -264,6 +273,16 @@ export function createRuntime(): Runtime {
         program.clear();
         variables.clear();
         return null;
+      case 'Save': {
+        const rawName = evaluate(stmt.name, variables);
+        doSave(program, rawName, tapeStore, clock);
+        return null;
+      }
+      case 'Load': {
+        const rawName = evaluate(stmt.name, variables);
+        doLoad(rawName, tapeStore, program);
+        return null;
+      }
       case 'Goto':
       case 'Gosub':
       case 'Return':
