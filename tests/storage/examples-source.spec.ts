@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { BuiltinExamplesSource } from '../../src/storage/examples-source';
+
+describe('BuiltinExamplesSource', () => {
+  const src = new BuiltinExamplesSource();
+
+  it('AC-011.1: bevat minstens 3 entries', () => {
+    expect(src.list().length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('bevat HELLO, COUNT, GUESS', () => {
+    const names = src.list().map((e) => e.name);
+    expect(names).toContain('HELLO');
+    expect(names).toContain('COUNT');
+    expect(names).toContain('GUESS');
+  });
+
+  it('AC-011.5: elke entry heeft bron + licentie', () => {
+    for (const e of src.list()) {
+      expect(e.bron).toBeTruthy();
+      expect(e.licentie).toBeTruthy();
+    }
+  });
+
+  it('get("HELLO") werkt + case-insensitief', () => {
+    expect(src.get('HELLO')?.name).toBe('HELLO');
+    expect(src.get('hello')?.name).toBe('HELLO');
+  });
+
+  it('get("ONBEKEND") → null', () => {
+    expect(src.get('ONBEKEND')).toBeNull();
+  });
+
+  it('list() is een kopie (mutatie lekt niet)', () => {
+    const l = src.list();
+    l.pop();
+    expect(src.list().length).toBeGreaterThanOrEqual(3);
+  });
+});

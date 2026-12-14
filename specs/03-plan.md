@@ -19,7 +19,7 @@ Voor elke slice wordt per rij de volledige lijst AC's genoemd die de slice afslu
 | 4 | **INPUT, DATA/READ/RESTORE** | US-004, US-005 | BR-10 | AC-004.1–.3; AC-005.1–.5 | Input-prompt tijdens `RUN` via INPUT-suspension-protocol (`[02-technical.md]`); `DATA`/`READ`/`RESTORE`; `?Redo from start`. | pending |
 | 5 | **Scherm & kleur** | US-006 | BR-11 (**wrap + scroll**), palette (ADR-0002) | AC-006.1–.9 | 40×24 / 32×24 tekstmodus, kleurschema uit ADR-0002, cursor + scroll, `data-fg`/`data-bg` op cellen. SCREEN/COLOR gebruikt defaults `COLOR 15, 4, 4` uit ADR-0002. | pending |
 | 6 | **Datarecorder — SAVE/LOAD + paneel + `.BAS`** | US-007, US-008, US-009 | BR-12 | AC-007.1–.7; AC-008.1–.4; AC-009.1–.4 | `SAVE`/`LOAD` (en `CSAVE`/`CLOAD`); bibliotheekpaneel (lijst, klik = `LOAD`, verwijder); `.BAS`-upload/download; quota-mock-test uit ADR-0003. | pending |
-| 7 | **Voorbeeld-listings + zoeken** | US-011 | — | AC-011.1–.5 | Voorgeladen listings (min. 3) met bron/licentie-metadata, read-only in het paneel; zoekveld; sluit `[00-product.md In scope]`-doel "doorzoekbare bibliotheek" af. | pending |
+| 7 | **Voorbeeld-listings + zoeken** | US-011 | — | AC-011.1–.5 | Voorgeladen listings (min. 3) met bron/licentie-metadata, read-only in het paneel; zoekveld; sluit `[00-product.md In scope]`-doel "doorzoekbare bibliotheek" af. | done (2026-12-14) |
 | 8 | *(buiten fase 1)* **Grafiek light** | nieuwe US (nog te schrijven) | nieuwe BR's | — | `PSET`, `LINE` op Canvas; eventueel `CIRCLE`, `PAINT`. Vraagt eerst fase-0/1-updates. | out-of-scope fase 1 |
 
 Statussen: `pending` → `concept-slice-doc` → `in uitvoering` → `done (datum)`.

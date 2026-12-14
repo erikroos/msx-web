@@ -196,6 +196,50 @@ body {
   color: var(--msx-9);
 }
 
+/* Slice 7: zoekveld + sectie-kopjes + voorbeeld-metadata */
+.library-search {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0.5rem 0 0.75rem 0;
+  padding: 0.35rem 0.5rem;
+  background: #1a1a1a;
+  border: 1px solid #444;
+  border-radius: 3px;
+  color: #ddd;
+  font-family: inherit;
+  font-size: 0.85rem;
+}
+
+.library-search::placeholder {
+  color: #666;
+}
+
+.library-section {
+  margin-top: 0.5rem;
+}
+
+.library-section h3 {
+  margin: 0.25rem 0 0.3rem 0;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #999;
+  font-weight: normal;
+}
+
+.library-example-meta {
+  display: block;
+  font-size: 0.7rem;
+  color: #888;
+  margin-top: 0.15rem;
+  grid-column: 1 / -1;
+}
+
+.library-item-example .library-load {
+  background: #1f1f28;
+}
+
 /* MSX-scherm — tekst-grid met border (BR-25) + cursor-sprite (slice 5b) */
 #screen {
   display: flex;

@@ -18,6 +18,12 @@ export interface TapeEntryMeta {
   savedAt: string;
   size: number;
   corrupt: boolean;
+  /**
+   * Slice 7 / ADR-0010: markeert een read-only voorbeeld-listing afkomstig uit
+   * een ExampleProgramsSource (via CompositeTapeStore). Oude consumers mogen
+   * dit veld negeren (optioneel). Default false.
+   */
+  isExample?: boolean;
 }
 
 export interface TapeStore {

@@ -1,4 +1,6 @@
 import { createRuntime } from './interpreter/runtime';
+import { CompositeTapeStore } from './storage/composite-tape-store';
+import { BuiltinExamplesSource } from './storage/examples-source';
 import { LocalStorageLastProgramNameStore } from './storage/last-program-name';
 import { LocalStorageTapeStore } from './storage/tape-store';
 import './style.css';
@@ -13,7 +15,8 @@ const stepsPerYield =
 
 // Shared stores: één TapeStore + één LastProgramNameStore voor runtime én paneel,
 // zodat SAVE in de REPL het paneel live refresht (ADR-0009).
-const tapeStore = new LocalStorageTapeStore();
+const examples = new BuiltinExamplesSource();
+const tapeStore = new CompositeTapeStore(new LocalStorageTapeStore(), examples);
 const lastProgramNameStore = new LocalStorageLastProgramNameStore();
 const runtime = createRuntime({ tapeStore, lastProgramNameStore });
 const debugPanel = mountDebugPanel(document, params);
@@ -25,4 +28,5 @@ mountLibraryPanel(document, {
   reader: terminal.reader,
   program: runtime.program,
   lastProgramNameStore,
+  examples,
 });

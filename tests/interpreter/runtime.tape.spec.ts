@@ -233,4 +233,30 @@ describe('runtime SAVE/LOAD/CSAVE/CLOAD — AC-007.* + edges', () => {
       expect(rt.program.sortedLines()).toEqual([]);
     });
   });
+
+  describe('AC-011.2: LOAD vindt voorbeeld via CompositeTapeStore (slice 7)', () => {
+    it('LOAD "CAS:HELLO" op composite met alleen voorbeeld → programma geladen', async () => {
+      const { CompositeTapeStore } = await import('../../src/storage/composite-tape-store');
+      const { BuiltinExamplesSource } = await import('../../src/storage/examples-source');
+      const inner = new InMemoryTapeStore();
+      const composite = new CompositeTapeStore(inner, new BuiltinExamplesSource());
+      const rt = createRuntime({ tapeStore: composite, clock });
+      const r = rt.run('LOAD "CAS:HELLO"');
+      expect(r).toBeNull();
+      // HELLO = 1 regel, nr 10
+      expect(rt.program.sortedLines()).toEqual([10]);
+    });
+
+    it('LOAD met bewaarde + voorbeeld zelfde naam → bewaarde wint (ADR-0010)', async () => {
+      const { CompositeTapeStore } = await import('../../src/storage/composite-tape-store');
+      const { BuiltinExamplesSource } = await import('../../src/storage/examples-source');
+      const inner = new InMemoryTapeStore();
+      inner.save('HELLO', { source: '10 PRINT "M"\n20 PRINT "N"', savedAt: FIXED_ISO });
+      const composite = new CompositeTapeStore(inner, new BuiltinExamplesSource());
+      const rt = createRuntime({ tapeStore: composite, clock });
+      rt.run('LOAD "CAS:HELLO"');
+      // Bewaarde heeft 2 regels; voorbeeld 1
+      expect(rt.program.sortedLines()).toEqual([10, 20]);
+    });
+  });
 });
