@@ -83,7 +83,7 @@ describe('library-panel voorbeeld-listings (slice 7 / US-011)', () => {
     expect(meta?.textContent).toBe('eigen werk · public domain');
   });
 
-  it('AC-011.2: klik op voorbeeld-HELLO → runtime.program bevat HELLO-inhoud + lastProgramName="HELLO"', () => {
+  it('AC-011.2: klik op voorbeeld-HELLO → runtime.program bevat HELLO-inhoud + lastProgramName="HELLO" + feedback-regel', () => {
     const { panel, runtime, lastProgramNameStore } = makeHarness();
     const btn = panel.el.querySelector(
       '.library-section-example .library-item[data-name="HELLO"] .library-load',
@@ -91,6 +91,8 @@ describe('library-panel voorbeeld-listings (slice 7 / US-011)', () => {
     btn.click();
     expect(runtime.program.sortedLines()).toEqual([10]);
     expect(lastProgramNameStore.get()).toBe('HELLO');
+    const feedback = panel.el.querySelector('.library-upload-feedback');
+    expect(feedback?.textContent).toBe('HELLO geladen.');
   });
 
   it('AC-011.4: delete-knop op voorbeeld → feedback-regel, voorbeeld blijft', () => {

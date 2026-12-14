@@ -93,6 +93,20 @@ describe('library-panel zoekveld (slice 7 / US-011)', () => {
     expect(panel.el.querySelector('.library-empty')?.textContent).toBe('Geen listings gevonden.');
   });
 
+  it('Wis-knop: standaard verborgen; na typen zichtbaar; klik wist + focust', () => {
+    const { panel } = makeHarness();
+    const clearBtn = panel.el.querySelector('.library-search-clear') as HTMLButtonElement;
+    expect(clearBtn.hidden).toBe(true);
+    typeInSearch(panel, 'he');
+    expect(clearBtn.hidden).toBe(false);
+    clearBtn.click();
+    const input = panel.el.querySelector('.library-search') as HTMLInputElement;
+    expect(input.value).toBe('');
+    expect(clearBtn.hidden).toBe(true);
+    expect(visibleNames(panel).sort()).toEqual(['COUNT', 'GUESS', 'HELLO']);
+    expect(document.activeElement).toBe(input);
+  });
+
   it('B4: zoekterm overleeft refresh (na save) + lijst nog gefilterd', () => {
     const { panel, inner } = makeHarness();
     typeInSearch(panel, 'he');

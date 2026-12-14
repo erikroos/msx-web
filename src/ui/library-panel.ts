@@ -81,7 +81,10 @@ export function mountLibraryPanel(doc: Document, options: LibraryPanelOptions): 
   el.appendChild(header);
 
   let searchInput: HTMLInputElement | null = null;
+  let searchClearBtn: HTMLButtonElement | null = null;
   if (hasExamples) {
+    const searchRow = doc.createElement('div');
+    searchRow.className = 'library-search-row';
     searchInput = doc.createElement('input');
     searchInput.type = 'search';
     searchInput.className = 'library-search';
@@ -89,9 +92,32 @@ export function mountLibraryPanel(doc: Document, options: LibraryPanelOptions): 
     searchInput.setAttribute('aria-label', 'Zoek in bibliotheek');
     searchInput.addEventListener('input', () => {
       currentQuery = searchInput?.value ?? '';
+      updateSearchClearVisibility();
       renderBody();
     });
-    el.appendChild(searchInput);
+    searchRow.appendChild(searchInput);
+
+    searchClearBtn = doc.createElement('button');
+    searchClearBtn.type = 'button';
+    searchClearBtn.className = 'library-search-clear';
+    searchClearBtn.setAttribute('aria-label', 'Zoekterm wissen');
+    searchClearBtn.textContent = '×';
+    searchClearBtn.hidden = true;
+    searchClearBtn.addEventListener('click', () => {
+      if (!searchInput) return;
+      searchInput.value = '';
+      currentQuery = '';
+      updateSearchClearVisibility();
+      renderBody();
+      searchInput.focus();
+    });
+    searchRow.appendChild(searchClearBtn);
+    el.appendChild(searchRow);
+  }
+
+  function updateSearchClearVisibility(): void {
+    if (!searchClearBtn) return;
+    searchClearBtn.hidden = currentQuery === '';
   }
 
   const body = doc.createElement('div');
@@ -265,6 +291,7 @@ export function mountLibraryPanel(doc: Document, options: LibraryPanelOptions): 
     options.program.clear();
     for (const p of result.lines) options.program.set(p.line, p.stmts);
     options.lastProgramNameStore.set(name);
+    setFeedback(`${name} geladen.`, false);
   }
 
   function renderActions(): HTMLElement {
