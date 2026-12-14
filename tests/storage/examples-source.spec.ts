@@ -36,4 +36,16 @@ describe('BuiltinExamplesSource', () => {
     l.pop();
     expect(src.list().length).toBeGreaterThanOrEqual(3);
   });
+
+  it('elke voorbeeld-source parset zonder fout (regressie-fix 2026-12-14)', async () => {
+    const { parseProgramLines } = await import('../../src/interpreter/tape-ops');
+    for (const e of src.list()) {
+      const r = parseProgramLines(e.source);
+      if (!r.ok) {
+        throw new Error(
+          `Voorbeeld ${e.name} parset niet: regel ${r.lineNumber}, reden ${r.reason}`,
+        );
+      }
+    }
+  });
 });

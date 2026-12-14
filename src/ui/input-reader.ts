@@ -205,6 +205,22 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
   };
 
   const onKeyDown = (ev: KeyboardEvent): void => {
+    // Slice 7-regressiefix: toetsen die naar een form-element gaan (zoekveld,
+    // file-input, toekomstige inputs) blijven daar — ook Esc, zodat een
+    // search-input zijn eigen clear-gedrag houdt.
+    const target = ev.target as HTMLElement | null;
+    if (target) {
+      const tag = target.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target.isContentEditable
+      ) {
+        return;
+      }
+    }
+
     // Esc is altijd beschikbaar — ook tijdens run. Break = abort scheduler.
     if (ev.key === 'Escape') {
       ev.preventDefault();
