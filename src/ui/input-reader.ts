@@ -211,12 +211,7 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
     const target = ev.target as HTMLElement | null;
     if (target) {
       const tag = target.tagName;
-      if (
-        tag === 'INPUT' ||
-        tag === 'TEXTAREA' ||
-        tag === 'SELECT' ||
-        target.isContentEditable
-      ) {
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) {
         return;
       }
     }

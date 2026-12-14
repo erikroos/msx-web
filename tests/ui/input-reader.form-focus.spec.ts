@@ -71,5 +71,4 @@ describe('input-reader form-focus guard (regressie)', () => {
     // Als de reader 'm had gevangen zou preventDefault() = true zijn.
     expect(ev.defaultPrevented).toBe(false);
   });
-
 });
