@@ -1,6 +1,6 @@
 # Slice 8 — SCREEN 2 + grafische primitieven + INKEY$ + RACE-demo
 
-> **Status: concept-r2** (2026-12-15). Code start pas na gebruikers-akkoord op dit document inclusief de aannames. Concept-r2 verwerkt de 7 blockers en 5 opmerkingen uit de spec-review door een verse subagent (sectie onderaan).
+> **Status: done (2026-12-15)** (2026-12-15). Code start pas na gebruikers-akkoord op dit document inclusief de aannames. Concept-r2 verwerkt de 7 blockers en 5 opmerkingen uit de spec-review door een verse subagent (sectie onderaan).
 
 ## Doel
 
@@ -136,11 +136,41 @@ Tests komen eerst en draaien eerst rood.
 
 ## Werkwijze
 
-<!-- in te vullen tijdens bouw -->
+TDD per stap. Volgorde:
+1. BitmapState (21 unit-tests) → implementatie → groen.
+2. ScreenState mode 2 (5 tests, incl. backward-compat) → implementatie.
+3. ScreenApi graphics-methods toegevoegd; delegeren naar BitmapState met kleur-check.
+4. KeyBuffer (5 tests) → 1-char buffer.
+5. Lexer + Parser: 6 nieuwe keywords (INKEY$, PSET, PRESET, LINE, CIRCLE, PAINT) + Expr.Inkey + 5 Stmt-kinds (11 parser-tests).
+6. Runtime: `evaluate()` threaded met keyBuffer; graphics-dispatch met mode-2-check; PRINT in SCREEN 2 → Illegal (15 runtime-tests, incl. AC-012.1–8).
+7. Scheduler + serializer uitgebreid met de 5 nieuwe kinds (tsc-check vond beide missende cases).
+8. DOM: `#screen` → container met `#screen-text` (text-grid) + `#screen-bitmap` (canvas); CSS mode-switch; terminal.ts wiring; main.ts wire voor BitmapState, BitmapRenderer, KeyBuffer + window.keydown-push alleen tijdens RUN.
+9. RACE-voorbeeldlisting + integration-test (Math.random stubbed op 0.99 voor deterministische timing in 24ms).
 
-## Handmatige check (<datum>)
+**Spec-tweaks tijdens bouw** (minimaal, binnen al-vastgelegd gedrag):
+- `AC-006.9`-test aangepast (SCREEN 2 is sinds slice 8 geldig; test checkt nu SCREEN 3).
+- `SCREEN_DEFAULTS` in `src/screen/palette.ts` uitgebreid met entry voor mode 2 (consistent met ADR-0002 bijwerking).
 
-<!-- in te vullen -->
+**Niet gedaan** (bewust buiten scope, zie slice-doc "Bewust níet in deze slice"):
+- Sprite-support (slice 9).
+- PRINT in SCREEN 2 met MSX-font via `OPEN "GRP:"` — in slice 8 is PRINT in SCREEN 2 Illegal function call.
+- STICK/STRIG en geluid (slice 10).
+
+## Handmatige check (2026-12-15)
+
+Chromium (ingebouwde browser-pane), dev-server op localhost:5173.
+
+- **SCREEN 2 + primitieven** (AC-012.1–.7): programma met 10 SCREEN 2 / 20 CIRCLE / 30 PAINT / 40 LINE B / 50 LINE diagonaal / 60 END + RUN → canvas toont gele cirkel midden, wit frame-rechthoek, witte diagonaal. Canvas ImageData bevestigd via DevTools (center-pixel 128,96 = kleur 10 geel; corner 10,10 = kleur 15 wit).
+- **AC-012.6** SCREEN 2 → SCREEN 0 → tekst-grid teruggekeerd, geen bitmap-residu (geverifieerd na RACE-run-afloop: SCREEN 0 getoond met "PLAYER 2 WINS!" bovenaan).
+- **AC-012.8** (PRINT in SCREEN 2): niet handmatig ingetypt (REPL in SCREEN 2 is beperkt door BR-26-grid-cursor-model met 0 cols); dekking komt uit AC-012.8-unit-test.
+- **AC-013.1–3** (INKEY$): RACE-demo gebruikt INKEY$ als polling — speler-2 won na een halve seconde spam van Z (speler-1-toets); toetsen werden opgepikt. INKEY$-buffer werking bevestigd via unit-tests (BR-28).
+- **AC-014.1** (RACE in datarecorder): zichtbaar in paneel, bron/licentie-metadata toont "eigen werk · public domain".
+- **AC-014.2** (LOAD "CAS:RACE" + RUN): werkt; animatie draait, toetsdrukken versnellen, winnaar wordt getoond, SCREEN 0-eindscreen met "PLAYER n WINS!".
+- **AC-014.3**: automated regressietest in `tests/interpreter/runtime.race.spec.ts` (Math.random stubbed).
+
+Nog **openstaand** (voor user-recheck in Firefox): visuele controle in FF, met name canvas `image-rendering: pixelated` + mode-switch zonder flicker.
+
+**Bekende beperking** die tijdens handmatige test opviel: REPL-input binnen SCREEN 2 werkt niet als normaal typen (text-grid heeft dan 0 cols; BR-26 cursor-model heeft geen cells om chars in te zetten). Workaround voor games: typ listing in SCREEN 0, dan RUN. Dit klopt met MSX-gedrag en is géén blocker (BR-26 was al "cursor op text-grid"), maar niet expliciet gedocumenteerd in slice-doc. Toegevoegd als opmerking.
 
 ## Spec-review (2026-12-15)
 
