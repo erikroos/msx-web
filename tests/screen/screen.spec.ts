@@ -207,9 +207,10 @@ describe('ScreenState (slice 5a)', () => {
       s.setScreen(0);
       expect(s.cols).toBe(40);
     });
-    it('SCREEN 2 → Illegal function call, grid blijft', () => {
+    it('SCREEN 3 → Illegal function call, grid blijft', () => {
+      // Sinds slice 8 is SCREEN 2 geldig (bitmap); SCREEN 3 niet (AC-006.9 bijgewerkt).
       s.writeString('HI');
-      expect(() => s.setScreen(2)).toThrow('Illegal function call');
+      expect(() => s.setScreen(3)).toThrow('Illegal function call');
       expect(s.grid[0]?.[0]?.char).toBe(72); // 'H' blijft
     });
     it('SCREEN -1 → Illegal function call', () => {

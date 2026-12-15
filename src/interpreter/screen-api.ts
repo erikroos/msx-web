@@ -9,4 +9,22 @@ export interface ScreenApi {
   setColor(fg?: number, bg?: number, border?: number): void;
   setScreen(mode: number): void;
   readonly tabWidth: number;
+  // Slice 8 — graphics (SCREEN 2). pset/preset/line/circle/paint
+  // opereren rechtstreeks op de bitmap; clipping gebeurt daar (BR-27).
+  // De runtime leest `mode`/`fg`/`bg` om kleur-defaults te bepalen.
+  readonly mode: 0 | 1 | 2;
+  readonly fg: number;
+  readonly bg: number;
+  pset(x: number, y: number, color: number): void;
+  preset(x: number, y: number): void;
+  line(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    color: number,
+    shape: 'line' | 'box' | 'boxfill',
+  ): void;
+  circle(x: number, y: number, r: number, color: number): void;
+  paint(x: number, y: number, color: number): void;
 }

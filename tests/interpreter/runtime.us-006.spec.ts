@@ -85,9 +85,10 @@ describe('runtime — US-006 (SCREEN/COLOR/CLS/LOCATE via screen)', () => {
     });
   });
 
-  describe('AC-006.9 SCREEN 2', () => {
-    it('SCREEN 2 → Illegal function call, grid blijft', () => {
-      const r = rt.run('SCREEN 2');
+  describe('AC-006.9 SCREEN 3', () => {
+    // Sinds slice 8 is SCREEN 2 geldig (bitmap); SCREEN 3 niet.
+    it('SCREEN 3 → Illegal function call, grid blijft', () => {
+      const r = rt.run('SCREEN 3');
       expect(r?.kind === 'err' && r.text).toBe('Illegal function call');
       expect(screen.mode).toBe(0);
     });

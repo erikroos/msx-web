@@ -42,7 +42,37 @@ const GUESS: ExampleProgram = {
   licentie: 'public domain',
 };
 
-const ENTRIES: readonly ExampleProgram[] = Object.freeze([HELLO, COUNT, GUESS]);
+// RACE (slice 8 / US-014) — demonstreert SCREEN 2 + INKEY$.
+// Twee balken rennen van links naar rechts; druk Z om speler-1 te versnellen,
+// M voor speler-2. Eerste bij x >= 240 wint. Wait-loop (regel 140) regelt
+// tempo MSX-authentiek (geen scheduler-hack, zie slice-doc 08 aanname 9).
+const RACE: ExampleProgram = {
+  name: 'RACE',
+  source: [
+    '10 SCREEN 2',
+    '20 A = 10 : B = 10',
+    '30 K$ = INKEY$',
+    '40 A = A + INT(RND(1) * 2)',
+    '50 B = B + INT(RND(1) * 2)',
+    '60 IF K$ = "Z" THEN A = A + 2',
+    '70 IF K$ = "M" THEN B = B + 2',
+    '80 LINE (0, 75)-(255, 85), 4, BF',
+    '90 LINE (0, 95)-(255, 105), 4, BF',
+    '100 LINE (A, 78)-(A + 10, 82), 11, BF',
+    '110 LINE (B, 98)-(B + 10, 102), 8, BF',
+    '120 IF A >= 240 THEN W = 1 : GOTO 200',
+    '130 IF B >= 240 THEN W = 2 : GOTO 200',
+    '140 FOR J = 1 TO 200 : NEXT J',
+    '150 GOTO 30',
+    '200 SCREEN 0',
+    '210 PRINT "PLAYER ";W;" WINS!"',
+    '220 END',
+  ].join('\n'),
+  bron: 'eigen werk',
+  licentie: 'public domain',
+};
+
+const ENTRIES: readonly ExampleProgram[] = Object.freeze([HELLO, COUNT, GUESS, RACE]);
 
 export class BuiltinExamplesSource implements ExampleProgramsSource {
   list(): ExampleProgram[] {

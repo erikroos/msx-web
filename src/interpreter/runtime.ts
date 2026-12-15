@@ -8,6 +8,7 @@ import {
   MsxError,
   REDO_FROM_START,
   divisionByZero,
+  illegalFunctionCall,
   outOfData,
   stringTooLong,
   syntaxError,
@@ -16,6 +17,7 @@ import {
 import { callFunction } from './functions';
 import type { InputController } from './input-controller';
 import { isAbortError } from './input-controller';
+import type { KeyBuffer } from './key-buffer';
 import { type Token, tokenize } from './lexer';
 import { formatNumber } from './numbers';
 import {
@@ -60,6 +62,7 @@ export interface Runtime {
   onOutput(cb: OutputCallback): () => void;
   setInputController(controller: InputController): void;
   setScreenApi(api: ScreenApi): void;
+  setKeyBuffer(kb: KeyBuffer): void;
   variables: Variables;
   program: Program;
 }
@@ -94,6 +97,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   let dataTable: DataTable | null = null;
   let inputController: InputController | null = null;
   let screenApi: ScreenApi | null = null;
+  let keyBuffer: KeyBuffer | null = null;
   const tapeStore: TapeStore = options?.tapeStore ?? new LocalStorageTapeStore();
   const clock: () => Date = options?.clock ?? (() => new Date());
   const lastProgramNameStore: LastProgramNameStore =
@@ -117,6 +121,9 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
     setScreenApi: (api) => {
       screenApi = api;
     },
+    setKeyBuffer: (kb) => {
+      keyBuffer = kb;
+    },
     variables,
     program,
     setCurrentLine: (line) => {
@@ -124,7 +131,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
     },
     getVar: (name) => variables.get(name),
     setVar: (name, value) => variables.set(name, value),
-    evalExpr: (expr) => evaluate(expr, variables),
+    evalExpr: (expr) => evaluate(expr, variables, keyBuffer),
     executeInline: (stmt) => executeInline(stmt),
     emitOutput: (text, kind, continuation) => emit(text, kind, continuation),
     emitError: (text) => emit(text, 'err'),
@@ -239,7 +246,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
     let text = '';
     let column = 0;
     for (const item of items) {
-      const v = evaluate(item.expr, variables);
+      const v = evaluate(item.expr, variables, keyBuffer);
       const piece = typeof v === 'number' ? formatNumber(v) : v;
       text += piece;
       column += piece.length;
@@ -263,11 +270,13 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   function executeInline(stmt: Stmt): RunResult | null {
     switch (stmt.kind) {
       case 'Assign': {
-        const value = evaluate(stmt.expr, variables);
+        const value = evaluate(stmt.expr, variables, keyBuffer);
         variables.set(stmt.name, value);
         return null;
       }
       case 'Print': {
+        // AC-012.8: PRINT in SCREEN 2 is niet ondersteund.
+        if (screenApi?.mode === 2) throw illegalFunctionCall();
         return formatPrint(stmt.items);
       }
       case 'Dim':
@@ -295,13 +304,13 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         lastProgramNameStore.set('');
         return null;
       case 'Save': {
-        const rawName = evaluate(stmt.name, variables);
+        const rawName = evaluate(stmt.name, variables, keyBuffer);
         const name = doSave(program, rawName, tapeStore, clock);
         lastProgramNameStore.set(name);
         return null;
       }
       case 'Load': {
-        const rawName = evaluate(stmt.name, variables);
+        const rawName = evaluate(stmt.name, variables, keyBuffer);
         const name = doLoad(rawName, tapeStore, program);
         lastProgramNameStore.set(name);
         return null;
@@ -318,7 +327,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         // control-flow-statements zijn in direct mode uit slice-3-scope.
         throw syntaxError();
       case 'If': {
-        const condVal = evaluate(stmt.cond, variables);
+        const condVal = evaluate(stmt.cond, variables, keyBuffer);
         if (typeof condVal !== 'number') throw syntaxError();
         const branch = condVal !== 0 ? stmt.thenStmts : stmt.elseStmts;
         if (branch === null) return null;
@@ -344,12 +353,12 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         return null;
       }
       case 'Locate': {
-        const col = evaluate(stmt.col, variables);
-        const row = evaluate(stmt.row, variables);
+        const col = evaluate(stmt.col, variables, keyBuffer);
+        const row = evaluate(stmt.row, variables, keyBuffer);
         if (typeof col !== 'number' || typeof row !== 'number') throw typeMismatch();
         // Optioneel 3e arg wordt alleen geëvalueerd (zodat eventuele side-effects niet
         // worden overgeslagen) maar genegeerd — zie BR-23.
-        if (stmt.cursorOn !== null) evaluate(stmt.cursorOn, variables);
+        if (stmt.cursorOn !== null) evaluate(stmt.cursorOn, variables, keyBuffer);
         requireScreen().locate(Math.floor(col), Math.floor(row));
         return null;
       }
@@ -363,6 +372,53 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
       case 'Screen': {
         const n = evalToInt(stmt.mode);
         requireScreen().setScreen(n);
+        return null;
+      }
+      case 'Pset': {
+        const scr = requireScreen();
+        if (scr.mode !== 2) throw illegalFunctionCall();
+        const x = evalToInt(stmt.x);
+        const y = evalToInt(stmt.y);
+        const c = stmt.color === null ? scr.fg : evalToInt(stmt.color);
+        scr.pset(x, y, c);
+        return null;
+      }
+      case 'Preset': {
+        const scr = requireScreen();
+        if (scr.mode !== 2) throw illegalFunctionCall();
+        const x = evalToInt(stmt.x);
+        const y = evalToInt(stmt.y);
+        scr.preset(x, y);
+        return null;
+      }
+      case 'Line': {
+        const scr = requireScreen();
+        if (scr.mode !== 2) throw illegalFunctionCall();
+        const x1 = evalToInt(stmt.x1);
+        const y1 = evalToInt(stmt.y1);
+        const x2 = evalToInt(stmt.x2);
+        const y2 = evalToInt(stmt.y2);
+        const c = stmt.color === null ? scr.fg : evalToInt(stmt.color);
+        scr.line(x1, y1, x2, y2, c, stmt.shape);
+        return null;
+      }
+      case 'Circle': {
+        const scr = requireScreen();
+        if (scr.mode !== 2) throw illegalFunctionCall();
+        const x = evalToInt(stmt.x);
+        const y = evalToInt(stmt.y);
+        const r = evalToInt(stmt.r);
+        const c = stmt.color === null ? scr.fg : evalToInt(stmt.color);
+        scr.circle(x, y, r, c);
+        return null;
+      }
+      case 'Paint': {
+        const scr = requireScreen();
+        if (scr.mode !== 2) throw illegalFunctionCall();
+        const x = evalToInt(stmt.x);
+        const y = evalToInt(stmt.y);
+        const c = stmt.color === null ? scr.fg : evalToInt(stmt.color);
+        scr.paint(x, y, c);
         return null;
       }
     }
@@ -381,7 +437,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   }
 
   function evalToInt(expr: Expr): number {
-    const v = evaluate(expr, variables);
+    const v = evaluate(expr, variables, keyBuffer);
     if (typeof v !== 'number') throw typeMismatch();
     return Math.floor(v);
   }
@@ -397,7 +453,11 @@ export function run(line: string): RunResult | null {
   return createRuntime().run(line);
 }
 
-function evaluate(expr: Expr, variables: Variables): number | string {
+function evaluate(
+  expr: Expr,
+  variables: Variables,
+  keyBuffer: KeyBuffer | null = null,
+): number | string {
   switch (expr.kind) {
     case 'NumLit':
       return expr.value;
@@ -406,14 +466,20 @@ function evaluate(expr: Expr, variables: Variables): number | string {
     case 'VarRef':
       return variables.get(expr.name);
     case 'UnaryOp':
-      return evalUnary(expr.op, evaluate(expr.operand, variables));
+      return evalUnary(expr.op, evaluate(expr.operand, variables, keyBuffer));
     case 'BinOp':
-      return evalBinary(expr.op, evaluate(expr.left, variables), evaluate(expr.right, variables));
+      return evalBinary(
+        expr.op,
+        evaluate(expr.left, variables, keyBuffer),
+        evaluate(expr.right, variables, keyBuffer),
+      );
     case 'Call':
       return callFunction(
         expr.fn,
-        expr.args.map((a) => evaluate(a, variables)),
+        expr.args.map((a) => evaluate(a, variables, keyBuffer)),
       );
+    case 'Inkey':
+      return keyBuffer?.pop() ?? '';
   }
 }
 

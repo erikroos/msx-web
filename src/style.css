@@ -486,3 +486,25 @@ body {
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* SCREEN 2 bitmap (slice 8, US-012) — bitmap-laag naast tekst-grid.
+   ADR-0011: twee DOM-lagen, één zichtbaar tegelijk via data-mode op #screen. */
+#screen-text {
+  display: flex;
+  flex-direction: column;
+}
+#screen-bitmap {
+  display: none;
+  image-rendering: pixelated;
+  background: var(--msx-4);
+  width: 100%;
+  height: auto;
+  align-self: stretch;
+  aspect-ratio: 256 / 192;
+}
+#screen[data-mode="2"] #screen-text {
+  display: none;
+}
+#screen[data-mode="2"] #screen-bitmap {
+  display: block;
+}

@@ -37,8 +37,19 @@ export function mountTerminal(doc: Document, options: TerminalOptions = {}): Ter
   const screen = options.screen ?? new ScreenState();
   const debugPanel = options.debugPanel ?? null;
 
+  // Slice 8: renderer mount op #screen-text (sub-laag binnen #screen-wrapper).
+  // Fallback naar #screen voor oude tests die alleen de wrapper opzetten.
+  const screenTextEl = (doc.getElementById('screen-text') as HTMLElement | null) ?? screenEl;
   const renderer = makeRenderer(screen, doc);
-  renderer.mount(screenEl);
+  renderer.mount(screenTextEl);
+
+  // Slice 8: spiegel screen.mode naar #screen[data-mode] zodat CSS de
+  // SCREEN 2-bitmap-laag kan tonen/verbergen (ADR-0011).
+  const syncScreenMode = (): void => {
+    screenEl.dataset.mode = String(screen.mode);
+  };
+  syncScreenMode();
+  screen.subscribe(syncScreenMode);
 
   runtime.setScreenApi(screen);
 

@@ -89,6 +89,28 @@ export function stringifyStmt(stmt: Stmt): string {
       return `${stmt.alias === 'csave' ? 'CSAVE' : 'SAVE'} ${stringifyExpr(stmt.name)}`;
     case 'Load':
       return `${stmt.alias === 'cload' ? 'CLOAD' : 'LOAD'} ${stringifyExpr(stmt.name)}`;
+    case 'Pset':
+      return `PSET (${stringifyExpr(stmt.x)}, ${stringifyExpr(stmt.y)})${
+        stmt.color !== null ? `, ${stringifyExpr(stmt.color)}` : ''
+      }`;
+    case 'Preset':
+      return `PRESET (${stringifyExpr(stmt.x)}, ${stringifyExpr(stmt.y)})`;
+    case 'Line': {
+      const base = `LINE (${stringifyExpr(stmt.x1)}, ${stringifyExpr(stmt.y1)})-(${stringifyExpr(
+        stmt.x2,
+      )}, ${stringifyExpr(stmt.y2)})`;
+      const colorPart = stmt.color !== null ? `, ${stringifyExpr(stmt.color)}` : '';
+      const shapePart = stmt.shape === 'line' ? '' : stmt.shape === 'box' ? ', B' : ', BF';
+      return base + colorPart + shapePart;
+    }
+    case 'Circle':
+      return `CIRCLE (${stringifyExpr(stmt.x)}, ${stringifyExpr(stmt.y)}), ${stringifyExpr(
+        stmt.r,
+      )}${stmt.color !== null ? `, ${stringifyExpr(stmt.color)}` : ''}`;
+    case 'Paint':
+      return `PAINT (${stringifyExpr(stmt.x)}, ${stringifyExpr(stmt.y)})${
+        stmt.color !== null ? `, ${stringifyExpr(stmt.color)}` : ''
+      }`;
   }
 }
 
@@ -180,6 +202,8 @@ function stringifyExpr(
     }
     case 'Call':
       return `${expr.fn.toUpperCase()}(${expr.args.map((a) => stringifyExpr(a, 1, 'none')).join(', ')})`;
+    case 'Inkey':
+      return 'INKEY$';
   }
 }
 

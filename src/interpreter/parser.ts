@@ -28,7 +28,8 @@ export type Expr =
   | { kind: 'VarRef'; name: string; isString: boolean }
   | { kind: 'UnaryOp'; op: UnaryOp; operand: Expr }
   | { kind: 'BinOp'; op: BinaryOp; left: Expr; right: Expr }
-  | { kind: 'Call'; fn: string; args: Expr[] };
+  | { kind: 'Call'; fn: string; args: Expr[] }
+  | { kind: 'Inkey' };
 
 export type ListMode = 'all' | 'single' | 'from' | 'to' | 'range';
 
@@ -75,7 +76,20 @@ export type Stmt =
   | { kind: 'Color'; fg: Expr | null; bg: Expr | null; border: Expr | null }
   | { kind: 'Screen'; mode: Expr }
   | { kind: 'Save'; name: Expr; alias: 'csave' | null }
-  | { kind: 'Load'; name: Expr; alias: 'cload' | null };
+  | { kind: 'Load'; name: Expr; alias: 'cload' | null }
+  | { kind: 'Pset'; x: Expr; y: Expr; color: Expr | null }
+  | { kind: 'Preset'; x: Expr; y: Expr }
+  | {
+      kind: 'Line';
+      x1: Expr;
+      y1: Expr;
+      x2: Expr;
+      y2: Expr;
+      color: Expr | null;
+      shape: 'line' | 'box' | 'boxfill';
+    }
+  | { kind: 'Circle'; x: Expr; y: Expr; r: Expr; color: Expr | null }
+  | { kind: 'Paint'; x: Expr; y: Expr; color: Expr | null };
 
 export type ParseResult =
   | { kind: 'ProgramLine'; lineNumber: number; stmts: Stmt[] }
@@ -254,6 +268,16 @@ export function parse(tokens: Token[]): ParseResult {
           return parseColor();
         case 'SCREEN':
           return parseScreen();
+        case 'PSET':
+          return parsePset(false);
+        case 'PRESET':
+          return parsePset(true);
+        case 'LINE':
+          return parseLineStmt();
+        case 'CIRCLE':
+          return parseCircle();
+        case 'PAINT':
+          return parsePaint();
         case 'SAVE':
           return parseTapeCmd('Save', null);
         case 'LOAD':
@@ -457,6 +481,89 @@ export function parse(tokens: Token[]): ParseResult {
     if (isEol() || isStatementEnd()) throw syntaxError();
     const mode = parseExpr(1);
     return { kind: 'Screen', mode };
+  }
+
+  // Slice 8 — graphics-statements. Syntax: `PSET (x, y) [, color]` enz.
+  function expectOp(ch: string): void {
+    const t = peek();
+    if (t.kind !== 'OP' || t.op !== ch) throw syntaxError();
+    advance();
+  }
+
+  function parseCoordPair(): { x: Expr; y: Expr } {
+    expectOp('(');
+    const x = parseExpr(1);
+    expectOp(',');
+    const y = parseExpr(1);
+    expectOp(')');
+    return { x, y };
+  }
+
+  function parseOptionalColor(): Expr | null {
+    const t = peek();
+    if (t.kind === 'OP' && t.op === ',') {
+      advance();
+      return parseExpr(1);
+    }
+    return null;
+  }
+
+  function parsePset(isPreset: boolean): Stmt {
+    advance(); // PSET or PRESET
+    const { x, y } = parseCoordPair();
+    if (isPreset) {
+      // PRESET negeert een optionele kleur-arg (MSX: PRESET kan óók kleur
+      // aangeven, maar wij volgen BR-27: PRESET = PSET met bg). We tolereren
+      // een trailing `, c` door hem te parsen en te negeren.
+      parseOptionalColor();
+      return { kind: 'Preset', x, y };
+    }
+    const color = parseOptionalColor();
+    return color !== null ? { kind: 'Pset', x, y, color } : { kind: 'Pset', x, y, color: null };
+  }
+
+  function parseLineStmt(): Stmt {
+    advance(); // LINE
+    const { x: x1, y: y1 } = parseCoordPair();
+    // Verwacht '-' (minus-operator; lexer tokenizet dit als OP '-')
+    const dash = peek();
+    if (dash.kind !== 'OP' || dash.op !== '-') throw syntaxError();
+    advance();
+    const { x: x2, y: y2 } = parseCoordPair();
+    const color = parseOptionalColor();
+    // Optioneel: `, B` of `, BF`
+    let shape: 'line' | 'box' | 'boxfill' = 'line';
+    const t = peek();
+    if (t.kind === 'OP' && t.op === ',') {
+      advance();
+      const marker = peek();
+      if (marker.kind === 'IDENT' && marker.name === 'B') {
+        shape = 'box';
+        advance();
+      } else if (marker.kind === 'IDENT' && marker.name === 'BF') {
+        shape = 'boxfill';
+        advance();
+      } else {
+        throw syntaxError();
+      }
+    }
+    return { kind: 'Line', x1, y1, x2, y2, color, shape };
+  }
+
+  function parseCircle(): Stmt {
+    advance(); // CIRCLE
+    const { x, y } = parseCoordPair();
+    expectOp(',');
+    const r = parseExpr(1);
+    const color = parseOptionalColor();
+    return { kind: 'Circle', x, y, r, color };
+  }
+
+  function parsePaint(): Stmt {
+    advance(); // PAINT
+    const { x, y } = parseCoordPair();
+    const color = parseOptionalColor();
+    return { kind: 'Paint', x, y, color };
   }
 
   function expectComma(): void {
@@ -717,6 +824,10 @@ export function parse(tokens: Token[]): ParseResult {
       if (close.kind !== 'OP' || close.op !== ')') throw syntaxError();
       advance();
       return inner;
+    }
+    if (t.kind === 'KW' && t.name === 'INKEY$') {
+      advance();
+      return { kind: 'Inkey' };
     }
     if (t.kind === 'KW' && isFunction(t.name)) {
       const fn = t.name;

@@ -4,6 +4,7 @@
 // visueel in renderer.ts). DOM-vrij: renderer.ts subscribet en reconcilieert.
 
 import { illegalFunctionCall } from '../interpreter/errors';
+import type { BitmapState } from './bitmap-state';
 import { SCREEN_DEFAULTS } from './palette';
 
 export interface Cell {
@@ -12,7 +13,7 @@ export interface Cell {
   bg: number;
 }
 
-export type ScreenMode = 0 | 1;
+export type ScreenMode = 0 | 1 | 2;
 
 type Listener = () => void;
 
@@ -31,8 +32,10 @@ const CR = 13;
 const LF = 10;
 const FF = 12;
 const ROWS = 24;
-const COLS_FOR: Readonly<Record<ScreenMode, number>> = { 0: 40, 1: 32 };
-const TAB_FOR: Readonly<Record<ScreenMode, number>> = { 0: 14, 1: 8 };
+// Mode 2 heeft geen text-grid; COLS/TAB zijn placeholders (0). PRINT in SCREEN 2
+// faalt vroeger met Illegal function call (AC-012.8), dus deze waarden worden niet gebruikt.
+const COLS_FOR: Readonly<Record<ScreenMode, number>> = { 0: 40, 1: 32, 2: 0 };
+const TAB_FOR: Readonly<Record<ScreenMode, number>> = { 0: 14, 1: 8, 2: 0 };
 
 function checkColor(n: number): void {
   if (!Number.isInteger(n) || n < 0 || n > 15) throw illegalFunctionCall();
@@ -48,8 +51,12 @@ export class ScreenState {
   private listeners = new Set<Listener>();
   private eventListeners = new Set<EventListener>();
 
-  constructor() {
+  constructor(private readonly bitmap?: BitmapState) {
     this.resetToDefaults(0);
+  }
+
+  get bitmapState(): BitmapState | undefined {
+    return this.bitmap;
   }
 
   get mode(): ScreenMode {
@@ -243,9 +250,47 @@ export class ScreenState {
   }
 
   setScreen(n: number): void {
-    if (n !== 0 && n !== 1) throw illegalFunctionCall();
+    if (n !== 0 && n !== 1 && n !== 2) throw illegalFunctionCall();
     this.resetToDefaults(n);
+    if (n === 2) this.bitmap?.clear(this._bg);
     this.emit('reset');
     this.notify();
+  }
+
+  // Slice 8 — graphics-primitieven (ScreenApi). Delegeren naar BitmapState;
+  // clipping zit daar (BR-27). Zonder BitmapState: no-op.
+  pset(x: number, y: number, color: number): void {
+    checkColor(color);
+    this.bitmap?.setPixel(Math.trunc(x), Math.trunc(y), color);
+  }
+  preset(x: number, y: number): void {
+    this.bitmap?.setPixel(Math.trunc(x), Math.trunc(y), this._bg);
+  }
+  line(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    color: number,
+    shape: 'line' | 'box' | 'boxfill',
+  ): void {
+    checkColor(color);
+    if (!this.bitmap) return;
+    const xa = Math.trunc(x1);
+    const ya = Math.trunc(y1);
+    const xb = Math.trunc(x2);
+    const yb = Math.trunc(y2);
+    if (shape === 'line') this.bitmap.line(xa, ya, xb, yb, color);
+    else if (shape === 'box') this.bitmap.box(xa, ya, xb, yb, color);
+    else this.bitmap.boxFill(xa, ya, xb, yb, color);
+  }
+  circle(x: number, y: number, r: number, color: number): void {
+    checkColor(color);
+    if (r < 0 || !Number.isFinite(r)) throw illegalFunctionCall();
+    this.bitmap?.circle(Math.trunc(x), Math.trunc(y), Math.trunc(r), color);
+  }
+  paint(x: number, y: number, color: number): void {
+    checkColor(color);
+    this.bitmap?.paint(Math.trunc(x), Math.trunc(y), color);
   }
 }

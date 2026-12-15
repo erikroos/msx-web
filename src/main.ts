@@ -1,4 +1,8 @@
+import { KeyBuffer } from './interpreter/key-buffer';
 import { createRuntime } from './interpreter/runtime';
+import { makeBitmapRenderer } from './screen/bitmap-renderer';
+import { BitmapState } from './screen/bitmap-state';
+import { ScreenState } from './screen/screen';
 import { CompositeTapeStore } from './storage/composite-tape-store';
 import { BuiltinExamplesSource } from './storage/examples-source';
 import { LocalStorageLastProgramNameStore } from './storage/last-program-name';
@@ -19,10 +23,34 @@ const examples = new BuiltinExamplesSource();
 const tapeStore = new CompositeTapeStore(new LocalStorageTapeStore(), examples);
 const lastProgramNameStore = new LocalStorageLastProgramNameStore();
 const runtime = createRuntime({ tapeStore, lastProgramNameStore });
+
+// Slice 8: bitmap-laag voor SCREEN 2 + key-buffer voor INKEY$.
+const bitmap = new BitmapState();
+const screen = new ScreenState(bitmap);
+const keyBuffer = new KeyBuffer();
+runtime.setKeyBuffer(keyBuffer);
+
+// Window-keydown push naar key-buffer, alleen tijdens RUN (data-run="1").
+// Input-reader behandelt REPL-input met eigen preventDefault; tijdens RUN
+// laat hij printable keys los, dan vangen wij die hier voor INKEY$.
+window.addEventListener('keydown', (ev) => {
+  const screenEl = document.getElementById('screen');
+  if (!screenEl || screenEl.dataset.run !== '1') return;
+  if (ev.key.length !== 1) return;
+  keyBuffer.push(ev.key);
+});
+
 const debugPanel = mountDebugPanel(document, params);
-const opts: Parameters<typeof mountTerminal>[1] = { runtime, debugPanel };
+const opts: Parameters<typeof mountTerminal>[1] = { runtime, debugPanel, screen };
 if (stepsPerYield !== undefined) opts.stepsPerYield = stepsPerYield;
 const terminal = mountTerminal(document, opts);
+
+// Bitmap-renderer: mount op canvas, subscribe op BitmapState dirty-signal.
+const canvas = document.getElementById('screen-bitmap') as HTMLCanvasElement | null;
+if (canvas) {
+  const bmRenderer = makeBitmapRenderer(bitmap, document);
+  bmRenderer.mount(canvas);
+}
 mountLibraryPanel(document, {
   tapeStore,
   reader: terminal.reader,

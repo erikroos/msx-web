@@ -8,11 +8,12 @@ describe('BuiltinExamplesSource', () => {
     expect(src.list().length).toBeGreaterThanOrEqual(3);
   });
 
-  it('bevat HELLO, COUNT, GUESS', () => {
+  it('bevat HELLO, COUNT, GUESS, RACE', () => {
     const names = src.list().map((e) => e.name);
     expect(names).toContain('HELLO');
     expect(names).toContain('COUNT');
     expect(names).toContain('GUESS');
+    expect(names).toContain('RACE'); // AC-014.1 (slice 8)
   });
 
   it('AC-011.5: elke entry heeft bron + licentie', () => {

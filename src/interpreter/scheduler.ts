@@ -353,7 +353,12 @@ async function executeStmt(
     case 'Cls':
     case 'Locate':
     case 'Color':
-    case 'Screen': {
+    case 'Screen':
+    case 'Pset':
+    case 'Preset':
+    case 'Line':
+    case 'Circle':
+    case 'Paint': {
       // Zelfde handlers als direct-mode: runtime.executeInline dekt alle vier.
       runtime.executeInline(stmt);
       return { kind: 'next' };

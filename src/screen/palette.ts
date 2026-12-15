@@ -35,9 +35,10 @@ export interface ScreenDefaults {
   readonly border: number;
 }
 
-export const SCREEN_DEFAULTS: Readonly<Record<0 | 1, ScreenDefaults>> = {
+export const SCREEN_DEFAULTS: Readonly<Record<0 | 1 | 2, ScreenDefaults>> = {
   0: { fg: 15, bg: 4, border: 4 },
   1: { fg: 15, bg: 4, border: 4 },
+  2: { fg: 15, bg: 4, border: 4 },
 };
 
 function checkIndex(n: number): void {
