@@ -130,11 +130,13 @@
   - **Cursor-blink**: knipperend blok (500 ms aan/uit, CSS-animation). Tijdens `RUN` (asynchrone programma) is de cursor onzichtbaar (`display:none` via `data-run="1"` op `#screen`), zodat alleen programma-output beweegt.
   - **Boot-regel** (eenmalig, bij page-load): `MSX-web BASIC` + CRLF + `Ok` + CRLF. Cursor-positie na boot = (1, 3). Geen prompt-prefix (slice 5c Ok-protocol).
   - **INPUT-mode** (slice 4): gebruikt hetzelfde cursor-model; de prompt (`? ` of `NAME? `) wordt als tekens in het grid getypt vóór de cursor; REPL-mode staat op pauze tot `RUN` klaar of Esc.
-- **BR-21 Screen-mode default en wissel (slice 5a).** Bij pagina-load: `SCREEN 0`, cursor op (1, 1), kleuren `COLOR 15, 4, 4` (ADR-0002-defaults). `SCREEN n` met `n ∈ {0, 1}` wist het grid, reset cursor naar (1, 1) en reset effectieve `COLOR` naar de ADR-0002-defaults voor die modus. `SCREEN n` met `n ∉ {0, 1}` → `Illegal function call`; grid en kleuren blijven ongewijzigd (AC-006.9). `SCREEN` zonder argument → `Syntax error` (parser-fout).
+- **BR-21 Screen-mode default en wissel (slice 5a, uitgebreid slice 8).** Bij pagina-load: `SCREEN 0`, cursor op (1, 1), kleuren `COLOR 15, 4, 4` (ADR-0002-defaults). `SCREEN n` met `n ∈ {0, 1}` wist het tekst-grid, reset cursor naar (1, 1) en reset effectieve `COLOR` naar de ADR-0002-defaults voor die modus; de bitmap-laag (indien aanwezig) wordt verborgen. `SCREEN 2` (sinds US-012) wist het bitmap-canvas (gevuld met achtergrondkleur bg), reset effectieve `COLOR` naar ADR-0002-defaults voor SCREEN 2, verbergt het tekst-grid en toont het bitmap-canvas. `SCREEN n` met `n ∉ {0, 1, 2}` → `Illegal function call`; actieve mode en kleuren blijven ongewijzigd (AC-006.9). `SCREEN` zonder argument → `Syntax error` (parser-fout).
 - **BR-22 Cursor-advance (slice 5a).** Printbare character naar screen → cel op (col, row) krijgt char + effectieve kleuren, daarna `col += 1`. `col > maxCol` (40 in SCREEN 0, 32 in SCREEN 1): `col = 1`, `row += 1`. `row > 24`: scroll 1 rij omhoog (rij 1 valt weg; alle rijen schuiven op; rij 24 wordt lege cellen met effectieve bg), `row = 24`. `CHR$(13)` (CR) = `col = 1`, `row` blijft. `CHR$(10)` (LF) = `row += 1` (met scroll bij `row > 24`), `col` blijft. `CHR$(12)` (FF) = alias voor `CLS`. Een `PRINT`-regel zonder trailing `;`/`,` eindigt met CR + LF naar het scherm (consistente teletype-conventie; bevestigd door gebruiker 2026-12-12).
 - **BR-23 LOCATE (slice 5a).** `LOCATE col, row [, cursor_on]` zet de cursor op (col, row), 1-based. Buiten bereik `(col < 1 || col > maxCol || row < 1 || row > 24)` → `Illegal function call` (AC-006.5, AC-006.6, AC-006.7). Het optionele 3e argument `cursor_on` (0 of 1) wordt in fase 1 **geparsed maar genegeerd**; cursor-aan/uit komt eventueel later.
 - **BR-24 COLOR (slice 5a).** `COLOR [fg][, bg][, border]`. Elke waarde-positie is optioneel; weggelaten argumenten behouden hun huidige waarde (zie Edge US-006b/c). Elk aanwezig argument moet een integer in `[0, 15]` zijn; buiten bereik → `Illegal function call` (AC-006.8). Kleur 0 ("Transparent" uit ADR-0002) is **geldig** als zowel fg, bg als border (Edge US-006i). `COLOR` zonder enig argument is een no-op (geen fout).
 - **BR-25 Border (slice 5a).** De effectieve border-kleur wordt visueel als rand rond het grid getoond; CSS-breedte 16 px in fase 1. Kleur 0–15 uit het palet. Border is onderdeel van het scherm, niet van de UI-schil daarbuiten (consistente positie met §Scherm).
+- **BR-27 Grafiekmode SCREEN 2 — coords, kleuren, clipping (slice 8).** Bitmap-canvas is 256 breed × 192 hoog, pixelgrens inclusief: geldige x ∈ [0, 255], geldige y ∈ [0, 191]. Oorsprong (0,0) linksboven. Kleuren 0–15 uit TMS9918-palet (ADR-0002); kleur 0 = transparent, rendert als huidige bg. Default fg/bg bij `SCREEN 2` = 15/4 (consistent met ADR-0002). `PSET (x,y) [,c]` zet pixel; kleur weggelaten → huidige fg. `PRESET (x,y)` = `PSET (x,y), <bg>`. `LINE (x1,y1)-(x2,y2) [,c] [,B[F]]` Bresenham-lijn; `B` = rechthoek-omtrek, `BF` = gevulde rechthoek. `CIRCLE (x,y), r [,c]` midpoint-cirkel; r ≥ 0; r = 0 → één pixel. `PAINT (x,y) [,c]` flood-fill vanaf (x,y) met kleur c (default fg), stopt bij elke pixel die NIET gelijk is aan de startkleur op (x,y). **Clipping**: coordinaten buiten [0,255]×[0,191] worden genegeerd zonder fout (geen runtime-exception), zowel voor PSET/PRESET als voor de delen van lijnen/cirkels die buiten het canvas vallen. Kleur buiten [0,15] → `Illegal function call`.
+- **BR-28 INKEY$-polling (slice 8).** `INKEY$` is een non-blocking string-functie die de laatst-ingedrukte toets als 1-char string teruggeeft (ASCII-codeable), of `""` als er geen toets in de buffer staat. De buffer is **1 teken diep** (MSX1-conform): nieuwe toets overschrijft oude. `INKEY$`-aanroep leegt de buffer. Esc wordt door US-010-breakpath opgevangen en komt NIET in de INKEY$-buffer. Non-printable keys (pure Shift, Ctrl, Alt zonder char) komen ook niet in de buffer; functietoetsen en pijl-keys leveren hun gebruikelijke MSX-code (bv. pijl-omhoog = CHR$(30); voor fase 1 aanname: alleen alfanumeriek + spatie + Enter (CHR$(13))).
 - **BR-19 Statement-separator `:`.** Meerdere statements op één BASIC-regel worden gescheiden door `:` (dubbele punt). Uitvoering: links naar rechts. `:` binnen een string-literal of een `REM`-commentaar wordt niet als separator behandeld. Bij `IF cond THEN stmt1 : stmt2 : …` horen alle statements aan de THEN-tak (MSX-BASIC-gedrag). Een `ELSE`-tak mag NIET direct worden voorafgegaan door een `:`: `IF c THEN S1 : ELSE S2` is `Syntax error`; schrijf `IF c THEN S1 ELSE S2` (zonder `:` vóór ELSE). Na `ELSE` mogen wel `:`-separated statements volgen: `IF c THEN S1 ELSE T1 : T2` is legaal, met T1 en T2 beide in de ELSE-tak.
 
 ## User stories
@@ -251,7 +253,7 @@
 - **AC-006.6** — Given `SCREEN 1` (32×24), when ik `LOCATE 33, 1` + Enter typ (net buiten de breedte), then verschijnt `` `Illegal function call` ``.
 - **AC-006.7** — Given een leeg scherm, when ik `LOCATE 0, 0` + Enter typ, then verschijnt `` `Illegal function call` `` (1-based).
 - **AC-006.8** — Given een leeg scherm, when ik `COLOR 16` + Enter typ, then verschijnt `` `Illegal function call` ``.
-- **AC-006.9** — Given een leeg scherm, when ik `SCREEN 2` + Enter typ, then verschijnt `` `Illegal function call` `` (fase 1 ondersteunt geen grafische modes).
+- **AC-006.9** — Given een leeg scherm, when ik `SCREEN 3` + Enter typ, then verschijnt `` `Illegal function call` `` (fase 1 ondersteunt alleen SCREEN 0, 1, 2). *(Oorspronkelijk gold dit voor `SCREEN 2`; sinds US-012 is SCREEN 2 geldig.)*
 
 **Edge cases**
 
@@ -351,6 +353,60 @@
 - Voorbeeld-listing en bewaarde listing met dezelfde naam → paneel toont beide, met visuele scheiding ("voorbeelden" vs. "mijn listings") of een suffix (`HELLO (voorbeeld)`).
 - Leeg zoekveld → toont alle listings.
 - Toekomstige configuratie zonder voorbeeld-listings → paneel toont alleen bewaarde listings zonder aparte "voorbeelden"-sectie.
+
+### US-012 — SCREEN 2 bitmap + grafische primitieven
+
+**Als** gebruiker **wil ik** kunnen schakelen naar grafiekmode (SCREEN 2) en lijnen, punten, cirkels en gevulde vlakken kunnen tekenen **zodat** ik MSX-achtige graphics kan maken. Direct gevolg van `[00-product.md In scope]` (uitbreiding 2026-12-15).
+
+**Acceptance criteria**
+
+- **AC-012.1** — Given `10 SCREEN 2` / `20 PSET (128, 96), 15`, when `RUN`, then verschijnt een wit pixel midden op het 256×192-bitmap-canvas.
+- **AC-012.2** — Given `10 SCREEN 2` / `20 LINE (0, 0)-(255, 191), 5`, when `RUN`, then verschijnt een lichtblauwe diagonaal van linksboven naar rechtsonder.
+- **AC-012.3** — Given `10 SCREEN 2` / `20 CIRCLE (128, 96), 50, 8`, when `RUN`, then verschijnt een rode cirkel-omtrek met straal 50 om (128,96).
+- **AC-012.4** — Given `10 SCREEN 2` / `20 LINE (0,0)-(50,50), 8, B` / `30 PAINT (25, 25), 8`, when `RUN`, then is het rechthoekige vlak gevuld met rood.
+- **AC-012.5** — Given `10 SCREEN 2` / `20 PSET (100, 100), 15` / `30 PRESET (100, 100)`, when `RUN`, then is er geen zichtbaar pixel op (100,100) (teruggezet naar achtergrondkleur).
+- **AC-012.6** — Given een actief `SCREEN 2`-programma, when `SCREEN 0` wordt uitgevoerd, then is het tekst-grid weer zichtbaar en de bitmap verborgen (geen residu).
+- **AC-012.7** — Given `PSET (300, 100), 15` (x buiten grenzen), when `RUN` in SCREEN 2, then wordt het pixel genegeerd (geen fout). *(Exact gedrag per BR-20.)*
+
+**Edge cases**
+
+- `LINE (x1,y1)-(x2,y2), kleur` zonder `B` of `BF` → gewone lijn.
+- `LINE ...-..., kleur, B` → rechthoek-omtrek; `, BF` → gevuld rechthoek.
+- `PAINT (x,y), kleur` zonder begrensde omtrek → vult tot aan rand van canvas (acceptabel voor slice 8).
+- `CIRCLE` zonder kleur → gebruikt default-kleur (uit SCREEN 2 COLOR-state).
+- `SCREEN 2` zonder eerst `CLS` → canvas wordt eerst gewist (zwart).
+
+### US-013 — Non-blocking toets-polling met INKEY$
+
+**Als** gebruiker **wil ik** tijdens `RUN` kunnen zien welke toets de speler indrukt zonder dat het programma stopt, **zodat** ik games kan maken.
+
+**Acceptance criteria**
+
+- **AC-013.1** — Given `10 A$ = INKEY$` / `20 PRINT A$` / `30 GOTO 10`, when `RUN` en gebruiker drukt `X`, then verschijnt `X` op het scherm (en blijft INKEY$ vervolgens `""` tot volgende toets).
+- **AC-013.2** — Given `10 A$ = INKEY$` / `20 IF A$ = "" THEN GOTO 10` / `30 PRINT "GOT: " + A$`, when `RUN` zonder toets, then blijft het programma in de loop (geen hang; scheduler blijft responsive); zodra toets gedrukt, breek uit.
+- **AC-013.3** — Given twee toetsen snel na elkaar (X en Y) en de game leest INKEY$ één keer tussendoor, then is de tweede toets (Y) beschikbaar bij de volgende INKEY$-call; de eerste (X) is niet verloren zolang er buffer-ruimte is. *(Buffer-grootte vastgelegd in slice-doc, aanname 1 teken buffer MSX1-trouw, zie BR-21.)*
+
+**Edge cases**
+
+- Geen toets ingedrukt → `INKEY$` = `""`.
+- Esc tijdens RUN → nog steeds breek (US-010 AC-010.4); INKEY$ ziet Esc niet.
+- Toetsen die geen printable char leveren (Shift, Ctrl alleen) → `INKEY$` = `""`.
+
+### US-014 — RACE-voorbeeldlisting
+
+**Als** gebruiker **wil ik** een werkend voorbeeld-spelletje in de datarecorder zien **zodat** ik meteen kan zien wat de nieuwe graphics + input doen. Direct gevolg van US-012 + US-013.
+
+**Acceptance criteria**
+
+- **AC-014.1** — De voorbeeld-listing `RACE` staat in de datarecorder (bron: "eigen werk", licentie: "public domain").
+- **AC-014.2** — `LOAD "CAS:RACE"` + `RUN` start een simpele race: twee balken bewegen van links naar rechts op SCREEN 2; drukken op een toets (bv. `Z` voor speler-1) versnelt die speler met één stap; wie eerst rechterrand bereikt wint en zijn naam/kleur wordt getoond.
+- **AC-014.3** — `RACE` parset en draait zonder fout (regressietest, hergebruikt infrastructuur van [regressietest in examples-source.spec](../tests/storage/examples-source.spec.ts)).
+
+**Niet in scope van US-014**
+
+- Fancy graphics (geen sprites, geen scrolling achtergrond).
+- Geluid.
+- Hoogscores of persistente state.
 
 ## Edge cases over stories heen
 

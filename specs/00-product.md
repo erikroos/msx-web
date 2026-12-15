@@ -44,8 +44,11 @@ met AI-agents, in dezelfde stijl als `recepten-app`.
   `CSAVE`/`CLOAD` als aliassen), plus up- en downloaden van `.BAS`-bestanden
   en opslag in `localStorage`.
 - **MSX-achtige schermschil:** tekstmodus met herkenbare MSX-kleuren
-  (`CLS`, `LOCATE`, `COLOR`); eenvoudige grafiek (`PSET`, `LINE`) op canvas
-  komt in een latere slice.
+  (`CLS`, `LOCATE`, `COLOR`); **grafiekmode SCREEN 2 op canvas**
+  (256×192 bitmap, TMS9918-palet) met primitieven `PSET`, `PRESET`,
+  `LINE`, `CIRCLE`, `PAINT`; **non-blocking toets-polling met
+  `INKEY$`** voor games tijdens `RUN`. *(Uitbreiding 2026-12-15, zie
+  US-012/013; sprites blijven out-of-scope.)*
 - **Kleine datarecorder met voorbeeld-listings**, eigen werk of expliciet vrij
   gelicentieerd; doorzoekbaar via het datarecorder-paneel.
 - **Statische hosting** (geen server-side), build-output deploybaar naar bijv.
@@ -53,13 +56,16 @@ met AI-agents, in dezelfde stijl als `recepten-app`.
 
 ## Out of scope
 
-- **Echte MSX-hardware-emulatie:** geen Z80-CPU, geen VDP, geen PSG, geen
-  sprites, geen cartridges, geen diskette, geen printer. (Later eventueel via
-  WebMSX of blueMSX-wasm onder dezelfde schil; dat is géén onderdeel van dit
-  project. Een niet-bindende verkenning van wat een VDP-/PSG-uitbreiding zou
-  kosten — gemotiveerd door een concreet voorbeeld uit 1986 — staat in
-  [`03-plan.md § Lange-termijn verkenning — Cavia Race`](03-plan.md). Die
-  verkenning verandert niets aan deze scope-regel.)
+- **Echte MSX-hardware-emulatie:** geen Z80-CPU, geen VDP, geen PSG,
+  geen cartridges, geen diskette, geen printer. (Later eventueel via
+  WebMSX of blueMSX-wasm onder dezelfde schil; dat is géén onderdeel
+  van dit project. Een niet-bindende verkenning van wat een VDP-/PSG-
+  uitbreiding zou kosten — gemotiveerd door een concreet voorbeeld
+  uit 1986 — staat in [`03-plan.md § Lange-termijn verkenning — Cavia
+  Race`](03-plan.md).)
+- **Sprites (`SPRITE$`, `PUT SPRITE`):** niet in deze fase. Kandidaat
+  voor een latere sub-slice (slice 9 in [03-plan.md]) als de behoefte
+  ontstaat.
 - **`.CAS` tape-images** en **getokeniseerde (binary) `.BAS`-bestanden** —
   alleen ASCII `.BAS`.
 - **Model-specifieke BASIC-uitbreidingen** (MSX2/2+/TurboR): screen-modes

@@ -20,7 +20,9 @@ Voor elke slice wordt per rij de volledige lijst AC's genoemd die de slice afslu
 | 5 | **Scherm & kleur** | US-006 | BR-11 (**wrap + scroll**), palette (ADR-0002) | AC-006.1–.9 | 40×24 / 32×24 tekstmodus, kleurschema uit ADR-0002, cursor + scroll, `data-fg`/`data-bg` op cellen. SCREEN/COLOR gebruikt defaults `COLOR 15, 4, 4` uit ADR-0002. | pending |
 | 6 | **Datarecorder — SAVE/LOAD + paneel + `.BAS`** | US-007, US-008, US-009 | BR-12 | AC-007.1–.7; AC-008.1–.4; AC-009.1–.4 | `SAVE`/`LOAD` (en `CSAVE`/`CLOAD`); datarecorderpaneel (lijst, klik = `LOAD`, verwijder); `.BAS`-upload/download; quota-mock-test uit ADR-0003. | pending |
 | 7 | **Voorbeeld-listings + zoeken** | US-011 | — | AC-011.1–.5 | Voorgeladen listings (min. 3) met bron/licentie-metadata, read-only in het paneel; zoekveld; sluit `[00-product.md In scope]`-doel "doorzoekbare datarecorder" af. | done (2026-12-14) |
-| 8 | *(buiten fase 1)* **Grafiek light** | nieuwe US (nog te schrijven) | nieuwe BR's | — | `PSET`, `LINE` op Canvas; eventueel `CIRCLE`, `PAINT`. Vraagt eerst fase-0/1-updates. | out-of-scope fase 1 |
+| 8 | **SCREEN 2 + grafische primitieven + INKEY$ + RACE-demo** | US-012, US-013, US-014 | BR-21 (uitgebreid), BR-27, BR-28 | AC-012.1–.7; AC-013.1–.3; AC-014.1–.3 | Bitmap-canvas 256×192 met `PSET`/`PRESET`/`LINE`/`CIRCLE`/`PAINT`; `INKEY$` non-blocking; mode-switch SCREEN 0↔2; voorbeeld-listing `RACE` demonstreert beide. Opent fase 1+ (grafiek+games). | concept-slice-doc |
+| 9 | *(optioneel)* **Sprites** | nog te schrijven | nog te schrijven | — | `SPRITE$`, `PUT SPRITE`, 8×8/16×16-patronen, OR/XOR-modes. Vraagt eigen fase-0/1-update. | buiten fase 1+ scope |
+| 10 | *(optioneel)* **STICK/STRIG + geluid** | nog te schrijven | nog te schrijven | — | MSX-authentieke joystick-API (`STICK(0)` / `STRIG(0)`) via cursor-keys; eventueel `PLAY` / `BEEP` via WebAudio. Alleen als de behoefte uit games ontstaat. | buiten fase 1+ scope |
 
 Statussen: `pending` → `concept-slice-doc` → `in uitvoering` → `done (datum)`.
 
@@ -43,7 +45,9 @@ Statussen: `pending` → `concept-slice-doc` → `in uitvoering` → `done (datu
 - **Slice 5 (scherm & kleur)** — SCREEN-wissel, palette, wrap/scroll. Pas hier heeft BR-11's wrap/scroll een 40×24-grid om tegen te testen.
 - **Slice 6 (datarecorder)** — vraagt alleen dat er iets te bewaren valt (programma → slice 3). Kan daardoor **parallel** met slice 4 of 5, maar in dit plan sequentieel na 5 om testwerk niet te mengen.
 - **Slice 7 (voorbeeld-listings)** — vraagt slice 6 (datarecorderpaneel bestaat); sluit `[00-product.md In scope]`-doel af. Ná slice 7 is fase 1 compleet.
-- **Slice 8 (grafiek light)** valt **buiten fase 1-scope**; vraagt eerst nieuwe US's en BR's (fase-1-wijziging), daarna een eigen slice-doc.
+- **Slice 8 (SCREEN 2 + INKEY$ + RACE-demo, 2026-12-15)** — breidt fase 0 uit met bitmap-graphics + non-blocking input. Vraagt nieuwe US-012/013/014 + BR-27/28 (verwerkt in fase 1) + ADR-0011 (canvas-renderer-backend naast text-grid-renderer). Introduceert de scheduler-wisselwerking "canvas-side-effects tijdens RUN" (nieuw opzicht: ook SCREEN 0 schreef al tijdens RUN, maar met één gedeelde DOM-container).
+- **Slice 9 (sprites)** — optioneel, niet ingepland tenzij uit games een duidelijke behoefte aan sprite-beweging boven primitieven ontstaat. Vraagt eigen fase-0/1-update.
+- **Slice 10 (STICK/STRIG + geluid)** — optioneel, idem.
 
 **Afhankelijkheden samengevat:**
 
