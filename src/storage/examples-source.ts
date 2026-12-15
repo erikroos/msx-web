@@ -62,7 +62,7 @@ const RACE: ExampleProgram = {
     '110 LINE (B, 98)-(B + 10, 102), 8, BF',
     '120 IF A >= 240 THEN W = 1 : GOTO 200',
     '130 IF B >= 240 THEN W = 2 : GOTO 200',
-    '140 FOR J = 1 TO 200 : NEXT J',
+    '140 FOR J = 1 TO 2000 : NEXT J',
     '150 GOTO 30',
     '200 SCREEN 0',
     '210 PRINT "PLAYER ";W;" WINS!"',
