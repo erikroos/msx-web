@@ -59,7 +59,7 @@
 
 - Verzameling bewaarde programma's in `localStorage` onder key-prefix `msx-web:tape:<NAAM>`; waarde = JSON met `source` (string), `savedAt` (ISO-datum, UTC), `size` (bytes).
 - **Interface in BASIC:** `SAVE "CAS:NAAM"` / `LOAD "CAS:NAAM"`; aliassen `CSAVE "NAAM"` en `CLOAD "NAAM"` zijn syntactisch gelijkwaardig (prefix `CAS:` wordt stilzwijgend toegevoegd). Een bestandsnaam zonder prefix (`SAVE "NAAM"` / `LOAD "NAAM"`) wordt gelijkgesteld aan `CAS:NAAM` (coherent met de alias-afspraak; geen diskdrive in scope).
-- **Interface in UI (bibliotheekpaneel):** lijst met alle bewaarde programma's (naam, datum, grootte); klik = `LOAD`; kruisje = verwijder.
+- **Interface in UI (datarecorderpaneel):** lijst met alle bewaarde programma's (naam, datum, grootte); klik = `LOAD`; kruisje = verwijder.
 - **Overschrijven:** `SAVE` op een bestaande naam overschrijft zonder waarschuwing (MSX-gedrag).
 - **`LOAD` op niet-bestaande naam:** `Device I/O error`.
 - **Import (upload `.BAS`):** `.BAS`-tekstbestand van 0–64 KB. Groter → UI-melding, bestand niet ingeladen. Exacte UI-strings worden vastgelegd in het slice-doc van de import/export-slice.
@@ -264,7 +264,7 @@
 
 **Acceptance criteria**
 
-- **AC-007.1** — Given een programma `10 PRINT "A"`, when ik `SAVE "CAS:DEMO"` + Enter typ, then verschijnt `` `Ok` `` en staat `DEMO` in het bibliotheekpaneel met de datum/tijd van opslaan. *(Aanname: `Ok` is de bevestigings-prompt; zie open vragen.)*
+- **AC-007.1** — Given een programma `10 PRINT "A"`, when ik `SAVE "CAS:DEMO"` + Enter typ, then verschijnt `` `Ok` `` en staat `DEMO` in het datarecorderpaneel met de datum/tijd van opslaan. *(Aanname: `Ok` is de bevestigings-prompt; zie open vragen.)*
 - **AC-007.2** — Given een bewaard programma `DEMO`, when ik `NEW` + Enter en `LOAD "CAS:DEMO"` + Enter typ, then toont `LIST` dezelfde regels als vóór `NEW`.
 - **AC-007.3** — Given een programma, when ik `CSAVE "X"` + Enter typ, then is het effect identiek aan `SAVE "CAS:X"`.
 - **AC-007.4** — Given een programma op band onder naam `X`, when ik `CLOAD "X"` + Enter typ, then is het effect identiek aan `LOAD "CAS:X"`.
@@ -278,13 +278,13 @@
 - Naam langer dan 6 tekens → `Illegal function call`.
 - `localStorage` quota vol → `Device I/O error` (zie BR-12).
 
-### US-008 — Bibliotheekpaneel (UI)
+### US-008 — Datarecorderpaneel (UI)
 
 **Als** gebruiker **wil ik** een zichtbare lijst van bewaarde listings kunnen openen en daaruit laden of verwijderen **zodat** ik niet elke naam hoef te onthouden.
 
 **Acceptance criteria**
 
-- **AC-008.1** — Given minstens één bewaard programma, when ik het bibliotheekpaneel open, then zie ik een lijst met per item: naam, datum, grootte in bytes.
+- **AC-008.1** — Given minstens één bewaard programma, when ik het datarecorderpaneel open, then zie ik een lijst met per item: naam, datum, grootte in bytes.
 - **AC-008.2** — Given een lijstitem `DEMO`, when ik erop klik, then is het effect identiek aan `LOAD "CAS:DEMO"` (inclusief dezelfde foutmeldingen in randgevallen).
 - **AC-008.3** — Given een lijstitem `DEMO`, when ik op het verwijder-icoon klik en bevestig, then verdwijnt `DEMO` uit het paneel én uit `localStorage` (`LOAD "CAS:DEMO"` → `Device I/O error`).
 - **AC-008.4** — Given een leeg paneel, when ik het open, then zie ik een expliciete "geen listings opgeslagen"-melding, niet een leeg vlak. *(De exacte tekst wordt in het slice-doc van de datarecorder-slice vastgelegd.)*
@@ -334,15 +334,15 @@
 - **AC-010.18** — Given een leeg scherm, when ik `PRINT SQR(-1)` + Enter typ, then verschijnt `` `Illegal function call` ``.
 - **AC-010.19** — Given een leeg scherm, when ik drie keer `PRINT RND(1)` + Enter typ, then verschijnen drie getallen in `[0, 1)`, waarvan minstens twee verschillen *(voorkomt theoretische flakiness als twee samples toevallig gelijk zijn; de spec legt niet vast welke getallen exact — alleen range + distinctness).*
 
-### US-011 — Voorbeeld-listings in de bibliotheek
+### US-011 — Voorbeeld-listings op de datarecorder
 
-**Als** gebruiker **wil ik** bij het openen van de app een aantal voorgeladen voorbeeld-listings zien én kunnen doorzoeken **zodat** ik meteen iets kan proberen zonder eerst zelf code te typen. Direct gevolg van `[00-product.md In scope]`: "kleine bibliotheek met voorbeeld-listings, doorzoekbaar via het datarecorder-paneel".
+**Als** gebruiker **wil ik** bij het openen van de app een aantal voorgeladen voorbeeld-listings zien én kunnen doorzoeken **zodat** ik meteen iets kan proberen zonder eerst zelf code te typen. Direct gevolg van `[00-product.md In scope]`: "kleine datarecorder met voorbeeld-listings, doorzoekbaar via het datarecorder-paneel".
 
 **Acceptance criteria**
 
-- **AC-011.1** — Given een eerste bezoek (lege `localStorage`), when ik het bibliotheekpaneel open, then zie ik minstens drie voorbeeld-listings met herkenbare namen (bijv. `HELLO`, `GUESS`, `COUNT`), elk met de aanduiding dat het een voorbeeld-listing is.
+- **AC-011.1** — Given een eerste bezoek (lege `localStorage`), when ik het datarecorderpaneel open, then zie ik minstens drie voorbeeld-listings met herkenbare namen (bijv. `HELLO`, `GUESS`, `COUNT`), elk met de aanduiding dat het een voorbeeld-listing is.
 - **AC-011.2** — Given een voorbeeld-listing `HELLO`, when ik erop klik, then is het effect identiek aan `LOAD "CAS:HELLO"` (AC-008.2) en toont `LIST` de regels.
-- **AC-011.3** — Given het bibliotheekpaneel met voorbeeld- en bewaarde listings, when ik in het zoekveld `he` typ, then worden alleen listings getoond waarvan de naam `he` bevat (case-insensitief, BR-17).
+- **AC-011.3** — Given het datarecorderpaneel met voorbeeld- en bewaarde listings, when ik in het zoekveld `he` typ, then worden alleen listings getoond waarvan de naam `he` bevat (case-insensitief, BR-17).
 - **AC-011.4** — Given een voorbeeld-listing, when ik op het verwijder-icoon klik, then weigert het paneel verwijderen met een expliciete UI-melding (voorbeeld-listings zijn read-only). *(Exacte UI-tekst in het slice-doc van de voorbeeld-listings-slice.)*
 - **AC-011.5** — Elk voorbeeld-listing heeft in zijn metadata een `bron`- en `licentie`-veld (bijv. `"eigen werk / public domain"`); het paneel toont deze via een info-icoon of hover.
 
@@ -396,7 +396,7 @@ Runtime- en syntax-foutmeldingen die deze spec gebruikt. Exact zoals geschreven 
 Beantwoord in dialoog op 2026-12-07 (vragen uit `00-product.md`):
 
 - **Variabele-types** — alleen number + string; numerieke suffixen `%`, `!`, `#` worden geaccepteerd maar geven geen apart gedrag; `$` maakt een string-variabele. Zie Domeinmodel → Variabele, BR-3, BR-4.
-- **Datarecorder-UI** — zowel `LOAD "CAS:NAAM"` als een zichtbaar bibliotheekpaneel. Zie US-007, US-008.
+- **Datarecorder-UI** — zowel `LOAD "CAS:NAAM"` als een zichtbaar datarecorderpaneel. Zie US-007, US-008.
 - **Foutmeldings-stijl** — MSX-stijl exact, met regelnummer in programmamodus, zonder in direct mode; `?Redo from start` is een uitzondering (BR-7, bijlage B). Zie ook US-010.
 - **Kernsubset-breedte in fase 1** — minimale set + scherm/kleur-commando's (`CLS`, `LOCATE`, `COLOR`, `SCREEN 0/1`). Grafiek (`PSET`, `LINE`), `PRINT USING`, `TAB`, `SPC` schuiven door naar latere slices; hun statements zijn wel in bijlage A opgenomen om naamconflicten te voorkomen. Zie US-006 en bijlage A.
 - **PRINT-formattering van getallen** — MSX-conform: leidende spatie bij non-negatief, trailing spatie altijd (behalve bij `STR$`-output als string). Zie BR-11.

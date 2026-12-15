@@ -43,7 +43,7 @@ body {
   max-width: 80ch;
 }
 
-/* Bibliotheekpaneel (slice 6b) — onder het scherm zodat het scherm zijn
+/* Datarecorderpaneel (slice 6b) — onder het scherm zodat het scherm zijn
    volle breedte houdt. */
 #library-panel {
   box-sizing: border-box;

@@ -15,7 +15,7 @@ function setupDOM(): void {
     <main id="app">
       <div id="screen" role="application" aria-label="MSX-scherm" data-mode="0" data-run="0"></div>
     </main>
-    <aside id="library-panel" aria-label="Bibliotheek"></aside>
+    <aside id="library-panel" aria-label="Datarecorder"></aside>
   `;
 }
 
@@ -65,10 +65,10 @@ describe('LibraryPanel — basis rendering', () => {
     document.body.innerHTML = '';
   });
 
-  it('lege store → "Bibliotheek leeg"', () => {
+  it('lege store → "Datarecorder leeg"', () => {
     const { panel } = makeHarness();
-    expect(panel.el.textContent).toContain('Bibliotheek');
-    expect(panel.el.textContent).toContain('Bibliotheek leeg');
+    expect(panel.el.textContent).toContain('Datarecorder');
+    expect(panel.el.textContent).toContain('Datarecorder leeg');
   });
 
   it('één entry → naam + datum + grootte (AC-008.1)', () => {
@@ -100,7 +100,7 @@ describe('LibraryPanel — subscribe/refresh (AC-subscribe-save)', () => {
 
   it('SAVE via runtime triggert refresh zonder user-actie', () => {
     const { runtime, panel } = makeHarness();
-    expect(panel.el.textContent).toContain('Bibliotheek leeg');
+    expect(panel.el.textContent).toContain('Datarecorder leeg');
     runtime.run('10 PRINT "A"');
     runtime.run('SAVE "CAS:DEMO"');
     expect(panel.el.querySelector('.library-name')?.textContent).toBe('DEMO');
@@ -154,7 +154,7 @@ describe('LibraryPanel — AC-008.3 delete', () => {
     (panel.el.querySelector('.library-delete') as HTMLButtonElement).click();
     expect(confirmFn).toHaveBeenCalledWith(expect.stringContaining('DEMO'));
     expect(tapeStore.list()).toEqual([]);
-    expect(panel.el.textContent).toContain('Bibliotheek leeg');
+    expect(panel.el.textContent).toContain('Datarecorder leeg');
   });
 
   it('delete + confirm=false → niks gebeurt', () => {

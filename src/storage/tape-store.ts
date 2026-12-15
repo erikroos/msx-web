@@ -10,7 +10,7 @@ export interface TapeEntry {
 }
 
 /**
- * Lichtgewicht meta-info per entry, voor het bibliotheekpaneel.
+ * Lichtgewicht meta-info per entry, voor het datarecorderpaneel.
  * `size` is UTF-8-bytes van `source`; bij corrupte entries 0.
  */
 export interface TapeEntryMeta {

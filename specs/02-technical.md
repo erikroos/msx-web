@@ -173,7 +173,7 @@ msx-web/
 │   └── ui/
 │       ├── terminal.ts            # REPL: toetsenbord, Esc-break (AbortController), history
 │       ├── input.ts               # INPUT-mode DOM-glue: prompt-regel, Enter commit, Backspace-grens [US-004]
-│       ├── library.ts             # bibliotheekpaneel [US-008]
+│       ├── library.ts             # datarecorderpaneel [US-008]
 │       └── stop-button.ts         # [STOP]-UI + Esc-handler [BR-13]
 └── tests/
     ├── interpreter/
@@ -261,7 +261,7 @@ Geen `eval` of `new Function()`; de interpreter voert BASIC uit via de eigen AST
 
 - **Toegankelijkheid (minimum):**
   - Alle tekst in de REPL is tekst, niet een canvas-afbeelding, zodat screenreaders meekomen.
-  - Kleurcontrast binnen TMS9918 kan laag zijn; we accepteren dit voor de MSX-weergave. UI buiten de MSX-weergave (`[STOP]`-knop, bibliotheekpaneel) volgt WCAG AA-contrast.
+  - Kleurcontrast binnen TMS9918 kan laag zijn; we accepteren dit voor de MSX-weergave. UI buiten de MSX-weergave (`[STOP]`-knop, datarecorderpaneel) volgt WCAG AA-contrast.
 
 ## Weergave van getallen en tekst
 
@@ -278,7 +278,7 @@ Geen `eval` of `new Function()`; de interpreter voert BASIC uit via de eigen AST
 |------|------|----------------|
 | Unit | Vitest | Pure functies: lexer per token-type; parser per statement; `numbers.ts` (BR-11); `functions.ts` (BR-18); `variables.ts` (BR-3/BR-3a/BR-4); `errors.ts` (bijlage B); `palette.ts` (RGB-mapping + SCREEN 0 defaults); `bas.ts` (LF/CRLF-parsing). |
 | Integration (headless) | Vitest | Interpreter end-to-end voor alle AC's uit US-001, US-002, US-003, US-005, US-010: feed broncode, injecteer `AbortSignal`, assert PRINT-output en foutmeldingen. Geen DOM nodig. |
-| DOM-integration | Vitest + jsdom | US-004 (`INPUT` — synthetic keyboard events in REPL); AC-006.3 (`data-fg`/`data-bg`); cursor-positie; scroll; US-008 (bibliotheekpaneel klik → LOAD; verwijderen); US-009 (`.BAS` upload/download via `FileReader`/`Blob`); AC-010.4 (Esc-break via `AbortController`). |
+| DOM-integration | Vitest + jsdom | US-004 (`INPUT` — synthetic keyboard events in REPL); AC-006.3 (`data-fg`/`data-bg`); cursor-positie; scroll; US-008 (datarecorderpaneel klik → LOAD; verwijderen); US-009 (`.BAS` upload/download via `FileReader`/`Blob`); AC-010.4 (Esc-break via `AbortController`). |
 | Handmatig | — | Hoofdpaden per slice, vóór groen melding `[CLAUDE.md]`. |
 | E2E | **Uitgesteld** (ADR-0003) | Playwright wordt in een latere slice toegevoegd wanneer real-browser-afwijkingen onderzocht moeten worden. |
 

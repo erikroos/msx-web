@@ -46,7 +46,7 @@ met AI-agents, in dezelfde stijl als `recepten-app`.
 - **MSX-achtige schermschil:** tekstmodus met herkenbare MSX-kleuren
   (`CLS`, `LOCATE`, `COLOR`); eenvoudige grafiek (`PSET`, `LINE`) op canvas
   komt in een latere slice.
-- **Kleine bibliotheek met voorbeeld-listings**, eigen werk of expliciet vrij
+- **Kleine datarecorder met voorbeeld-listings**, eigen werk of expliciet vrij
   gelicentieerd; doorzoekbaar via het datarecorder-paneel.
 - **Statische hosting** (geen server-side), build-output deploybaar naar bijv.
   GitHub Pages.
@@ -67,7 +67,7 @@ met AI-agents, in dezelfde stijl als `recepten-app`.
 - **Geluid.**
 - **Accounts, login, delen, multi-user, cloud-opslag.**
 - **Importeren van auteursrechtelijk beschermde listings** uit boeken of
-  magazines zonder expliciete licentie. Listings in de bibliotheek zijn
+  magazines zonder expliciete licentie. Listings in de datarecorder zijn
   eigen werk of staan aantoonbaar onder een vrije licentie.
 - **Volledige MSX-BASIC-compatibiliteit.** Dit is een subset, niet een exacte
   her-implementatie.
@@ -83,7 +83,7 @@ met AI-agents, in dezelfde stijl als `recepten-app`.
   Welke statements precies onder "kernsubset" vallen, wordt in fase 1 (
   functionele spec) opgeschreven; voorlopige richting staat in het
   slice-overzicht hieronder.
-- Alle listings in de meegeleverde bibliotheek zijn **eigen werk** of expliciet
+- Alle listings in de meegeleverde datarecorder zijn **eigen werk** of expliciet
   vrij gelicentieerd (bijv. Creative Commons, publiek domein, of met
   toestemming van de auteur). Bij elke listing hoort een bron-/licentieregel.
 - **Browser-targets:** recente Chrome, Firefox en Safari. Geen Internet
@@ -121,7 +121,7 @@ Op 2026-12-07 beantwoord in dialoog en verwerkt in
   `#` worden geaccepteerd maar geven geen apart gedrag; `$` maakt een
   string-variabele.
 - **Datarecorder-foutgedrag en -UI:** `SAVE`/`LOAD` met `CAS:`-prefix +
-  `CSAVE`/`CLOAD`; zichtbaar bibliotheekpaneel; foutmeldingen in MSX-stijl
+  `CSAVE`/`CLOAD`; zichtbaar datarecorderpaneel; foutmeldingen in MSX-stijl
   (`Device I/O error`, `Illegal function call`); overschrijven zonder
   waarschuwing.
 - **localStorage-adresseerbaarheid:** zowel per naam (`LOAD "CAS:NAAM"`) als

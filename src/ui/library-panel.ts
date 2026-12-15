@@ -1,4 +1,4 @@
-// Bibliotheekpaneel (slice 6b US-008 + slice 6c US-009 + slice 7 US-011).
+// Datarecorderpaneel (slice 6b US-008 + slice 6c US-009 + slice 7 US-011).
 // Toont bewaarde + voorbeeld-listings, filter via zoekveld, download/upload.
 
 import type { Program } from '../interpreter/program';
@@ -77,7 +77,7 @@ export function mountLibraryPanel(doc: Document, options: LibraryPanelOptions): 
   el.replaceChildren();
 
   const header = doc.createElement('h2');
-  header.textContent = 'Bibliotheek';
+  header.textContent = 'Datarecorder';
   el.appendChild(header);
 
   let searchInput: HTMLInputElement | null = null;
@@ -89,7 +89,7 @@ export function mountLibraryPanel(doc: Document, options: LibraryPanelOptions): 
     searchInput.type = 'search';
     searchInput.className = 'library-search';
     searchInput.placeholder = 'Zoek…';
-    searchInput.setAttribute('aria-label', 'Zoek in bibliotheek');
+    searchInput.setAttribute('aria-label', 'Zoek in datarecorder');
     searchInput.addEventListener('input', () => {
       currentQuery = searchInput?.value ?? '';
       updateSearchClearVisibility();
@@ -156,7 +156,7 @@ export function mountLibraryPanel(doc: Document, options: LibraryPanelOptions): 
     if (metas.length === 0) {
       const empty = doc.createElement('p');
       empty.className = 'library-empty';
-      empty.textContent = 'Bibliotheek leeg';
+      empty.textContent = 'Datarecorder leeg';
       body.appendChild(empty);
       return;
     }

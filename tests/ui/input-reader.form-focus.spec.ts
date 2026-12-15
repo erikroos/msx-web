@@ -7,7 +7,7 @@ import { trackReader } from '../helpers/input-reader-track';
 /**
  * Regressie-fix 2026-12-14 (slice 7-FF-check):
  * Toetsen met focus op een form-element (zoekveld, file-input, etc.) gaan NIET
- * naar het MSX-scherm. Zonder deze guard doet typen in de bibliotheek-zoekbalk
+ * naar het MSX-scherm. Zonder deze guard doet typen in de datarecorder-zoekbalk
  * niets, en verschijnen de karakters in plaats daarvan op het MSX-scherm.
  */
 describe('input-reader form-focus guard (regressie)', () => {

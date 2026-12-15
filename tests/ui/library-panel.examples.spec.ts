@@ -20,7 +20,7 @@ function setupDOM(): void {
     <main id="app">
       <div id="screen" role="application" aria-label="MSX-scherm" data-mode="0" data-run="0"></div>
     </main>
-    <aside id="library-panel" aria-label="Bibliotheek"></aside>
+    <aside id="library-panel" aria-label="Datarecorder"></aside>
   `;
 }
 
