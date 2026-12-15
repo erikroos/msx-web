@@ -32,9 +32,10 @@ Motivatie:
 ## Gevolgen
 
 - **DOM-structuur** verandert: `#screen` wordt een container met twee kinderen (`#screen-text`, `#screen-bitmap`); bestaande CSS past aan.
-- **ScreenState** krijgt een extra veld `activeMode: 0 | 1 | 2`; `SCREEN n` schakelt beide lagen door `data-mode`-attribuut op `#screen` te zetten.
+- **ScreenState** krijgt een extra veld `activeMode: 0 | 1 | 2` (type `ScreenMode` in [02-technical.md] uitgebreid); `SCREEN n` schakelt beide lagen door `data-mode`-attribuut op `#screen` te zetten.
+- **Scheduler blijft DOM-vrij** (ADR-0001-regel): geen koppeling tussen `activeMode` en `stepsPerYield`. Games gebruiken MSX-authentieke `FOR J=1 TO N : NEXT`-wait-loops voor animatietempo; bitmap-rendering is RAF-batched zodat snelle paint-operaties (duizenden pixels per tick) alleen één `putImageData`/frame kosten.
 - **BitmapState** is nieuw: in-memory pixel-array (256×192 bytes, kleur-index 0–15) + pending-flush-queue → `requestAnimationFrame`-batched flush naar `<canvas>` via `putImageData`. Reden voor batching: primitieven zoals `PAINT` kunnen duizenden pixels zetten per call; een flush per pixel bevriest de UI.
 - **Default-kleuren** bij `SCREEN 2` volgen ADR-0002 (fg=15 wit, bg=4 donkerblauw). Border blijft zichtbaar (BR-25).
-- **Bewuste beperking**: tekst printen in SCREEN 2 (bv. `PRINT "A"` na `SCREEN 2`) wordt in slice 8 niet ondersteund: op MSX1 hoort PRINT in SCREEN 2 met vaste 8×8-font; dat valt onder een latere slice. In slice 8 is `PRINT` in SCREEN 2 een no-op naar het canvas (geen fout; cursor-state in verborgen text-grid wordt wel bijgewerkt). *(Zie ook open vraag in slice-doc 08.)*
+- **Bewuste beperking**: tekst printen in SCREEN 2 (bv. `PRINT "A"` na `SCREEN 2`) wordt in slice 8 niet ondersteund: op MSX1 hoort PRINT in SCREEN 2 met vaste 8×8-font (`OPEN "GRP:" FOR OUTPUT AS #1`); dat valt buiten scope. In slice 8 is `PRINT` tijdens SCREEN 2 → `Illegal function call` (AC-012.8). Dit is consistent met BR-11/BR-22, die PRINT-CRLF-naar-scherm-gedrag beloven — in SCREEN 2 is er geen scherm om naar te schrijven, dus de operatie faalt expliciet in plaats van stil geen effect te hebben. *(Herzien 2026-12-15 n.a.v. spec-review slice 8: eerder "no-op" idee bleek te botsen met BR-11.)*
 - **SCREEN 1** verandert niet: valt onder tekst-mode-pad, blijft 32-koloms text-grid.
 - **Browser-compat**: `<canvas>` + `putImageData` zijn universeel beschikbaar; `canvas` in jsdom werkt met `canvas`-npm-package of via mock.

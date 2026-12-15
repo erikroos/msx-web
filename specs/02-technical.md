@@ -81,7 +81,7 @@ type ScreenCell = {
   bg: number;         // 0..15
 };
 
-type ScreenMode = 0 | 1;  // [Scherm, AC-006.4, AC-006.9]; andere modes → Illegal function call
+type ScreenMode = 0 | 1 | 2;  // [Scherm, AC-006.4, AC-006.9]; andere modes → Illegal function call; mode 2 toegevoegd slice 8 (US-012)
 ```
 
 > **Eenheid-discipline:** tekens voor `Regel.source` (zoals `[BR-1]` dat zegt), bytes (UTF-8) voor `.BAS`-upload en `TapeEntry.source`. Reden: bestandsgroottes zijn in bytes gegeven in fase 1 `[Band]`; regellengte in MSX-BASIC was altijd "tekens" op het invoerscherm. Zie §Weergave voor het mechanisme (`new Blob([text]).size`).
