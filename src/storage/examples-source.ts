@@ -72,7 +72,31 @@ const RACE: ExampleProgram = {
   licentie: 'public domain',
 };
 
-const ENTRIES: readonly ExampleProgram[] = Object.freeze([HELLO, COUNT, GUESS, RACE]);
+// BOUNCE (slice 9 / US-015) — demonstreert sprites + SCREEN 2.
+// Een 8×8 rond blokje (CHR$(60)+CHR$(126)+4×CHR$(255)+CHR$(126)+CHR$(60))
+// bouncet tegen de vier randen; stopt na 30 bounces.
+const BOUNCE: ExampleProgram = {
+  name: 'BOUNCE',
+  source: [
+    '10 SCREEN 2',
+    '20 SPRITE$(0) = CHR$(60)+CHR$(126)+CHR$(255)+CHR$(255)+CHR$(255)+CHR$(255)+CHR$(126)+CHR$(60)',
+    '30 X = 0 : Y = 90 : DX = 3 : DY = 2 : N = 0',
+    '40 PUT SPRITE 0, (X, Y), 15, 0',
+    '50 FOR J = 1 TO 500 : NEXT J',
+    '60 X = X + DX',
+    '70 Y = Y + DY',
+    '80 IF X >= 248 OR X <= 0 THEN DX = -DX : N = N + 1',
+    '90 IF Y >= 184 OR Y <= 0 THEN DY = -DY : N = N + 1',
+    '100 IF N < 30 THEN GOTO 40',
+    '110 SCREEN 0',
+    '120 PRINT "BOUNCE DONE: ";N;" HITS"',
+    '130 END',
+  ].join('\n'),
+  bron: 'eigen werk',
+  licentie: 'public domain',
+};
+
+const ENTRIES: readonly ExampleProgram[] = Object.freeze([HELLO, COUNT, GUESS, RACE, BOUNCE]);
 
 export class BuiltinExamplesSource implements ExampleProgramsSource {
   list(): ExampleProgram[] {
