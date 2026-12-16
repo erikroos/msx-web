@@ -421,6 +421,27 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         scr.paint(x, y, c);
         return null;
       }
+      case 'SpriteString': {
+        // BR-29: mode-check + lengte-check (0/8/32) in SpriteState (runtime).
+        const scr = requireScreen();
+        const n = evalToInt(stmt.n);
+        const value = evaluate(stmt.value, variables, keyBuffer);
+        if (typeof value !== 'string') throw typeMismatch();
+        const bytes = new Uint8Array(value.length);
+        for (let i = 0; i < value.length; i++) bytes[i] = value.charCodeAt(i) & 0xff;
+        scr.spriteSetPattern(n, bytes);
+        return null;
+      }
+      case 'PutSprite': {
+        const scr = requireScreen();
+        const n = evalToInt(stmt.n);
+        const x = evalToInt(stmt.x);
+        const y = evalToInt(stmt.y);
+        const c = evalToInt(stmt.c);
+        const p = evalToInt(stmt.p);
+        scr.spritePut(n, x, y, c, p);
+        return null;
+      }
     }
   }
 

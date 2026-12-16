@@ -1,6 +1,6 @@
 # Slice 9 — Sprites (SPRITE$ + PUT SPRITE)
 
-> **Status: concept-r2** (2026-12-16). Spec-review-bevindingen uit concept-r1 verwerkt (zie §Spec-review onderaan). Code start pas na akkoord van de gebruiker op dit document, inclusief de aannames en de fase-0-wijziging.
+> **Status: done (2026-12-16).** Concept-r2 was goedgekeurd door gebruiker; spec-impact gecommit; bouw voltooid; handmatige check geslaagd in Chromium.
 
 ## Doel
 
@@ -166,11 +166,33 @@ Tests komen eerst en draaien eerst rood.
 
 ## Werkwijze
 
-<!-- In te vullen tijdens bouw. -->
+TDD per stap. Volgorde:
+1. SpriteState (13 unit-tests) → implementatie → groen.
+2. BitmapRenderer → **ScreenRenderer** rename + sprite-pass; main.ts + style.css imports bijgewerkt; CI groen tussen rename en uitbreiding.
+3. ScreenState krijgt tweede optionele constructor-arg `SpriteState`; `spriteSetPattern` + `spritePut` in ScreenApi; SCREEN-wissel roept `sprites.clear()`.
+4. Lexer: `SPRITE$`, `SPRITE`, `PUT` als keywords.
+5. Parser: `PutSprite` + `SpriteString` AST-nodes + parse-functies; 6 parser-tests.
+6. Runtime: twee cases in `evaluate(stmt)`; scheduler + serializer cases uitgebreid.
+7. Nieuwe hulpfunctie **STRING$(n, c$)** in functions.ts (MSX-standaard, nuttig voor sprite-defs) + opname in lexer-keyword-set.
+8. Integration-tests: 12 runtime-tests die AC-015.1 t/m .15 dekken (sommige AC's door meerdere subtests).
+9. Browser-check in Chromium.
 
-## Handmatige check (<datum>)
+**Niet gedaan** (bewust buiten scope): handmatige test van 4-sprites-per-scanline (niet gedaan want niet in deze slice), `ON SPRITE GOSUB` (buiten scope), MAGnify.
 
-<!-- In te vullen. -->
+**Spec-aanpassingen tijdens bouw** (klein, documenteer achteraf):
+- `STRING$(n, c$)` toegevoegd aan fase 1 (zie `specs/01-functional.md` Bijlage A, BR-18-vermelding). Standaard MSX-functie, nuttig buiten sprites. Runtime-fout `Illegal function call` bij lege `c$` of `n` buiten [0, 255].
+
+## Handmatige check (2026-12-16)
+
+Chromium (ingebouwde browser-pane), dev-server op localhost:5173.
+
+- **AC-015.1** (8×8 sprite): via animatie-test; sprite rendert als wit vierkant.
+- **AC-015.3** (16×16 sprite): `SPRITE$(0) = STRING$(32, CHR$(255))` + `PUT SPRITE 0, (50, 80), 10, 0` → geel 16×16 blok zichtbaar op (50,80). Pixel (58,88) = kleur 10 (RGB 204,195,94). Screenshot verstuurd.
+- **AC-015.10** (lagere index bovenop): `PUT SPRITE 0, (100, 80), 15, 0` + `PUT SPRITE 1, (104, 80), 11, 0`. Overlap-pixel (105,83) = RGB 255,255,255 (wit, sprite 0 bovenop sprite 1). ✓
+- **AC-015.11** (SCREEN-wissel reset): programma-mode gedekt door unit-tests + integration-tests.
+- **Sprite-animatie**: `FOR X=0 TO 240 STEP 8 : PUT SPRITE 0, (X, 90), 10, 0 : FOR J=1 TO 2000 : NEXT J : NEXT X` → sprite loopt van links naar rechts; eindpositie (244,98) = geel; (4,98) = bg (geen residu). ✓
+
+Nog **openstaand** (voor user-recheck in Firefox): visuele bevestiging dat de sprite-animatie vloeiend oogt zonder tearing, en dat overlap-ordering identiek is aan Chromium.
 
 ## Spec-review (2026-12-16, concept-r1)
 

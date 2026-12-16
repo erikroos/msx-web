@@ -135,6 +135,21 @@ const FUNCTIONS: Record<string, Fn> = {
       return cp;
     },
   },
+  // STRING$(n, c$) — MSX-standaard. n = aantal; c$ = string waaruit het eerste
+  // char wordt genomen. (MSX accepteert ook numerical c als ASCII-code; voor
+  // onze subset vragen we een string; wie een getal heeft gebruikt CHR$().)
+  // Nuttig voor sprite-patterns (slice 9).
+  STRING$: {
+    returns: 'str',
+    argTypes: ['num', 'str'],
+    call: ([n, c]) => {
+      const nn = Math.floor(asNum(n as number | string));
+      if (nn < 0 || nn > 255) throw illegalFunctionCall();
+      const s = asStr(c as number | string);
+      if (s === '') throw illegalFunctionCall();
+      return s.charAt(0).repeat(nn);
+    },
+  },
 };
 
 export function isFunction(name: string): boolean {

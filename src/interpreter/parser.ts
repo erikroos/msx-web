@@ -77,6 +77,8 @@ export type Stmt =
   | { kind: 'Screen'; mode: Expr }
   | { kind: 'Save'; name: Expr; alias: 'csave' | null }
   | { kind: 'Load'; name: Expr; alias: 'cload' | null }
+  | { kind: 'PutSprite'; n: Expr; x: Expr; y: Expr; c: Expr; p: Expr }
+  | { kind: 'SpriteString'; n: Expr; value: Expr }
   | { kind: 'Pset'; x: Expr; y: Expr; color: Expr | null }
   | { kind: 'Preset'; x: Expr; y: Expr }
   | {
@@ -278,6 +280,10 @@ export function parse(tokens: Token[]): ParseResult {
           return parseCircle();
         case 'PAINT':
           return parsePaint();
+        case 'PUT':
+          return parsePutSprite();
+        case 'SPRITE$':
+          return parseSpriteString();
         case 'SAVE':
           return parseTapeCmd('Save', null);
         case 'LOAD':
@@ -564,6 +570,33 @@ export function parse(tokens: Token[]): ParseResult {
     const { x, y } = parseCoordPair();
     const color = parseOptionalColor();
     return { kind: 'Paint', x, y, color };
+  }
+
+  // PUT SPRITE n, (x, y), c, p  — slice 9 (BR-30). Alle vier verplicht.
+  function parsePutSprite(): Stmt {
+    advance(); // PUT
+    const t = peek();
+    if (t.kind !== 'KW' || t.name !== 'SPRITE') throw syntaxError();
+    advance(); // SPRITE
+    const n = parseExpr(1);
+    expectOp(',');
+    const { x, y } = parseCoordPair();
+    expectOp(',');
+    const c = parseExpr(1);
+    expectOp(',');
+    const p = parseExpr(1);
+    return { kind: 'PutSprite', n, x, y, c, p };
+  }
+
+  // SPRITE$(n) = expr  — slice 9 (BR-29).
+  function parseSpriteString(): Stmt {
+    advance(); // SPRITE$
+    expectOp('(');
+    const n = parseExpr(1);
+    expectOp(')');
+    expectOp('=');
+    const value = parseExpr(1);
+    return { kind: 'SpriteString', n, value };
   }
 
   function expectComma(): void {

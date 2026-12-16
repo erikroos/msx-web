@@ -358,8 +358,10 @@ async function executeStmt(
     case 'Preset':
     case 'Line':
     case 'Circle':
-    case 'Paint': {
-      // Zelfde handlers als direct-mode: runtime.executeInline dekt alle vier.
+    case 'Paint':
+    case 'PutSprite':
+    case 'SpriteString': {
+      // Zelfde handlers als direct-mode: runtime.executeInline dekt alles.
       runtime.executeInline(stmt);
       return { kind: 'next' };
     }

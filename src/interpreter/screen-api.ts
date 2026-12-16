@@ -27,4 +27,8 @@ export interface ScreenApi {
   ): void;
   circle(x: number, y: number, r: number, color: number): void;
   paint(x: number, y: number, color: number): void;
+  // Slice 9 — sprites (SCREEN 2). Delegeren naar SpriteState via ScreenState;
+  // mode-check gebeurt daar (BR-29/30). Bytes afgeleid uit string-value (BR-29).
+  spriteSetPattern(n: number, bytes: Uint8Array): void;
+  spritePut(n: number, x: number, y: number, c: number, p: number): void;
 }

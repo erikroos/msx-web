@@ -1,8 +1,9 @@
 import { KeyBuffer } from './interpreter/key-buffer';
 import { createRuntime } from './interpreter/runtime';
-import { makeBitmapRenderer } from './screen/bitmap-renderer';
 import { BitmapState } from './screen/bitmap-state';
 import { ScreenState } from './screen/screen';
+import { makeScreenRenderer } from './screen/screen-renderer';
+import { SpriteState } from './screen/sprite-state';
 import { CompositeTapeStore } from './storage/composite-tape-store';
 import { BuiltinExamplesSource } from './storage/examples-source';
 import { LocalStorageLastProgramNameStore } from './storage/last-program-name';
@@ -25,8 +26,10 @@ const lastProgramNameStore = new LocalStorageLastProgramNameStore();
 const runtime = createRuntime({ tapeStore, lastProgramNameStore });
 
 // Slice 8: bitmap-laag voor SCREEN 2 + key-buffer voor INKEY$.
+// Slice 9: sprite-laag voor PUT SPRITE / SPRITE$.
 const bitmap = new BitmapState();
-const screen = new ScreenState(bitmap);
+const sprites = new SpriteState();
+const screen = new ScreenState(bitmap, sprites);
 const keyBuffer = new KeyBuffer();
 runtime.setKeyBuffer(keyBuffer);
 
@@ -45,11 +48,11 @@ const opts: Parameters<typeof mountTerminal>[1] = { runtime, debugPanel, screen 
 if (stepsPerYield !== undefined) opts.stepsPerYield = stepsPerYield;
 const terminal = mountTerminal(document, opts);
 
-// Bitmap-renderer: mount op canvas, subscribe op BitmapState dirty-signal.
+// Screen-renderer: mount op canvas, subscribe op BitmapState + SpriteState.
 const canvas = document.getElementById('screen-bitmap') as HTMLCanvasElement | null;
 if (canvas) {
-  const bmRenderer = makeBitmapRenderer(bitmap, document);
-  bmRenderer.mount(canvas);
+  const screenRenderer = makeScreenRenderer(bitmap, sprites, document);
+  screenRenderer.mount(canvas);
 }
 mountLibraryPanel(document, {
   tapeStore,

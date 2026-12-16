@@ -60,11 +60,15 @@ const KEYWORDS: ReadonlySet<string> = new Set([
   'CHR$',
   'ASC',
   'INKEY$',
+  'STRING$',
   'PSET',
   'PRESET',
   'LINE',
   'CIRCLE',
   'PAINT',
+  'SPRITE$',
+  'SPRITE',
+  'PUT',
 ]);
 
 function isDigit(ch: string): boolean {

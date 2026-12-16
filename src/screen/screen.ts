@@ -6,6 +6,7 @@
 import { illegalFunctionCall } from '../interpreter/errors';
 import type { BitmapState } from './bitmap-state';
 import { SCREEN_DEFAULTS } from './palette';
+import type { SpriteState } from './sprite-state';
 
 export interface Cell {
   char: number;
@@ -51,12 +52,19 @@ export class ScreenState {
   private listeners = new Set<Listener>();
   private eventListeners = new Set<EventListener>();
 
-  constructor(private readonly bitmap?: BitmapState) {
+  constructor(
+    private readonly bitmap?: BitmapState,
+    private readonly sprites?: SpriteState,
+  ) {
     this.resetToDefaults(0);
   }
 
   get bitmapState(): BitmapState | undefined {
     return this.bitmap;
+  }
+
+  get spriteState(): SpriteState | undefined {
+    return this.sprites;
   }
 
   get mode(): ScreenMode {
@@ -253,8 +261,23 @@ export class ScreenState {
     if (n !== 0 && n !== 1 && n !== 2) throw illegalFunctionCall();
     this.resetToDefaults(n);
     if (n === 2) this.bitmap?.clear(this._bg);
+    // BR-21 uitbreiding (slice 9): elke SCREEN-call wist sprites + patterns.
+    this.sprites?.clear();
     this.emit('reset');
     this.notify();
+  }
+
+  // Slice 9 — sprites (ScreenApi). Delegeren naar SpriteState; mode-check hier.
+  spriteSetPattern(n: number, bytes: Uint8Array): void {
+    if (this._mode !== 2) throw illegalFunctionCall();
+    if (!this.sprites) throw illegalFunctionCall();
+    this.sprites.setPattern(n, bytes);
+  }
+
+  spritePut(n: number, x: number, y: number, c: number, p: number): void {
+    if (this._mode !== 2) throw illegalFunctionCall();
+    if (!this.sprites) throw illegalFunctionCall();
+    this.sprites.put(n, x, y, c, p);
   }
 
   // Slice 8 — graphics-primitieven (ScreenApi). Delegeren naar BitmapState;

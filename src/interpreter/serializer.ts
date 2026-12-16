@@ -111,6 +111,12 @@ export function stringifyStmt(stmt: Stmt): string {
       return `PAINT (${stringifyExpr(stmt.x)}, ${stringifyExpr(stmt.y)})${
         stmt.color !== null ? `, ${stringifyExpr(stmt.color)}` : ''
       }`;
+    case 'SpriteString':
+      return `SPRITE$(${stringifyExpr(stmt.n)}) = ${stringifyExpr(stmt.value)}`;
+    case 'PutSprite':
+      return `PUT SPRITE ${stringifyExpr(stmt.n)}, (${stringifyExpr(stmt.x)}, ${stringifyExpr(
+        stmt.y,
+      )}), ${stringifyExpr(stmt.c)}, ${stringifyExpr(stmt.p)}`;
   }
 }
 
