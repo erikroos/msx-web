@@ -69,7 +69,7 @@
 
 - **BR-1 Regelnummer-range.** Regelnummer is een integer in `[0, 65529]`. Buiten range bij invoer → `Syntax error`; de regel wordt niet toegevoegd.
 - **BR-2 Regel-invoer.** `N tekst` → vervang/voeg toe. `N` + Enter zonder tekst → verwijder (geen fout als niet bestond). Geen regelnummer → direct mode: uitvoeren.
-- **BR-3 Variabelenaamgeving.** Letter, gevolgd door 0–39 letters/cijfers, optioneel `%`, `!`, `#` of `$` als suffix. Case-insensitief. Reserved words (bijlage A) zijn geen geldige variabelenamen → `Syntax error`. Validatie één keer in de parser; runtime valideert niet opnieuw.
+- **BR-3 Variabelenaamgeving.** Letter, gevolgd door 0–39 letters/cijfers, optioneel `%`, `!`, `#` of `$` als suffix. Case-insensitief. Reserved words (bijlage A) zijn geen geldige variabelenamen → `Syntax error`. **Statische** validatie één keer in de parser; runtime valideert niet opnieuw. **Dynamische** validatie (waarden die pas na expressie-evaluatie bekend zijn) is een expliciete uitzondering: zie BR-12 (`localStorage`-quota) en BR-29 (SPRITE$-stringlengte). Deze runtime-checks staan los van BR-3.
 - **BR-4 Type-conversie.** Toekennen van number aan string of andersom → `Type mismatch`. Vergelijking tussen number en string → `Type mismatch`. Alleen `$` maakt een string-variabele; `%`, `!`, `#` wijzigen type noch gedrag.
 - **BR-3a Assignment-statement.** `[LET] var = expr`. `LET` is optioneel; parser accepteert `A = 10` en `LET A = 10` identiek. Links van `=` moet een variabele staan; rechts een expressie van het matchende type (BR-4). Een `=` elders in een expressie is altijd de vergelijkings-operator uit BR-5, nooit een toekenning.
 - **BR-5 Expressie-evaluatie.** Operator-prioriteit (hoog → laag), met associativiteit per niveau:
@@ -130,13 +130,16 @@
   - **Cursor-blink**: knipperend blok (500 ms aan/uit, CSS-animation). Tijdens `RUN` (asynchrone programma) is de cursor onzichtbaar (`display:none` via `data-run="1"` op `#screen`), zodat alleen programma-output beweegt.
   - **Boot-regel** (eenmalig, bij page-load): `MSX-web BASIC` + CRLF + `Ok` + CRLF. Cursor-positie na boot = (1, 3). Geen prompt-prefix (slice 5c Ok-protocol).
   - **INPUT-mode** (slice 4): gebruikt hetzelfde cursor-model; de prompt (`? ` of `NAME? `) wordt als tekens in het grid getypt vóór de cursor; REPL-mode staat op pauze tot `RUN` klaar of Esc.
-- **BR-21 Screen-mode default en wissel (slice 5a, uitgebreid slice 8).** Bij pagina-load: `SCREEN 0`, cursor op (1, 1), kleuren `COLOR 15, 4, 4` (ADR-0002-defaults). `SCREEN n` met `n ∈ {0, 1}` wist het tekst-grid, reset cursor naar (1, 1) en reset effectieve `COLOR` naar de ADR-0002-defaults voor die modus; de bitmap-laag (indien aanwezig) wordt verborgen. `SCREEN 2` (sinds US-012) wist het bitmap-canvas (gevuld met achtergrondkleur bg), reset effectieve `COLOR` naar ADR-0002-defaults voor SCREEN 2, verbergt het tekst-grid en toont het bitmap-canvas. `SCREEN n` met `n ∉ {0, 1, 2}` → `Illegal function call`; actieve mode en kleuren blijven ongewijzigd (AC-006.9). `SCREEN` zonder argument → `Syntax error` (parser-fout).
+- **BR-21 Screen-mode default en wissel (slice 5a, uitgebreid slice 8, nogmaals uitgebreid slice 9).** Bij pagina-load: `SCREEN 0`, cursor op (1, 1), kleuren `COLOR 15, 4, 4` (ADR-0002-defaults). `SCREEN n` met `n ∈ {0, 1}` wist het tekst-grid, reset cursor naar (1, 1) en reset effectieve `COLOR` naar de ADR-0002-defaults voor die modus; de bitmap-laag (indien aanwezig) wordt verborgen. `SCREEN 2` (sinds US-012) wist het bitmap-canvas (gevuld met achtergrondkleur bg), reset effectieve `COLOR` naar ADR-0002-defaults voor SCREEN 2, verbergt het tekst-grid en toont het bitmap-canvas. **Elke `SCREEN n`-call wist bovendien alle 16 sprite-slots én alle 16 sprite-pattern-slots** (slice 9 / US-015), ongeacht de oude en nieuwe mode (dus óók bij SCREEN 2 → SCREEN 2). `SCREEN n` met `n ∉ {0, 1, 2}` → `Illegal function call`; actieve mode en kleuren blijven ongewijzigd (AC-006.9). `SCREEN` zonder argument → `Syntax error` (parser-fout).
 - **BR-22 Cursor-advance (slice 5a).** Printbare character naar screen → cel op (col, row) krijgt char + effectieve kleuren, daarna `col += 1`. `col > maxCol` (40 in SCREEN 0, 32 in SCREEN 1): `col = 1`, `row += 1`. `row > 24`: scroll 1 rij omhoog (rij 1 valt weg; alle rijen schuiven op; rij 24 wordt lege cellen met effectieve bg), `row = 24`. `CHR$(13)` (CR) = `col = 1`, `row` blijft. `CHR$(10)` (LF) = `row += 1` (met scroll bij `row > 24`), `col` blijft. `CHR$(12)` (FF) = alias voor `CLS`. Een `PRINT`-regel zonder trailing `;`/`,` eindigt met CR + LF naar het scherm (consistente teletype-conventie; bevestigd door gebruiker 2026-12-12).
 - **BR-23 LOCATE (slice 5a).** `LOCATE col, row [, cursor_on]` zet de cursor op (col, row), 1-based. Buiten bereik `(col < 1 || col > maxCol || row < 1 || row > 24)` → `Illegal function call` (AC-006.5, AC-006.6, AC-006.7). Het optionele 3e argument `cursor_on` (0 of 1) wordt in fase 1 **geparsed maar genegeerd**; cursor-aan/uit komt eventueel later.
 - **BR-24 COLOR (slice 5a, uitgebreid slice 8).** `COLOR [fg][, bg][, border]`. Elke waarde-positie is optioneel; weggelaten argumenten behouden hun huidige waarde (zie Edge US-006b/c). Elk aanwezig argument moet een integer in `[0, 15]` zijn; buiten bereik → `Illegal function call` (AC-006.8). Kleur 0 ("Transparent" uit ADR-0002) is **geldig** als zowel fg, bg als border (Edge US-006i). `COLOR` zonder enig argument is een no-op (geen fout). **In SCREEN 2**: fg wordt de default-tekenkleur voor nieuwe primitieven (PSET/LINE/CIRCLE/PAINT zonder expliciete kleur); bg wordt de kleur die `PRESET` zet; border werkt identiek aan SCREEN 0/1 (zichtbare rand om `#screen`-container). Reeds-getekende pixels worden niet opnieuw getekend bij een COLOR-wissel.
 - **BR-25 Border (slice 5a).** De effectieve border-kleur wordt visueel als rand rond het grid getoond; CSS-breedte 16 px in fase 1. Kleur 0–15 uit het palet. Border is onderdeel van het scherm, niet van de UI-schil daarbuiten (consistente positie met §Scherm).
 - **BR-27 Grafiekmode SCREEN 2 — coords, kleuren, clipping (slice 8).** Bitmap-canvas is 256 breed × 192 hoog, pixelgrens inclusief: geldige x ∈ [0, 255], geldige y ∈ [0, 191]. Oorsprong (0,0) linksboven. Kleuren 0–15 uit TMS9918-palet (ADR-0002); kleur 0 = transparent, rendert als huidige bg. Default fg/bg/border bij `SCREEN 2` = 15/4/4 (ADR-0002 is daartoe uitgebreid). `PSET (x,y) [,c]` zet pixel; kleur weggelaten → huidige fg. `PRESET (x,y)` = `PSET (x,y), <bg>`. `LINE (x1,y1)-(x2,y2) [,c] [,B[F]]` Bresenham-lijn; `B` = rechthoek-omtrek, `BF` = gevulde rechthoek. `CIRCLE (x,y), r [,c]` midpoint-cirkel; r ≥ 0; r = 0 → één pixel. `PAINT (x,y) [,c]` flood-fill vanaf (x,y) met kleur c (default fg), stopt bij elke pixel die NIET gelijk is aan de startkleur op (x,y). **Clipping**: coordinaten buiten [0,255]×[0,191] worden genegeerd zonder fout (geen runtime-exception), voor **alle** primitieven PSET/PRESET/LINE/CIRCLE/PAINT; delen van lijnen/cirkels die buiten het canvas vallen worden stil weggeknipt; PAINT met startpunt buiten canvas is no-op. Kleur buiten [0,15] → `Illegal function call`.
 - **BR-28 INKEY$-polling (slice 8).** `INKEY$` is een non-blocking string-functie die de laatst-ingedrukte toets als 1-char string teruggeeft (ASCII-codeable), of `""` als er geen toets in de buffer staat. De buffer is **1 teken diep** (MSX1-conform): nieuwe toets overschrijft oude. `INKEY$`-aanroep leegt de buffer. Esc wordt door US-010-breakpath opgevangen en komt NIET in de INKEY$-buffer. Non-printable keys (pure Shift, Ctrl, Alt zonder char) komen ook niet in de buffer; functietoetsen en pijl-keys leveren hun gebruikelijke MSX-code (bv. pijl-omhoog = CHR$(30); voor fase 1 aanname: alleen alfanumeriek + spatie + Enter (CHR$(13))).
+- **BR-29 Sprite-pattern-definitie (slice 9).** `SPRITE$(n) = expr$` definieert pattern `n` met de bytes uit de string. Bereik `n ∈ [0, 15]`; buiten bereik → `Illegal function call` (**runtime**, uitzondering op BR-3). Stringlengte moet **0, 8 of 32 bytes** zijn; andere lengte → `Illegal function call` (ook runtime; de rechterhand is pas na expressie-evaluatie bekend). 0 bytes = pattern gewist (sprites die ernaar verwijzen zijn onzichtbaar). 8 bytes = 8×8 pattern (rij 0..7, één byte per rij, MSB = linkse pixel). 32 bytes = 16×16 pattern in MSX L-vormige volgorde: bytes 0..7 = kwadrant TL (kolommen 0..7, rij 0..7); 8..15 = BL (kolommen 0..7, rij 8..15); 16..23 = TR (kolommen 8..15, rij 0..7); 24..31 = BR (kolommen 8..15, rij 8..15). `SPRITE$(n)` buiten SCREEN 2 → `Illegal function call`.
+- **BR-30 Sprite-plaatsing (slice 9).** `PUT SPRITE n, (x, y), c, p` plaatst sprite `n` met kleur `c` en pattern `p` op positie `(x, y)` (pixelcoördinaten in bitmap-canvas). Alle vier argumenten zijn verplicht; weglaten → `Syntax error`. Bereik: `n ∈ [0, 15]`, `c ∈ [0, 15]` (0 = transparent → sprite onzichtbaar), `p ∈ [0, 15]`. Buiten bereik → `Illegal function call`. `x`/`y` zijn integers; floats worden met `INT()` afgerond. Pixels buiten `[0, 255] × [0, 191]` worden stil weggeknipt (per-pixel-clipping; één mechanisme). `PUT SPRITE` buiten SCREEN 2 → `Illegal function call`. Een tweede `PUT SPRITE n, …` met dezelfde `n` verplaatst dezelfde sprite (geen nieuwe slot).
+- **BR-31 Sprite-rendering (slice 9).** Sprites worden bovenop het bitmap-canvas gerenderd in dezelfde RAF-batch als bitmap-mutaties. Volgorde: achter-naar-voor over slot-index 15 → 0, zodat **lagere index = voorgrond** (MSX1-conform). Transparante pattern-pixels (bit=0) laten onderliggende pixels zichtbaar. Pattern-lookup is **lazy**: de renderer leest `patterns[slot.p]` elke frame opnieuw; wijzigen van `SPRITE$(p)` of leegmaken (`""`) wijzigt onmiddellijk de verschijning van alle sprites die naar dat pattern verwijzen. Een sprite rendert alleen als `c ≠ 0` **én** `patterns[slot.p].length > 0` **én** minstens één pixel binnen canvas valt — allemaal in één code-pad in de renderer; geen apart `visible`-veld in SpriteState.
 - **BR-19 Statement-separator `:`.** Meerdere statements op één BASIC-regel worden gescheiden door `:` (dubbele punt). Uitvoering: links naar rechts. `:` binnen een string-literal of een `REM`-commentaar wordt niet als separator behandeld. Bij `IF cond THEN stmt1 : stmt2 : …` horen alle statements aan de THEN-tak (MSX-BASIC-gedrag). Een `ELSE`-tak mag NIET direct worden voorafgegaan door een `:`: `IF c THEN S1 : ELSE S2` is `Syntax error`; schrijf `IF c THEN S1 ELSE S2` (zonder `:` vóór ELSE). Na `ELSE` mogen wel `:`-separated statements volgen: `IF c THEN S1 ELSE T1 : T2` is legaal, met T1 en T2 beide in de ELSE-tak.
 
 ## User stories
@@ -409,6 +412,43 @@
 - Geluid.
 - Hoogscores of persistente state.
 
+### US-015 — Sprites (SPRITE$ + PUT SPRITE)
+
+**Als** gebruiker **wil ik** op SCREEN 2 kleine bewegende figuren kunnen definiëren en plaatsen **zodat** ik games met herkenbare karakters kan maken.
+
+**Acceptance criteria**
+
+- **AC-015.1** — Given `10 SCREEN 2` / `20 SPRITE$(0) = CHR$(255)+CHR$(129)+CHR$(129)+CHR$(129)+CHR$(129)+CHR$(129)+CHR$(129)+CHR$(255)` / `30 PUT SPRITE 0, (120, 90), 15, 0`, when `RUN`, then verschijnt een 8×8 wit vierkant-omtrek op (120,90).
+- **AC-015.2** — Given `10 SCREEN 2` / `20 SPRITE$(0) = "ABCDEFG"` (7 bytes), when `RUN`, then verschijnt `` `Illegal function call in 20` `` (BR-29: lengte moet 0, 8 of 32 zijn; runtime-check).
+- **AC-015.3** — Given `10 SCREEN 2` / `20 SPRITE$(0) = STRING$(32, CHR$(255))` / `30 PUT SPRITE 0, (100, 100), 10, 0`, when `RUN`, then verschijnt een gele 16×16 gevulde blok.
+- **AC-015.4** — Given `10 SCREEN 2` / `20 SPRITE$(0) = STRING$(8, CHR$(255))` / `30 PUT SPRITE 0, (50, 50), 15, 0` / `40 PUT SPRITE 0, (150, 50), 15, 0`, when `RUN`, then staat sprite 0 na afloop op (150,50) en niet op (50,50) — PUT SPRITE verplaatst dezelfde sprite.
+- **AC-015.5** — Given een getekende sprite, when `PUT SPRITE 0, (100, 200), 15, 0`, then is sprite 0 niet zichtbaar (alle pixels geclipt).
+- **AC-015.6** — Given een getekende sprite, when `PUT SPRITE 0, (100, 100), 0, 0`, then is sprite 0 onzichtbaar (kleur 0 = transparent).
+- **AC-015.7** — Given `10 SCREEN 2` / `20 PUT SPRITE 16, (100, 100), 15, 0`, when `RUN`, then verschijnt `` `Illegal function call in 20` ``.
+- **AC-015.8** — Given `10 PUT SPRITE 0, (100, 100), 15, 0` (program-mode, startmode SCREEN 0), when `RUN`, then verschijnt `` `Illegal function call in 10` ``.
+- **AC-015.9** — Given `10 SCREEN 2` / `20 SPRITE$(0) = STRING$(8, CHR$(255))` / `30 PUT SPRITE 0, (-5, 100), 15, 0`, when `RUN`, then wordt alleen de zichtbare rechterkant getekend (per-pixel-clipping).
+- **AC-015.10** — Given `10 SCREEN 2` / `20 SPRITE$(0) = STRING$(8, CHR$(255))` / `30 PUT SPRITE 0, (50, 50), 15, 0` / `40 PUT SPRITE 1, (54, 50), 11, 0`, when `RUN`, then overlapt sprite 1 (lichtblauw) met sprite 0 (wit) rechts; in de overlap-zone is sprite 0 bovenaan (lagere index = voorgrond).
+- **AC-015.11** — Given een actief `SCREEN 2` met geplaatste sprites + patterns, when `SCREEN 0` wordt uitgevoerd, then zijn alle sprite-slots gereset en alle pattern-slots naar `""`.
+- **AC-015.11b** — Given een actief `SCREEN 2` met geplaatste sprites + patterns, when `SCREEN 2` opnieuw wordt uitgevoerd, then idem (BR-21-clausule).
+- **AC-015.12** — Given een programma dat sprite 0 toont en daarna met `PUT SPRITE 0, (x,y), 0, 0` leegt, when `RUN`, then was sprite 0 kort zichtbaar en daarna niet meer.
+- **AC-015.13** — Given `10 SCREEN 2` / `20 SPRITE$(16) = STRING$(8, CHR$(255))`, when `RUN`, then verschijnt `` `Illegal function call in 20` `` (pattern-index buiten [0,15]; runtime-check).
+- **AC-015.14** — Given een leeg scherm (direct-mode, SCREEN 0), when ik `PUT SPRITE 0, (100, 100), 15, 0` + Enter typ, then verschijnt `` `Illegal function call` `` zonder `in <regelnummer>`-suffix (BR-7).
+- **AC-015.15** — Given `10 SCREEN 2` / `20 SPRITE$(0) = STRING$(8, CHR$(255))` / `30 PUT SPRITE 0, (100, 100), 15, 0` / `40 SPRITE$(0) = ""`, when `RUN`, then is sprite 0 onzichtbaar na regel 40 (lazy pattern-lookup, BR-31).
+
+**Edge cases**
+
+- Pattern-nummer p in PUT SPRITE verwijst naar een pattern dat (nog) niet gedefinieerd is → sprite is gewoon onzichtbaar (geen fout).
+- Sprite-slot n in PUT SPRITE wordt niet eerst "gereserveerd"; alleen PUT SPRITE kan een slot vullen.
+- Twee sprites op exact dezelfde positie en pattern: beide gerenderd; lagere index bovenop.
+- Float x of y: `INT()`-afgerond.
+
+**Niet in scope van US-015**
+
+- `ON SPRITE GOSUB` / `SPRITE ON/OFF` (collision-interrupts).
+- MAGnify (SPRITE 2, SPRITE 3; 32×32).
+- Sprite-color-per-row (MSX2 VDP-trucje).
+- 4-sprites-per-scanline-limiet (MSX1 VDP-constraint).
+
 ## Edge cases over stories heen
 
 - **Oneindige lus:** altijd te stoppen met `[STOP]`/Esc (US-010 AC-010.4).
@@ -424,11 +464,11 @@ Syntactisch gereserveerd; mogen niet als variabelenaam voorkomen.
 
 **In scope fase 1** (BR of AC bestaat):
 
-`PRINT`, `LET`, `INPUT`, `IF`, `THEN`, `ELSE`, `GOTO`, `GOSUB`, `RETURN`, `FOR`, `TO`, `STEP`, `NEXT`, `END`, `REM`, `DIM`, `DATA`, `READ`, `RESTORE`, `AND`, `OR`, `NOT`, `XOR`, `MOD`, `CLS`, `LOCATE`, `COLOR`, `SCREEN`, `RUN`, `LIST`, `NEW`, `SAVE`, `LOAD`, `CSAVE`, `CLOAD`, `ABS`, `INT`, `RND`, `LEFT$`, `RIGHT$`, `MID$`, `LEN`, `STR$`, `VAL`, `CHR$`, `ASC`, `SGN`, `SQR`.
+`PRINT`, `LET`, `INPUT`, `IF`, `THEN`, `ELSE`, `GOTO`, `GOSUB`, `RETURN`, `FOR`, `TO`, `STEP`, `NEXT`, `END`, `REM`, `DIM`, `DATA`, `READ`, `RESTORE`, `AND`, `OR`, `NOT`, `XOR`, `MOD`, `CLS`, `LOCATE`, `COLOR`, `SCREEN`, `RUN`, `LIST`, `NEW`, `SAVE`, `LOAD`, `CSAVE`, `CLOAD`, `ABS`, `INT`, `RND`, `LEFT$`, `RIGHT$`, `MID$`, `LEN`, `STR$`, `VAL`, `CHR$`, `ASC`, `SGN`, `SQR`, `PSET`, `PRESET`, `LINE`, `CIRCLE`, `PAINT`, `INKEY$`, `SPRITE$`, `PUT`, `SPRITE`.
 
 **Gereserveerd voor latere slices** (geen gedrag in fase 1; opname voorkomt naamconflicten met variabelen wanneer listings uit latere slices worden teruggeladen):
 
-`WHILE`, `WEND`, `STOP`, `CONT`, `TAB`, `SPC`, `USING`, `PSET`, `LINE`, `CIRCLE`, `PAINT`, `SIN`, `COS`, `TAN`.
+`WHILE`, `WEND`, `STOP`, `CONT`, `TAB`, `SPC`, `USING`, `SIN`, `COS`, `TAN`.
 
 ## Bijlage B — Foutmeldingen
 

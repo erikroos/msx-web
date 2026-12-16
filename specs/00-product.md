@@ -47,8 +47,11 @@ met AI-agents, in dezelfde stijl als `recepten-app`.
   (`CLS`, `LOCATE`, `COLOR`); **grafiekmode SCREEN 2 op canvas**
   (256×192 bitmap, TMS9918-palet) met primitieven `PSET`, `PRESET`,
   `LINE`, `CIRCLE`, `PAINT`; **non-blocking toets-polling met
-  `INKEY$`** voor games tijdens `RUN`. *(Uitbreiding 2026-12-15, zie
-  US-012/013; sprites blijven out-of-scope.)*
+  `INKEY$`** voor games tijdens `RUN`; **sprite-overlay op SCREEN 2**:
+  16 sprite-slots in 8×8 of 16×16, kleur-0-transparantie,
+  lagere-index = voorgrond, handmatige collision via BASIC-math
+  (zie US-015). *(Uitbreiding 2026-12-15 voor graphics + input;
+  uitbreiding 2026-12-16 voor sprites.)*
 - **Kleine datarecorder met voorbeeld-listings**, eigen werk of expliciet vrij
   gelicentieerd; doorzoekbaar via het datarecorder-paneel.
 - **Statische hosting** (geen server-side), build-output deploybaar naar bijv.
@@ -63,9 +66,9 @@ met AI-agents, in dezelfde stijl als `recepten-app`.
   uitbreiding zou kosten — gemotiveerd door een concreet voorbeeld
   uit 1986 — staat in [`03-plan.md § Lange-termijn verkenning — Cavia
   Race`](03-plan.md).)
-- **Sprites (`SPRITE$`, `PUT SPRITE`):** niet in deze fase. Kandidaat
-  voor een latere sub-slice (slice 9 in [03-plan.md]) als de behoefte
-  ontstaat.
+- **MSX1-sprite-eigenaardigheden**: geen 4-sprites-per-scanline-limiet,
+  geen `ON SPRITE GOSUB`-interrupts, geen MAGnify (SPRITE 2 + 3), geen
+  sprite-color-per-row. Subset van MSX1-sprites volstaat (zie US-015).
 - **`.CAS` tape-images** en **getokeniseerde (binary) `.BAS`-bestanden** —
   alleen ASCII `.BAS`.
 - **Model-specifieke BASIC-uitbreidingen** (MSX2/2+/TurboR): screen-modes

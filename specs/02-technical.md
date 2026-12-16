@@ -82,6 +82,15 @@ type ScreenCell = {
 };
 
 type ScreenMode = 0 | 1 | 2;  // [Scherm, AC-006.4, AC-006.9]; andere modes → Illegal function call; mode 2 toegevoegd slice 8 (US-012)
+
+type SpriteSlot = {
+  x: number;           // integer na INT()
+  y: number;
+  c: number;           // 0..15; 0 = transparent
+  p: number;           // 0..15; verwijst naar patterns[p]
+};
+
+type SpritePattern = Uint8Array;  // 0, 8 of 32 bytes; 0 = gewist (BR-29)
 ```
 
 > **Eenheid-discipline:** tekens voor `Regel.source` (zoals `[BR-1]` dat zegt), bytes (UTF-8) voor `.BAS`-upload en `TapeEntry.source`. Reden: bestandsgroottes zijn in bytes gegeven in fase 1 `[Band]`; regellengte in MSX-BASIC was altijd "tekens" op het invoerscherm. Zie §Weergave voor het mechanisme (`new Blob([text]).size`).
@@ -165,7 +174,10 @@ msx-web/
 │   ├── screen/
 │   │   ├── screen.ts              # ScreenState: grid, cursor, scroll, CLS/LOCATE/COLOR [slice 5a BR-21..25]
 │   │   ├── palette.ts             # TMS9918 RGB-tabel + SCREEN 0/1 defaults (ADR-0002)
-│   │   ├── renderer.ts            # DOM-reconciliatie (dirty rows + rAF-flush); CSS-vars voor bg/border
+│   │   ├── renderer.ts            # DOM-reconciliatie tekst-grid (dirty rows + rAF-flush); CSS-vars voor bg/border
+│   │   ├── bitmap-state.ts        # [slice 8] DOM-vrij 256×192 pixel-buffer; PSET/LINE/CIRCLE/PAINT
+│   │   ├── screen-renderer.ts     # [slice 9] canvas-render-pass: bitmap + sprites, RAF-batched (ADR-0011/0012)
+│   │   ├── sprite-state.ts        # [slice 9] DOM-vrij 16 slots + 16 patterns (BR-29/30/31)
 │   │   └── input-reader.ts        # [slice 5b] window-keydown → grid-cursor-input (BR-26)
 │   ├── tape/
 │   │   ├── storage.ts             # localStorage-backend; wrapper rond setItem (injecteerbaar in tests)
@@ -303,6 +315,7 @@ Geen `eval` of `new Function()`; de interpreter voert BASIC uit via de eigen AST
 - **ADR-0002 — TMS9918 palet-tabel + SCREEN 0/1 defaults.** Status: `geaccepteerd`. Zie [`decisions/0002-tms9918-palet.md`](decisions/0002-tms9918-palet.md). Sluit de laatste open vraag uit `00-product.md`.
 - **ADR-0003 — Teststack: Vitest + jsdom in fase 1; Playwright uitgesteld.** Status: `geaccepteerd`. Zie [`decisions/0003-teststack.md`](decisions/0003-teststack.md).
 - **ADR-0004 — Linter/formatter: Biome 1.x i.p.v. ESLint + Prettier.** Status: `geaccepteerd`. Zie [`decisions/0004-linter-biome.md`](decisions/0004-linter-biome.md).
+- **ADR-0012 — Sprite-architectuur: één canvas, lazy pattern-lookup.** Status: `geaccepteerd` (2026-12-16). Zie [`decisions/0012-sprite-architectuur.md`](decisions/0012-sprite-architectuur.md).
 
 ## Gesloten vragen
 
