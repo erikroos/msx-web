@@ -125,7 +125,7 @@ const CAVIA: ExampleProgram = {
     '400 PUT SPRITE 0, (X1, 60), 15, 0',
     '410 PUT SPRITE 1, (X2, 90), 8, 0',
     '420 PUT SPRITE 2, (X3, 120), 11, 0',
-    '430 FOR J = 1 TO 200 : NEXT J',
+    '430 FOR J = 1 TO 2000 : NEXT J',
     '440 S1 = INT(RND(1) * 4)',
     '450 S2 = INT(RND(1) * 4)',
     '460 S3 = INT(RND(1) * 4)',
