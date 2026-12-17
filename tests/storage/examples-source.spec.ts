@@ -8,13 +8,21 @@ describe('BuiltinExamplesSource', () => {
     expect(src.list().length).toBeGreaterThanOrEqual(3);
   });
 
-  it('bevat HELLO, COUNT, GUESS, RACE, BOUNCE', () => {
+  it('bevat HELLO, COUNT, GUESS, RACE, BOUNCE, CAVIA', () => {
     const names = src.list().map((e) => e.name);
     expect(names).toContain('HELLO');
     expect(names).toContain('COUNT');
     expect(names).toContain('GUESS');
     expect(names).toContain('RACE'); // AC-014.1 (slice 8)
     expect(names).toContain('BOUNCE'); // US-015 demo (slice 9)
+    expect(names).toContain('CAVIA'); // slice 11 Caviarace-licht
+  });
+
+  it('slice 11: CAVIA is eigen werk / public domain', () => {
+    const cavia = src.get('CAVIA');
+    expect(cavia).not.toBeNull();
+    expect(cavia?.bron).toBe('eigen werk');
+    expect(cavia?.licentie).toBe('public domain');
   });
 
   it('AC-011.5: elke entry heeft bron + licentie', () => {

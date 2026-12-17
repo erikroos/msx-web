@@ -75,7 +75,14 @@ describe('library-panel zoekveld (slice 7 / US-011)', () => {
     const { panel } = makeHarness();
     typeInSearch(panel, 'count');
     typeInSearch(panel, '');
-    expect(visibleNames(panel).sort()).toEqual(['BOUNCE', 'COUNT', 'GUESS', 'HELLO', 'RACE']);
+    expect(visibleNames(panel).sort()).toEqual([
+      'BOUNCE',
+      'CAVIA',
+      'COUNT',
+      'GUESS',
+      'HELLO',
+      'RACE',
+    ]);
   });
 
   it('Edge US-011d: query matcht alleen mine → "Voorbeelden"-sectie weg', () => {
@@ -103,7 +110,14 @@ describe('library-panel zoekveld (slice 7 / US-011)', () => {
     const input = panel.el.querySelector('.library-search') as HTMLInputElement;
     expect(input.value).toBe('');
     expect(clearBtn.hidden).toBe(true);
-    expect(visibleNames(panel).sort()).toEqual(['BOUNCE', 'COUNT', 'GUESS', 'HELLO', 'RACE']);
+    expect(visibleNames(panel).sort()).toEqual([
+      'BOUNCE',
+      'CAVIA',
+      'COUNT',
+      'GUESS',
+      'HELLO',
+      'RACE',
+    ]);
     expect(document.activeElement).toBe(input);
   });
 

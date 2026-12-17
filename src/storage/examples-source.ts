@@ -96,7 +96,75 @@ const BOUNCE: ExampleProgram = {
   licentie: 'public domain',
 };
 
-const ENTRIES: readonly ExampleProgram[] = Object.freeze([HELLO, COUNT, GUESS, RACE, BOUNCE]);
+// CAVIA (slice 11) — Caviarace-licht, eigen-werk kansspel geïnspireerd op (maar
+// géén transcriptie van) de beschermde Kluwer-1986-listing. Drie cavia's racen
+// naar de finish, obstakels (groen eten-blok op elke baan) vertragen een cavia
+// die erop belandt. Speler voorspelt vooraf de winnaar en plaatst een inzet;
+// winst = +2×inzet, verlies = −inzet. Game over bij saldo 0.
+const CAVIA: ExampleProgram = {
+  name: 'CAVIA',
+  source: [
+    '10 SCREEN 0',
+    '20 S = 100',
+    '30 PRINT "CAVIA RACE"',
+    '100 PRINT "SALDO: ";S',
+    '110 INPUT "WELKE CAVIA (1-3)";K',
+    '120 IF K < 1 OR K > 3 THEN PRINT "ONGELDIG" : GOTO 110',
+    '130 INPUT "INZET";I',
+    '140 IF I < 1 OR I > S THEN PRINT "ONGELDIG" : GOTO 130',
+    '200 SCREEN 2',
+    '210 SPRITE$(0) = CHR$(60)+CHR$(126)+CHR$(255)+CHR$(255)+CHR$(255)+CHR$(255)+CHR$(126)+CHR$(60)',
+    '220 F1 = INT(RND(1) * 100) + 80',
+    '230 F2 = INT(RND(1) * 100) + 80',
+    '240 F3 = INT(RND(1) * 100) + 80',
+    '250 LINE (F1, 60)-(F1 + 7, 67), 3, BF',
+    '260 LINE (F2, 90)-(F2 + 7, 97), 3, BF',
+    '270 LINE (F3, 120)-(F3 + 7, 127), 3, BF',
+    '280 LINE (240, 50)-(240, 130), 7',
+    '300 X1 = 8 : X2 = 8 : X3 = 8',
+    '400 PUT SPRITE 0, (X1, 60), 15, 0',
+    '410 PUT SPRITE 1, (X2, 90), 8, 0',
+    '420 PUT SPRITE 2, (X3, 120), 11, 0',
+    '430 FOR J = 1 TO 200 : NEXT J',
+    '440 S1 = INT(RND(1) * 4)',
+    '450 S2 = INT(RND(1) * 4)',
+    '460 S3 = INT(RND(1) * 4)',
+    '470 IF ABS(X1 - F1) < 6 THEN S1 = 1',
+    '480 IF ABS(X2 - F2) < 6 THEN S2 = 1',
+    '490 IF ABS(X3 - F3) < 6 THEN S3 = 1',
+    '500 X1 = X1 + S1',
+    '510 X2 = X2 + S2',
+    '520 X3 = X3 + S3',
+    '600 IF X1 >= 240 AND X2 >= 240 AND X3 >= 240 THEN W = INT(RND(1)*3)+1 : GOTO 700',
+    '610 IF X1 >= 240 AND X2 >= 240 THEN W = INT(RND(1)*2)+1 : GOTO 700',
+    '620 IF X1 >= 240 AND X3 >= 240 THEN W = INT(RND(1)*2)*2+1 : GOTO 700',
+    '630 IF X2 >= 240 AND X3 >= 240 THEN W = INT(RND(1)*2)+2 : GOTO 700',
+    '640 IF X1 >= 240 THEN W = 1 : GOTO 700',
+    '650 IF X2 >= 240 THEN W = 2 : GOTO 700',
+    '660 IF X3 >= 240 THEN W = 3 : GOTO 700',
+    '670 GOTO 400',
+    '700 SCREEN 0',
+    '710 PRINT "WINNAAR: ";W',
+    '720 IF W = K THEN S = S + I * 2 : GOTO 740',
+    '730 S = S - I',
+    '740 PRINT "SALDO: ";S',
+    '750 IF S <= 0 THEN PRINT "GAME OVER" : END',
+    '760 INPUT "NOG EEN RACE (J/N)";A$',
+    '770 IF A$ = "J" OR A$ = "j" THEN GOTO 100',
+    '780 END',
+  ].join('\n'),
+  bron: 'eigen werk',
+  licentie: 'public domain',
+};
+
+const ENTRIES: readonly ExampleProgram[] = Object.freeze([
+  HELLO,
+  COUNT,
+  GUESS,
+  RACE,
+  BOUNCE,
+  CAVIA,
+]);
 
 export class BuiltinExamplesSource implements ExampleProgramsSource {
   list(): ExampleProgram[] {
