@@ -1,7 +1,7 @@
 # Implementatie-plan — msx-web
 
 > **Fase 3.** Gate = slice 1 is de kleinst mogelijke end-to-end feature.
-> **Status:** geaccepteerd (2026-12-07). Spec-review 2026-12-07 verwerkt (zie onderaan).
+> **Status:** geaccepteerd (2026-12-07). Spec-review 2026-12-07 verwerkt (zie onderaan). Slice 12 toegevoegd (2026-12-20): geaccepteerd (2026-12-20).
 
 Verwijzingen tussen `[haakjes]` zijn naar fase 1 (`01-functional.md`, BR/AC/US) of fase 2 (`02-technical.md`, ADRs).
 
@@ -22,8 +22,9 @@ Voor elke slice wordt per rij de volledige lijst AC's genoemd die de slice afslu
 | 7 | **Voorbeeld-listings + zoeken** | US-011 | — | AC-011.1–.5 | Voorgeladen listings (min. 3) met bron/licentie-metadata, read-only in het paneel; zoekveld; sluit `[00-product.md In scope]`-doel "doorzoekbare datarecorder" af. | done (2026-12-14) |
 | 8 | **SCREEN 2 + grafische primitieven + INKEY$ + RACE-demo** | US-012, US-013, US-014 | BR-21 (uitgebreid), BR-27, BR-28 | AC-012.1-.8; AC-013.1-.3; AC-014.1-.3 | Bitmap-canvas 256x192 met `PSET`/`PRESET`/`LINE`/`CIRCLE`/`PAINT`; `INKEY$` non-blocking; mode-switch SCREEN 0↔2; voorbeeld-listing `RACE` demonstreert beide. Opent fase 1+ (grafiek+games). | done (2026-12-15) |
 | 9 | **Sprites (SPRITE$ + PUT SPRITE)** | US-015 | BR-21 (uitgebreid), BR-29, BR-30, BR-31; BR-3 (nuance) | AC-015.1-.15 | 16 sprite-slots in 8×8 of 16×16; MSX L-vormige encoding; kleur 0 = transparent; lagere index = voorgrond; handmatige collision in BASIC; SCREEN-wissel reset alles. Nieuwe ADR-0012. Opent slice 11. | done (2026-12-16) |
-| 10 | *(optioneel)* **STICK/STRIG + geluid** | nog te schrijven | nog te schrijven | — | MSX-authentieke joystick-API (`STICK(0)` / `STRIG(0)`) via cursor-keys; eventueel `PLAY` / `BEEP` via WebAudio. Alleen als de behoefte uit games ontstaat. | buiten fase 1+ scope |
+| 10 | ~~STICK/STRIG + geluid~~ | — | — | — | Opgegaan in slice 12. `PLAY` en `SOUND` blijven buiten scope. | vervangen door slice 12 |
 | 11 | *(optioneel)* **Caviarace-licht voorbeeld-listing** | n.v.t. (voorbeeld-listing) | — | — | Eigen werk / public domain, geïnspireerd op 1986-Kluwer-"Cavia Race" maar niet transcriptie. Cavia's racen naar finish, obstakels (eten) op pad, gok-systeem met saldo. Vraagt slice 9. | done (2026-12-17) |
+| 12 | **Joystick, BEEP, STOP/CONT, MSX-tekens** | US-016–019 (+ US-002, US-003, US-012, US-013) | BR-13, BR-21, BR-28 (gewijzigd), BR-32–35 | AC-002.8–9; AC-003.10–11; AC-012.9; AC-013.4–5; AC-016.1–.8; AC-017.1–.8; AC-018.1–.17; AC-019.1–.7 | In vijf delen: 12-0 vier reparaties (`RUN` wist variabelen, `PRINT ;`, Enter in `INKEY$`, REPL na `SCREEN 2`), 12a `STICK`/`STRIG`, 12b `BEEP`, 12c `STOP`/`CONT`, 12d tekens 128–255. ADR-0013–0015. | in uitvoering |
 
 Statussen: `pending` → `concept-slice-doc` → `in uitvoering` → `done (datum)`.
 
@@ -48,15 +49,17 @@ Statussen: `pending` → `concept-slice-doc` → `in uitvoering` → `done (datu
 - **Slice 7 (voorbeeld-listings)** — vraagt slice 6 (datarecorderpaneel bestaat); sluit `[00-product.md In scope]`-doel af. Ná slice 7 is fase 1 compleet.
 - **Slice 8 (SCREEN 2 + INKEY$ + RACE-demo, 2026-12-15)** — breidt fase 0 uit met bitmap-graphics + non-blocking input. Vraagt nieuwe US-012/013/014 + BR-27/28 (verwerkt in fase 1) + ADR-0011 (canvas-renderer-backend naast text-grid-renderer). Introduceert de scheduler-wisselwerking "canvas-side-effects tijdens RUN".
 - **Slice 9 (sprites, 2026-12-16)** — breidt fase 0 opnieuw uit: sprites in-scope (subset: 16 slots, 8×8/16×16, geen interrupts, geen MAG). Vraagt US-015 + BR-29/30/31 + BR-21-uitbreiding + ADR-0012 (sprite-architectuur). Hernoemt `BitmapRenderer` → `ScreenRenderer` (bitmap + sprite-pass in één RAF-flush).
-- **Slice 10 (STICK/STRIG + geluid)** — optioneel, alleen als behoefte uit games ontstaat.
+- **Slice 10 (STICK/STRIG + geluid)** — vervallen; opgegaan in slice 12.
 - **Slice 11 (Caviarace-licht)** — optionele voorbeeld-listing, eigen werk, geïnspireerd op (maar géén transcriptie van) de beschermde Kluwer-listing uit 1986. Vraagt slice 9.
+- **Slice 12 (2026-12-20)** — eerst de reparaties (12-0), omdat `CONT` alleen te testen is als `RUN` wél wist. 12a, 12b en 12d zijn onderling onafhankelijk; 12c raakt de scheduler en komt na 12b, omdat ook `BEEP` een wachtend statement is.
 
 **Afhankelijkheden samengevat:**
 
 ```
 Slice 1 ─► Slice 2 ─► Slice 3 ─► Slice 4
                        │
-                       ├─► Slice 5 ─► Slice 8 ─► Slice 9 ─► Slice 11
+                       ├─► Slice 5 ─► Slice 8 ─► Slice 9 ─┬─► Slice 11
+                       │                                  └─► Slice 12
                        │
                        └─► Slice 6 ─► Slice 7
 ```

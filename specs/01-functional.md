@@ -1,7 +1,7 @@
 # Functionele spec — msx-web
 
 > **Fase 1.** Gate = elk acceptance-criterium is als test te schrijven, met concrete invoer; edge cases en grenzen benoemd.
-> **Status:** geaccepteerd (2026-12-07). Bevindingen uit spec-review 2026-12-07 verwerkt (zie onderaan).
+> **Status:** geaccepteerd (2026-12-07). Bevindingen uit spec-review 2026-12-07 verwerkt (zie onderaan). Uitbreiding slice 12 (US-016–019, BR-32–35; BR-13, BR-21 en BR-28 gewijzigd; AC-002.8–9, AC-003.10–11, AC-012.9, AC-013.4–5): geaccepteerd (2026-12-20).
 
 **Notatie in deze spec:**
 
@@ -48,7 +48,7 @@
 ### Scherm
 
 - Tekst-grid: 40×24 cellen in `SCREEN 0`, 32×24 in `SCREEN 1`.
-- Elke cel: character (0–255) + voorgrondkleur (0–15) + achtergrondkleur (0–15). Weergave in het DOM: elke cel is een element met attributen `data-fg="<n>"` en `data-bg="<n>"` voor de kleurnummers 0–15; concrete RGB-waarden worden pas in fase 2 (`02-technical.md` of ADR) vastgelegd.
+- Elke cel: character (één teken; bij welke tekens de MSX-codes 0–255 horen: BR-35) + voorgrondkleur (0–15) + achtergrondkleur (0–15). Weergave in het DOM: elke cel is een element met attributen `data-fg="<n>"` en `data-bg="<n>"` voor de kleurnummers 0–15; concrete RGB-waarden worden pas in fase 2 (`02-technical.md` of ADR) vastgelegd.
 - **Border**-kleur geldt rond het grid in beide tekst-modi; range 0–15. Visueel valt de border samen met de achtergrond wanneer border-kleur = bg-kleur (bij de ADR-0002-defaults `COLOR 15, 4, 4` is dat zo — dan oogt er geen extra rand). Een `COLOR , , n` met `n ≠ bg` maakt de border zichtbaar als aparte rand.
 - Kleurnummers 0–15 refereren naar de MSX-TMS9918-palet.
 - **Scrollen:** schrijven voorbij de laatste rij schuift de inhoud 1 rij omhoog.
@@ -103,7 +103,7 @@
     - E-notatie wanneer |x| ≥ 10⁸ of (x ≠ 0 en |x| < 10⁻⁴): `PRINT 1E10` → `` ` 1E+10 ` `` *(aanname; definitieve drempels en afdruk-vorm van E-notatie worden met testvoorbeelden vastgezet in het slice-doc van slice 1)*.
   - **Strings:** geen extra spaties: `PRINT "A"` → `` `A` ``.
 - **BR-12 Datarecorder-persistentie.** Opslag via `localStorage.setItem` met key `msx-web:tape:<NAAM>`. Als `setItem` een exception raised (quota overschreden; browsers geven ~5–10 MB) → `Device I/O error`. Er is géén aparte max op het aantal entries.
-- **BR-13 Break.** `[STOP]`-knop in de UI of de **Esc**-toets tijdens `RUN` → `Break in <regelnummer>`; programma stopt, variabelen en DATA-pointer blijven bewaard. `Ctrl+C` is géén break-combinatie (zou de browser-copy-shortcut overschrijven); toetsenbord-break gaat via Esc.
+- **BR-13 Break.** `[STOP]`-knop in de UI, de **Esc**-toets tijdens `RUN` of het statement `STOP` (BR-34) → `Break in <regelnummer>`; programma stopt; variabelen, DATA-pointer en (sinds slice 12) positie, FOR-stack en GOSUB-stack blijven bewaard voor `CONT`. Staat het scherm in `SCREEN 2`, dan schakelt een break of runtime-fout eerst terug naar `SCREEN 0` (zoals het statement `SCREEN 0`, BR-21), zodat de melding zichtbaar is (slice 12). `Ctrl+C` is géén break-combinatie (zou de browser-copy-shortcut overschrijven); toetsenbord-break gaat via Esc.
 - **BR-14 END.** `END` beëindigt `RUN` zonder foutmelding, zonder extra tekens op het scherm; variabelen en scherm-mode blijven. `END` in direct mode heeft geen effect (cursor gaat naar nieuwe regel).
 - **BR-15 NEW.** `NEW` wist het programma én de volledige runtime-state: alle variabelen, FOR-stack, GOSUB-stack, DATA-pointer. Scherm-mode en scherm-inhoud blijven ongewijzigd; cursor blijft waar hij stond.
 - **BR-16 RUN.** `RUN` resette aan het begin van elke draai de volledige runtime-state (variabelen, FOR-stack, GOSUB-stack, DATA-pointer) en start uitvoering bij het laagste regelnummer. Scherm-mode en scherm-inhoud blijven ongewijzigd (gebruiker roept zelf `CLS` aan waar nodig).
@@ -130,17 +130,21 @@
   - **Cursor-blink**: knipperend blok (500 ms aan/uit, CSS-animation). Tijdens `RUN` (asynchrone programma) is de cursor onzichtbaar (`display:none` via `data-run="1"` op `#screen`), zodat alleen programma-output beweegt.
   - **Boot-regel** (eenmalig, bij page-load): `MSX-web BASIC` + CRLF + `Ok` + CRLF. Cursor-positie na boot = (1, 3). Geen prompt-prefix (slice 5c Ok-protocol).
   - **INPUT-mode** (slice 4): gebruikt hetzelfde cursor-model; de prompt (`? ` of `NAME? `) wordt als tekens in het grid getypt vóór de cursor; REPL-mode staat op pauze tot `RUN` klaar of Esc.
-- **BR-21 Screen-mode default en wissel (slice 5a, uitgebreid slice 8, nogmaals uitgebreid slice 9).** Bij pagina-load: `SCREEN 0`, cursor op (1, 1), kleuren `COLOR 15, 4, 4` (ADR-0002-defaults). `SCREEN n` met `n ∈ {0, 1}` wist het tekst-grid, reset cursor naar (1, 1) en reset effectieve `COLOR` naar de ADR-0002-defaults voor die modus; de bitmap-laag (indien aanwezig) wordt verborgen. `SCREEN 2` (sinds US-012) wist het bitmap-canvas (gevuld met achtergrondkleur bg), reset effectieve `COLOR` naar ADR-0002-defaults voor SCREEN 2, verbergt het tekst-grid en toont het bitmap-canvas. **Elke `SCREEN n`-call wist bovendien alle 16 sprite-slots én alle 16 sprite-pattern-slots** (slice 9 / US-015), ongeacht de oude en nieuwe mode (dus óók bij SCREEN 2 → SCREEN 2). `SCREEN n` met `n ∉ {0, 1, 2}` → `Illegal function call`; actieve mode en kleuren blijven ongewijzigd (AC-006.9). `SCREEN` zonder argument → `Syntax error` (parser-fout).
+- **BR-21 Screen-mode default en wissel (slice 5a, uitgebreid slice 8, nogmaals uitgebreid slice 9).** Bij pagina-load: `SCREEN 0`, cursor op (1, 1), kleuren `COLOR 15, 4, 4` (ADR-0002-defaults). `SCREEN n` met `n ∈ {0, 1}` wist het tekst-grid, reset cursor naar (1, 1) en reset effectieve `COLOR` naar de ADR-0002-defaults voor die modus; de bitmap-laag (indien aanwezig) wordt verborgen. `SCREEN 2` (sinds US-012) wist het bitmap-canvas (gevuld met achtergrondkleur bg), reset effectieve `COLOR` naar ADR-0002-defaults voor SCREEN 2, verbergt het tekst-grid en toont het bitmap-canvas. **Elke `SCREEN n`-call wist bovendien alle 16 sprite-slots én alle 16 sprite-pattern-slots** (slice 9 / US-015), ongeacht de oude en nieuwe mode (dus óók bij SCREEN 2 → SCREEN 2). `SCREEN n` met `n ∉ {0, 1, 2}` → `Illegal function call`; actieve mode en kleuren blijven ongewijzigd (AC-006.9). `SCREEN` zonder argument → `Syntax error` (parser-fout). Wacht de REPL op invoer terwijl het scherm in `SCREEN 2` staat, dan schakelt de eerste toets die een teken of Enter invoert eerst terug naar `SCREEN 0`, toont `Ok` en wordt daarna verwerkt (slice 12).
 - **BR-22 Cursor-advance (slice 5a).** Printbare character naar screen → cel op (col, row) krijgt char + effectieve kleuren, daarna `col += 1`. `col > maxCol` (40 in SCREEN 0, 32 in SCREEN 1): `col = 1`, `row += 1`. `row > 24`: scroll 1 rij omhoog (rij 1 valt weg; alle rijen schuiven op; rij 24 wordt lege cellen met effectieve bg), `row = 24`. `CHR$(13)` (CR) = `col = 1`, `row` blijft. `CHR$(10)` (LF) = `row += 1` (met scroll bij `row > 24`), `col` blijft. `CHR$(12)` (FF) = alias voor `CLS`. Een `PRINT`-regel zonder trailing `;`/`,` eindigt met CR + LF naar het scherm (consistente teletype-conventie; bevestigd door gebruiker 2026-12-12).
 - **BR-23 LOCATE (slice 5a).** `LOCATE col, row [, cursor_on]` zet de cursor op (col, row), 1-based. Buiten bereik `(col < 1 || col > maxCol || row < 1 || row > 24)` → `Illegal function call` (AC-006.5, AC-006.6, AC-006.7). Het optionele 3e argument `cursor_on` (0 of 1) wordt in fase 1 **geparsed maar genegeerd**; cursor-aan/uit komt eventueel later.
 - **BR-24 COLOR (slice 5a, uitgebreid slice 8).** `COLOR [fg][, bg][, border]`. Elke waarde-positie is optioneel; weggelaten argumenten behouden hun huidige waarde (zie Edge US-006b/c). Elk aanwezig argument moet een integer in `[0, 15]` zijn; buiten bereik → `Illegal function call` (AC-006.8). Kleur 0 ("Transparent" uit ADR-0002) is **geldig** als zowel fg, bg als border (Edge US-006i). `COLOR` zonder enig argument is een no-op (geen fout). **In SCREEN 2**: fg wordt de default-tekenkleur voor nieuwe primitieven (PSET/LINE/CIRCLE/PAINT zonder expliciete kleur); bg wordt de kleur die `PRESET` zet; border werkt identiek aan SCREEN 0/1 (zichtbare rand om `#screen`-container). Reeds-getekende pixels worden niet opnieuw getekend bij een COLOR-wissel.
 - **BR-25 Border (slice 5a).** De effectieve border-kleur wordt visueel als rand rond het grid getoond; CSS-breedte 16 px in fase 1. Kleur 0–15 uit het palet. Border is onderdeel van het scherm, niet van de UI-schil daarbuiten (consistente positie met §Scherm).
 - **BR-27 Grafiekmode SCREEN 2 — coords, kleuren, clipping (slice 8).** Bitmap-canvas is 256 breed × 192 hoog, pixelgrens inclusief: geldige x ∈ [0, 255], geldige y ∈ [0, 191]. Oorsprong (0,0) linksboven. Kleuren 0–15 uit TMS9918-palet (ADR-0002); kleur 0 = transparent, rendert als huidige bg. Default fg/bg/border bij `SCREEN 2` = 15/4/4 (ADR-0002 is daartoe uitgebreid). `PSET (x,y) [,c]` zet pixel; kleur weggelaten → huidige fg. `PRESET (x,y)` = `PSET (x,y), <bg>`. `LINE (x1,y1)-(x2,y2) [,c] [,B[F]]` Bresenham-lijn; `B` = rechthoek-omtrek, `BF` = gevulde rechthoek. `CIRCLE (x,y), r [,c]` midpoint-cirkel; r ≥ 0; r = 0 → één pixel. `PAINT (x,y) [,c]` flood-fill vanaf (x,y) met kleur c (default fg), stopt bij elke pixel die NIET gelijk is aan de startkleur op (x,y). **Clipping**: coordinaten buiten [0,255]×[0,191] worden genegeerd zonder fout (geen runtime-exception), voor **alle** primitieven PSET/PRESET/LINE/CIRCLE/PAINT; delen van lijnen/cirkels die buiten het canvas vallen worden stil weggeknipt; PAINT met startpunt buiten canvas is no-op. Kleur buiten [0,15] → `Illegal function call`.
-- **BR-28 INKEY$-polling (slice 8).** `INKEY$` is een non-blocking string-functie die de laatst-ingedrukte toets als 1-char string teruggeeft (ASCII-codeable), of `""` als er geen toets in de buffer staat. De buffer is **1 teken diep** (MSX1-conform): nieuwe toets overschrijft oude. `INKEY$`-aanroep leegt de buffer. Esc wordt door US-010-breakpath opgevangen en komt NIET in de INKEY$-buffer. Non-printable keys (pure Shift, Ctrl, Alt zonder char) komen ook niet in de buffer; functietoetsen en pijl-keys leveren hun gebruikelijke MSX-code (bv. pijl-omhoog = CHR$(30); voor fase 1 aanname: alleen alfanumeriek + spatie + Enter (CHR$(13))).
+- **BR-28 INKEY$-polling (slice 8).** `INKEY$` is een non-blocking string-functie die de laatst-ingedrukte toets als 1-char string teruggeeft (ASCII-codeable), of `""` als er geen toets in de buffer staat. De buffer is **1 teken diep** (MSX1-conform): nieuwe toets overschrijft oude. `INKEY$`-aanroep leegt de buffer. Esc wordt door US-010-breakpath opgevangen en komt NIET in de INKEY$-buffer. Non-printable keys (pure Shift, Ctrl, Alt zonder char) komen ook niet in de buffer; functietoetsen en pijl-keys leveren hun gebruikelijke MSX-code (bv. pijl-omhoog = CHR$(30); voor fase 1 aanname: alleen alfanumeriek + spatie + Enter (CHR$(13))). `RUN` en `CONT` legen de buffer; toetsen die aan `INPUT` zijn besteed of in een formulierveld worden getypt, komen er niet in (slice 12).
 - **BR-29 Sprite-pattern-definitie (slice 9).** `SPRITE$(n) = expr$` definieert pattern `n` met de bytes uit de string. Bereik `n ∈ [0, 15]`; buiten bereik → `Illegal function call` (**runtime**, uitzondering op BR-3). Stringlengte moet **0, 8 of 32 bytes** zijn; andere lengte → `Illegal function call` (ook runtime; de rechterhand is pas na expressie-evaluatie bekend). 0 bytes = pattern gewist (sprites die ernaar verwijzen zijn onzichtbaar). 8 bytes = 8×8 pattern (rij 0..7, één byte per rij, MSB = linkse pixel). 32 bytes = 16×16 pattern in MSX L-vormige volgorde: bytes 0..7 = kwadrant TL (kolommen 0..7, rij 0..7); 8..15 = BL (kolommen 0..7, rij 8..15); 16..23 = TR (kolommen 8..15, rij 0..7); 24..31 = BR (kolommen 8..15, rij 8..15). `SPRITE$(n)` buiten SCREEN 2 → `Illegal function call`.
 - **BR-30 Sprite-plaatsing (slice 9).** `PUT SPRITE n, (x, y), c, p` plaatst sprite `n` met kleur `c` en pattern `p` op positie `(x, y)` (pixelcoördinaten in bitmap-canvas). Alle vier argumenten zijn verplicht; weglaten → `Syntax error`. Bereik: `n ∈ [0, 15]`, `c ∈ [0, 15]` (0 = transparent → sprite onzichtbaar), `p ∈ [0, 15]`. Buiten bereik → `Illegal function call`. `x`/`y` zijn integers; floats worden met `INT()` afgerond. Pixels buiten `[0, 255] × [0, 191]` worden stil weggeknipt (per-pixel-clipping; één mechanisme). `PUT SPRITE` buiten SCREEN 2 → `Illegal function call`. Een tweede `PUT SPRITE n, …` met dezelfde `n` verplaatst dezelfde sprite (geen nieuwe slot).
 - **BR-31 Sprite-rendering (slice 9).** Sprites worden bovenop het bitmap-canvas gerenderd in dezelfde RAF-batch als bitmap-mutaties. Volgorde: achter-naar-voor over slot-index 15 → 0, zodat **lagere index = voorgrond** (MSX1-conform). Transparante pattern-pixels (bit=0) laten onderliggende pixels zichtbaar. Pattern-lookup is **lazy**: de renderer leest `patterns[slot.p]` elke frame opnieuw; wijzigen van `SPRITE$(p)` of leegmaken (`""`) wijzigt onmiddellijk de verschijning van alle sprites die naar dat pattern verwijzen. Een sprite rendert alleen als `c ≠ 0` **én** `patterns[slot.p].length > 0` **én** minstens één pixel binnen canvas valt — allemaal in één code-pad in de renderer; geen apart `visible`-veld in SpriteState.
 - **BR-19 Statement-separator `:`.** Meerdere statements op één BASIC-regel worden gescheiden door `:` (dubbele punt). Uitvoering: links naar rechts. `:` binnen een string-literal of een `REM`-commentaar wordt niet als separator behandeld. Bij `IF cond THEN stmt1 : stmt2 : …` horen alle statements aan de THEN-tak (MSX-BASIC-gedrag). Een `ELSE`-tak mag NIET direct worden voorafgegaan door een `:`: `IF c THEN S1 : ELSE S2` is `Syntax error`; schrijf `IF c THEN S1 ELSE S2` (zonder `:` vóór ELSE). Na `ELSE` mogen wel `:`-separated statements volgen: `IF c THEN S1 ELSE T1 : T2` is legaal, met T1 en T2 beide in de ELSE-tak.
+- **BR-32 Joystick via toetsen (slice 12).** `STICK(n)` met n ∈ [0, 2] en `STRIG(n)` met n ∈ [0, 4]; n wordt naar beneden afgerond (zoals bij `CHR$`); buiten bereik → `Illegal function call` (runtime). `STICK(0)` geeft de richting van de op dat moment ingedrukte pijltjes: 0 = geen, 1 = omhoog, met de klok mee tot 8 = linksboven; tegengestelde pijlen heffen elkaar per as op. `STRIG(0)` = −1 zolang spatie ingedrukt is, anders 0. `STICK(1..2)` en `STRIG(1..4)` geven 0 (geen joysticks). Toetsen in een formulierveld of met Ctrl, Alt of Meta tellen niet; focusverlies en het loslaten van Meta wissen alles. Tijdens `RUN` houdt de app de standaardactie van pijlen en spatie tegen. Dit staat los van de `INKEY$`-buffer (BR-28): spatie komt ook daarin, pijlen niet.
+- **BR-33 BEEP (slice 12).** `BEEP` zonder argumenten laat één toon horen van 1316 Hz, 100 ms (ADR-0013). Het programma wacht tot de toon klaar is; in directe modus verschijnt `Ok` meteen. Meerdere pieptonen klinken na elkaar. Een break tijdens de toon stopt het wachten; `CONT` gaat verder ná de `BEEP`. Geen uitvoer op het scherm. Zonder werkende audio: geen fout, wel dezelfde wachttijd.
+- **BR-34 STOP en CONT (slice 12).** `STOP` in een programma breekt af als BR-13; in directe modus doet het niets. `CONT` (directe modus) hervat bij het eerstvolgende statement, ook midden op een regel of in een `IF`-tak, zonder variabelen, DATA-pointer of scherm te resetten; een break tijdens `INPUT` hervat bij dat `INPUT`. Statements vóór `CONT` op de directe regel worden eerst uitgevoerd; wat erna staat vervalt. `CONT` geeft `Can't continue` als niets onderbroken is, als het programma normaal of met `END` eindigde of door een runtime-fout stopte, als het is gewijzigd sinds de start van de onderbroken `RUN` (regel toegevoegd, vervangen of verwijderd, `NEW`, geslaagde `LOAD`, laden uit het paneel, ook tijdens die run), of als `CONT` in een programmaregel of in een `IF` staat. Variabelen wijzigen, `LIST`, `CLS`, een fout in directe modus en een mislukte `LOAD` veranderen daar niets aan.
+- **BR-35 MSX-tekens (slice 12).** Codes 32–126 zijn ASCII; 128–255 volgen de tekenset MSX International (ADR-0014); 0–31 en 127 blijven zoals ze waren. `CHR$`, `ASC` en de bytes van `SPRITE$` gaan via deze tabel. Een teken buiten de tabel geeft bij `ASC` 63. Tekstvergelijking volgt Unicode-volgorde.
 
 ## User stories
 
@@ -183,6 +187,8 @@
 - **AC-002.5** — Given regels 30, 10, 20 (in die invoervolgorde), when ik `LIST` typ, then verschijnen de regels op regelnummer gesorteerd: 10, 20, 30.
 - **AC-002.6** — Given een programma `10 A = 5` dat gedraaid is, when ik `NEW` + Enter typ en daarna `PRINT A` + Enter typ, then verschijnt `` ` 0 ` `` (NEW heeft ook variabelen gewist, BR-15).
 - **AC-002.7** — Given `10 A = 1 : 20 A = A + 1`, when ik `RUN` + Enter en nogmaals `RUN` + Enter typ en daarna `PRINT A` + Enter typ, then verschijnt `` ` 2 ` `` (RUN resette A naar 0 bij elke draai; na de laatste RUN is A=2, BR-16).
+- **AC-002.8** — Given `10 PRINT A` / `20 A = 5`, when twee keer `RUN`, then verschijnt beide keren `` ` 0 ` `` (BR-16). *(Slice 12: AC-002.7 zag niet dat `RUN` de variabelen niet wiste.)*
+- **AC-002.9** — Given `10 PRINT "A";` / `20 PRINT "B"`, when `RUN`, then verschijnt `AB` op één regel; `PRINT "A"; : PRINT "B"` in directe modus geeft hetzelfde (BR-11). *(Slice 12: herstel.)*
 
 **Edge cases**
 
@@ -206,6 +212,8 @@
 - **AC-003.7** — Given `10 RETURN` (zonder voorafgaande `GOSUB`), when `RUN`, then verschijnt `` `RETURN without GOSUB in 10` ``.
 - **AC-003.8** — Given `10 GOTO 999` zonder regel 999, when `RUN`, then verschijnt `` `Undefined line number in 10` ``.
 - **AC-003.9** — Given `10 PRINT "A" : END` / `20 PRINT "B"`, when `RUN`, then verschijnt alleen `` `A` ``; regel 20 wordt niet uitgevoerd. (Hier is `:` een statement-separator binnen regel 10 — zie BR-19; `/` is de AC-notatie voor regel-overgang, zie *Notatie*.)
+- **AC-003.10** — Given `10 IF 1 = 1 THEN GOSUB 100 : PRINT "NA"` / `20 END` / `100 RETURN`, when `RUN`, then verschijnt `NA` (BR-19). *(Slice 12: herstel.)*
+- **AC-003.11** — Given `10 IF 1 = 1 THEN FOR I = 1 TO 3 : PRINT I : NEXT`, when `RUN`, then verschijnen ` 1 `, ` 2 ` en ` 3 `. *(Slice 12: herstel.)*
 
 **Edge cases**
 
@@ -371,6 +379,7 @@
 - **AC-012.6** — Given een actief `SCREEN 2`-programma, when `SCREEN 0` wordt uitgevoerd, then is het tekst-grid weer zichtbaar en de bitmap verborgen (geen residu).
 - **AC-012.7** — Given `PSET (300, 100), 15` (x buiten grenzen), when `RUN` in SCREEN 2, then wordt het pixel genegeerd (geen fout). *(Exact gedrag per BR-27.)*
 - **AC-012.8** — Given `10 SCREEN 2` / `20 PRINT "A"`, when `RUN`, then verschijnt `` `Illegal function call in 20` `` (PRINT in SCREEN 2 is niet ondersteund in deze fase; zie slice-doc 08 aanname 6).
+- **AC-012.9** — Given `10 SCREEN 2` / `20 PSET (10, 10), 15`, when `RUN`, then blijft het grafische beeld staan; when daarna `R` wordt getypt, then staat het scherm in `SCREEN 0` met `Ok` en de `R` op de regel eronder (BR-21). *(Slice 12: herstel; de REPL was onbruikbaar.)*
 
 **Edge cases**
 
@@ -389,6 +398,8 @@
 - **AC-013.1** — Given `10 A$ = INKEY$` / `20 PRINT A$` / `30 GOTO 10`, when `RUN` en gebruiker drukt `X`, then verschijnt `X` op het scherm (en blijft INKEY$ vervolgens `""` tot volgende toets).
 - **AC-013.2** — Given `10 A$ = INKEY$` / `20 IF A$ = "" THEN GOTO 10` / `30 PRINT "GOT: " + A$`, when `RUN` zonder toets, then blijft het programma in de loop zonder hang; een synthetische `keydown`-event wordt binnen 100 ms zichtbaar in `INKEY$` (meetbaar via bestaande scheduler-yield elke 1000 statements, zie BR-28); zodra toets gedrukt, breekt de loop uit naar regel 30.
 - **AC-013.3** — Given twee toetsen snel na elkaar (X en Y) en de game leest INKEY$ één keer tussendoor, then overschrijft Y de buffer en geeft de volgende INKEY$-call `Y`; de eerste (X) is **verloren** want de buffer is 1 teken diep (zie BR-28; dit is bewust simpeler dan MSX1's 7-char-buffer, zie slice-doc 08 aanname 1).
+- **AC-013.4** — Given `10 A$ = INKEY$` / `20 IF A$ = "" THEN GOTO 10` / `30 PRINT ASC(A$)`, when `RUN` en daarna Enter, then verschijnt `` ` 13 ` `` (BR-28). De Enter waarmee `RUN` is gestart en een ongelezen toets van een vorige `RUN` komen niet in de buffer. *(Slice 12: was in BR-28 beloofd, werkte niet.)*
+- **AC-013.5** — Given `10 INPUT A$` / `20 PRINT "[" + INKEY$ + "]"`, when `RUN` + `ab` + Enter via de toetslistener van de app, then verschijnt `` `[]` `` (toetsen die aan `INPUT` zijn besteed komen niet in de buffer). *(Slice 12.)*
 
 **Edge cases**
 
@@ -449,10 +460,82 @@
 - Sprite-color-per-row (MSX2 VDP-trucje).
 - 4-sprites-per-scanline-limiet (MSX1 VDP-constraint).
 
+### US-016 — Cursortoetsen en spatie als joystick
+
+**Als** speler **wil ik** dat een programma ziet welke pijltjes en spatie ik ingedrukt houd **zodat** besturing werkt zoals op een MSX. *(Slice 12, BR-32.)*
+
+**Acceptance criteria**
+
+- **AC-016.1** — Given geen toets ingedrukt en `10 print stick(0); strig(0)`, when `RUN`, then verschijnt `` ` 0  0 ` ``.
+- **AC-016.2** — Given één pijl ingedrukt gehouden, when `STICK(0)` wordt gelezen, then omhoog = 1, rechts = 3, omlaag = 5, links = 7.
+- **AC-016.3** — Given twee pijlen ingedrukt, then omhoog+rechts = 2, rechts+omlaag = 4, omlaag+links = 6, links+omhoog = 8.
+- **AC-016.4** — Given links en rechts samen, then `STICK(0)` = 0; links, rechts en omhoog samen → 1.
+- **AC-016.5** — Given een pijl of spatie ingedrukt, when de toets wordt losgelaten, het venster de focus verliest of Cmd/Meta wordt losgelaten, then geven `STICK(0)` en `STRIG(0)` daarna 0.
+- **AC-016.6** — Given spatie ingedrukt gehouden, when `PRINT STRIG(0)`, then `` `-1 ` ``; na loslaten `` ` 0 ` ``.
+- **AC-016.7** — Given `10 PRINT STICK(1); STICK(2); STRIG(1); STRIG(4)`, when `RUN`, then `` ` 0  0  0  0 ` ``. `STICK(3)`, `STICK(-1)` en `STRIG(5)` → `Illegal function call`; `STICK("A")` → `Type mismatch`.
+- **AC-016.8** — Given een lopend programma `10 IF STICK(0) <> 7 THEN GOTO 10`, when pijl-links wordt ingedrukt, then stopt het programma en is de standaardactie van de toets tegengehouden (`preventDefault`, ook voor spatie, op `keydown` en `keyup`). In het zoekveld of met Ctrl, Alt of Meta gebeurt dat niet en verandert de toets `STICK(0)` en `STRIG(0)` niet; een `keyup` wordt altijd verwerkt.
+
+**Niet in scope van US-016**
+
+- Echte joysticks, `ON STRIG GOSUB`, `STRIG ON/OFF`.
+
+### US-017 — BEEP
+
+**Als** programmeur **wil ik** een piep kunnen laten horen **zodat** een programma de speler kan waarschuwen. *(Slice 12, BR-33.)*
+
+**Acceptance criteria**
+
+- **AC-017.1** — Given directe modus, when `BEEP`, then klinkt precies één toon en verschijnt `Ok` zonder andere uitvoer.
+- **AC-017.2** — Given `10 BEEP : PRINT "A"`, when `RUN`, then verschijnt `A` pas nadat de toon klaar is.
+- **AC-017.3** — Given `10 FOR I = 1 TO 3` / `20 BEEP` / `30 NEXT`, when `RUN`, then klinken drie tonen, elke volgende pas na het einde van de vorige.
+- **AC-017.4** — Given `10 BEEP : PRINT "A"` en het programma wacht op de toon, when Esc, then `Break in 10`; when daarna `CONT`, then verschijnt `A` zonder tweede toon.
+- **AC-017.5** — Given directe modus, when `BEEP 1`, then `Syntax error`.
+- **AC-017.6** — Given een browser zonder werkende audio, when `10 BEEP : PRINT "A"` en `RUN`, then geen foutmelding en `A` verschijnt na 100 ms.
+- **AC-017.7** — Given `10 if 1 then beep`, when `LIST`, then `` `10 IF 1 THEN BEEP` `` en `RUN` geeft één toon.
+- **AC-017.8** — Given een nep-`AudioContext`, when twee keer direct na elkaar gepiept wordt, then worden twee blokgolven van 1316 Hz en 100 ms ingepland, de tweede na de eerste.
+
+### US-018 — STOP en CONT
+
+**Als** programmeur **wil ik** een programma onderbreken, waarden bekijken en doorgaan **zodat** ik fouten kan zoeken. *(Slice 12, BR-13, BR-34.)*
+
+**Acceptance criteria**
+
+- **AC-018.1** — Given `10 PRINT "A"` / `20 STOP` / `30 PRINT "B"`, when `RUN`, then verschijnen `A`, `Break in 20` en `Ok`; `B` niet.
+- **AC-018.2** — Given de toestand na AC-018.1, when `CONT`, then verschijnen `B` en `Ok`.
+- **AC-018.3** — Given `10 DATA 1,2` / `20 READ A : STOP` / `30 READ B : PRINT A; B`, when `RUN`, dan in directe modus `A = 5`, dan `CONT`, then `` ` 5  2 ` `` (variabelen en DATA-pointer blijven; variabelen zijn aanpasbaar).
+- **AC-018.4** — Given `10 FOR I = 1 TO 3` / `20 GOSUB 100` / `30 NEXT` / `40 END` / `100 PRINT I : STOP : RETURN`, when `RUN` en drie keer `CONT`, then verschijnen achtereenvolgens ` 1 `, ` 2 ` en ` 3 `, elk gevolgd door `Break in 100`; de derde `CONT` geeft alleen `Ok`.
+- **AC-018.5** — Given `10 FOR I = 1 TO 50` / `20 GOSUB 100` / `30 NEXT` / `40 GOTO 60` / `50 N = 0` / `60 FOR J = 1 TO 0` / `70 N = 0` / `80 NEXT` / `90 IF I > 0 THEN GOTO 95` / `92 N = 0` / `95 PRINT I; N` / `99 END` / `100 N = N + 1 : RETURN`, when het na een willekeurig statement wordt gebroken (test: `stepsPerYield: 1`, elk breekpunt) en met `CONT` hervat, then is de eindregel steeds `` ` 51  50 ` `` (geen sprong overgeslagen of herhaald).
+- **AC-018.6** — Given `10 INPUT A` / `20 PRINT A`, when `RUN` + Esc bij de prompt, then staat `Break in 10` op een nieuwe regel (BR-7), niet achter de prompt; when daarna `CONT`, then verschijnt `? ` opnieuw; `7` + Enter → `` ` 7 ` ``.
+- **AC-018.7** — Given een vers geladen pagina, when `CONT`, then `Can't continue`.
+- **AC-018.8** — Given een programma met `10 STOP`, gevolgd door (a) `20 A = 1`, (b) `20 END` of (c) `20 A = 1/0`, when `RUN`, `CONT` en nogmaals `CONT`, then geeft de laatste `CONT` `Can't continue`.
+- **AC-018.9** — Given een onderbroken programma, when een regel wordt toegevoegd, vervangen of verwijderd, of `NEW`, een geslaagde `LOAD` of laden uit het paneel, then geeft `CONT` `Can't continue`. Na `LIST`, `PRINT`, een toekenning, een fout in directe modus of een mislukte `LOAD` werkt `CONT` nog wel.
+- **AC-018.10** — Given `10 CONT`, when `RUN`, then `Can't continue in 10`. Given een onderbroken programma, when `IF 1 THEN CONT` in directe modus, then `Can't continue`.
+- **AC-018.11** — Given een onderbroken programma, when `STOP` in directe modus, then alleen `Ok`, en `CONT` werkt daarna nog.
+- **AC-018.12** — Given `10 PRINT A` / `20 A = 5 : STOP`, when `RUN` en nogmaals `RUN`, then verschijnt beide keren `` ` 0 ` `` (RUN begint opnieuw, BR-16).
+- **AC-018.13** — Given `10 SCREEN 2` / `20 STOP`, when `RUN`, then staat het scherm in `SCREEN 0` en is `Break in 20` zichtbaar. Hetzelfde bij `20 A = 1/0` (`Division by 0 in 20`) en bij Esc.
+- **AC-018.14** — Given `10 IF 1 = 1 THEN STOP : PRINT "X"` / `20 PRINT "Y"`, when `RUN` en `CONT`, then verschijnen `X` en daarna `Y`.
+- **AC-018.15** — Given `10 INPUT A` dat op invoer wacht, when een voorbeeld uit het paneel wordt geladen, daarna Esc en `CONT`, then `Can't continue`.
+- **AC-018.16** — Given `10 STOP` / `20 PRINT A`, when `RUN` en dan `A = 5 : CONT`, then `` ` 5 ` ``.
+- **AC-018.17** — Given `10 IF 1 = 1 THEN INPUT A : PRINT A`, when `RUN`, Esc, `CONT` en `7` + Enter, then verschijnt eerst opnieuw `? ` en daarna `` ` 7 ` ``.
+
+### US-019 — MSX-tekens 128–255
+
+**Als** programmeur **wil ik** met `CHR$` de MSX-tekens kunnen gebruiken **zodat** oude listings hun blokken en accenten tonen. *(Slice 12, BR-35.)*
+
+**Acceptance criteria**
+
+- **AC-019.1** — Given directe modus, when `PRINT CHR$(219)`, then verschijnt `█` (U+2588).
+- **AC-019.2** — Given directe modus, when `PRINT CHR$(130); CHR$(144)`, then `éÉ`.
+- **AC-019.3** — Given alle n van 0 tot en met 255, then is `ASC(CHR$(n)) = n` en `LEN(CHR$(n)) = 1`. *(Regressiebewaking: slaagt nu al.)*
+- **AC-019.4** — Given directe modus, then `PRINT ASC("é")` → `` ` 130 ` `` en `PRINT ASC("€")` → `` ` 63 ` ``.
+- **AC-019.5** — Given `10 PRINT "café"`, when `SAVE`, `NEW`, `LOAD` en `RUN`, then verschijnt `café`. *(Regressiebewaking.)*
+- **AC-019.6** — Given `SCREEN 2` en `SPRITE$(0)` opgebouwd uit acht `CHR$`-waarden waaronder 129, 195, 219 en 255, then zijn de patroonbytes precies die waarden. *(Regressiebewaking: de tabel mag de sprites niet veranderen.)*
+- **AC-019.7** — Given `PRINT CHR$(195)` (geen gangbaar lettertype), then bevat de schermcel het interne teken van code 195, ook bij teruglezen van de regel, en toont het DOM een teken uit U+2500–U+25FF.
+
 ## Edge cases over stories heen
 
 - **Oneindige lus:** altijd te stoppen met `[STOP]`/Esc (US-010 AC-010.4).
-- **Niet-ASCII in source:** toegestaan in string-literals (`"café"`); buiten literals → `Syntax error`.
+- **Niet-ASCII in source:** toegestaan in string-literals (`"café"`); buiten literals → `Syntax error`. Het teken wordt getoond zoals getypt; `ASC` volgt BR-35.
 - **Lege regel in `LIST`:** wordt niet getoond.
 - **Case bij namen:** `Hello`, `HELLO`, `hello` refereren naar dezelfde variabele; `LIST` normaliseert naar hoofdletters (BR-17).
 - **Lege strings in `DATA`:** `DATA ""` is een geldige lege string.
@@ -464,11 +547,11 @@ Syntactisch gereserveerd; mogen niet als variabelenaam voorkomen.
 
 **In scope fase 1** (BR of AC bestaat):
 
-`PRINT`, `LET`, `INPUT`, `IF`, `THEN`, `ELSE`, `GOTO`, `GOSUB`, `RETURN`, `FOR`, `TO`, `STEP`, `NEXT`, `END`, `REM`, `DIM`, `DATA`, `READ`, `RESTORE`, `AND`, `OR`, `NOT`, `XOR`, `MOD`, `CLS`, `LOCATE`, `COLOR`, `SCREEN`, `RUN`, `LIST`, `NEW`, `SAVE`, `LOAD`, `CSAVE`, `CLOAD`, `ABS`, `INT`, `RND`, `LEFT$`, `RIGHT$`, `MID$`, `LEN`, `STR$`, `VAL`, `CHR$`, `ASC`, `SGN`, `SQR`, `PSET`, `PRESET`, `LINE`, `CIRCLE`, `PAINT`, `INKEY$`, `SPRITE$`, `PUT`, `SPRITE`.
+`PRINT`, `LET`, `INPUT`, `IF`, `THEN`, `ELSE`, `GOTO`, `GOSUB`, `RETURN`, `FOR`, `TO`, `STEP`, `NEXT`, `END`, `REM`, `DIM`, `DATA`, `READ`, `RESTORE`, `AND`, `OR`, `NOT`, `XOR`, `MOD`, `CLS`, `LOCATE`, `COLOR`, `SCREEN`, `RUN`, `LIST`, `NEW`, `SAVE`, `LOAD`, `CSAVE`, `CLOAD`, `ABS`, `INT`, `RND`, `LEFT$`, `RIGHT$`, `MID$`, `LEN`, `STR$`, `VAL`, `CHR$`, `ASC`, `SGN`, `SQR`, `PSET`, `PRESET`, `LINE`, `CIRCLE`, `PAINT`, `INKEY$`, `SPRITE$`, `PUT`, `SPRITE`, `STICK`, `STRIG`, `BEEP`, `STOP`, `CONT`.
 
 **Gereserveerd voor latere slices** (geen gedrag in fase 1; opname voorkomt naamconflicten met variabelen wanneer listings uit latere slices worden teruggeladen):
 
-`WHILE`, `WEND`, `STOP`, `CONT`, `TAB`, `SPC`, `USING`, `SIN`, `COS`, `TAN`.
+`WHILE`, `WEND`, `TAB`, `SPC`, `USING`, `SIN`, `COS`, `TAN`.
 
 ## Bijlage B — Foutmeldingen
 
@@ -486,6 +569,7 @@ Runtime- en syntax-foutmeldingen die deze spec gebruikt. Exact zoals geschreven 
 - `Device I/O error`
 - `Out of memory`
 - `Break`
+- `Can't continue`
 - `?Redo from start` — INPUT-herinvoer; krijgt géén `in <regelnummer>`-suffix, ook in programmamodus niet.
 
 ## Gesloten vragen
@@ -516,12 +600,12 @@ Beantwoord in dialoog op 2026-12-07 (vragen uit `00-product.md`):
 *Fase-2-gesloten:* palet (RGB-waarden kleurnummer 0–15 + SCREEN 0/1 defaults) → beantwoord in **ADR-0002**.
 
 - **Voorbeeld-listings — concrete set:** welke voorgeladen listings worden meegeleverd? Namen, inhoud, bron en licentie worden in het slice-doc van de voorbeeld-listings-slice vastgezet. Minimaal 3 (AC-011.1). Eigen werk of expliciet vrij gelicentieerd.
-- **`CONT` na `Break` (gesloten):** *Slice-3-doc `03-programmamodus` (2026-12-09)* legt vast: `CONT` is **niet** in fase-1-scope. BR-13 bewaart variabelen, FOR-stack en GOSUB-stack na Break (zodat een latere slice `CONT` kan toevoegen zonder spec-breuk), maar slice 3 implementeert geen hervat-commando. `CONT` blijft in bijlage A onder "gereserveerd voor latere slices".
+- **`CONT` na `Break` (gesloten):** slice 3 liet `CONT` weg; slice 12 voegt het toe (US-018, BR-34). *Correctie 2026-12-20:* de eerdere tekst hier zei dat FOR- en GOSUB-stack na een break al bewaard bleven. Dat deed de code niet.
 - **`LIST`-bereik (gesloten):** *Slice-3-doc `03-programmamodus` (2026-12-09)* legt vast: volledige MSX-set wordt ondersteund — `LIST`, `LIST N`, `LIST N-`, `LIST -M`, `LIST N-M`. Een range buiten [0, 65529] of waarin `N > M` → `Syntax error`.
 - **PRINT-formattering van E-notatie (gesloten):** *Slice-2-doc `02-directe-modus-compleet` (2026-12-09)* zet vast: drempels `|x| ≥ 1E+15` of (x ≠ 0 en `|x| < 1E-04`); vorm `1E+08` (explicit sign, minimaal 2-cijferig exponent); leading dot (`.5` ipv `0.5`); IEEE 754 doubles met tot 15 significante cijfers (modern, geen MSX-single-precision afronding — afwijking van MSX1 bewust). Aanvankelijke BR-11-placeholder-regel voor `PRINT 1E10` is daarmee vervangen door de werkelijke drempel.
 - **Bevestigings-prompt na `SAVE`:** AC-007.1 noemt `` `Ok` `` als MSX-prompt; of we deze prompt na elke directe-modus-regel tonen, en wat de exacte spelling is (`Ok`/`OK`/`Ready`). *Beslissing slice-1-doc (2026-12-08):* slice 1 toont géén `Ok` na directe-modus-regels; de algehele beslissing + exacte spelling schuift door naar het slice-doc van slice 3 (programmamodus + besturing) of slice 6 (SAVE/CSAVE).
 - **`RND`-seed:** MSX gebruikte het argument van `RND` voor seed-controle (negatief = seed). Fase 1 negeert dit; of we later een deterministische seed-modus toevoegen is open.
-- **Niet-ASCII / MSX-karakterset:** fase 1 beperkt tot ASCII in literals; MSX-specifieke tekens via `CHR$(128+)` komen in een latere slice of worden bewust uit scope gehouden. Besluit in fase 2.
+- **Niet-ASCII / MSX-karakterset (gesloten):** slice 12 voegt de tekens 128–255 toe (BR-35, ADR-0014).
 - **UI-strings bij `.BAS`-fouten (AC-009.3, AC-009.4) en leeg-paneel-melding (AC-008.4):** exacte tekst valt in het slice-doc van de betreffende slice.
 
 ---

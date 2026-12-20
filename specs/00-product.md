@@ -1,7 +1,7 @@
 # Product-spec — msx-web
 
 > **Fase 0.** Gate = scope en out-of-scope zijn expliciet.
-> **Status:** geaccepteerd (2026-12-07).
+> **Status:** geaccepteerd (2026-12-07). Uitbreiding voor slice 12 (2026-12-20): geaccepteerd (2026-12-20).
 
 ## Probleem
 
@@ -52,6 +52,9 @@ met AI-agents, in dezelfde stijl als `recepten-app`.
   lagere-index = voorgrond, handmatige collision via BASIC-math
   (zie US-015). *(Uitbreiding 2026-12-15 voor graphics + input;
   uitbreiding 2026-12-16 voor sprites.)*
+- **Spelen en debuggen als op een MSX** *(uitbreiding slice 12)*: cursortoetsen
+  en spatie als joystick (`STICK(0)`, `STRIG(0)`), een pieptoon (`BEEP`),
+  onderbreken en hervatten (`STOP`, `CONT`) en de MSX-tekens 128–255.
 - **Kleine datarecorder met voorbeeld-listings**, eigen werk of expliciet vrij
   gelicentieerd; doorzoekbaar via het datarecorder-paneel.
 - **Statische hosting** (geen server-side), build-output deploybaar naar bijv.
@@ -73,7 +76,9 @@ met AI-agents, in dezelfde stijl als `recepten-app`.
   alleen ASCII `.BAS`.
 - **Model-specifieke BASIC-uitbreidingen** (MSX2/2+/TurboR): screen-modes
   hoger dan wat in de MSX1-set zit, V9938-features, etc.
-- **Geluid.**
+- **Geluid**, behalve `BEEP` (ADR-0013): geen `PLAY`, `SOUND` of andere
+  klanken.
+- **Echte joysticks en gamepads**: alleen het toetsenbord.
 - **Accounts, login, delen, multi-user, cloud-opslag.**
 - **Importeren van auteursrechtelijk beschermde listings** uit boeken of
   magazines zonder expliciete licentie. Listings in de datarecorder zijn

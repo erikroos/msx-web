@@ -1,7 +1,7 @@
 # Technische spec — msx-web
 
 > **Fase 2.** Gate = elke tech-keuze is herleidbaar naar een eis uit fase 1.
-> **Status:** geaccepteerd (2026-12-07). Spec-review 2026-12-07 verwerkt (zie onderaan).
+> **Status:** geaccepteerd (2026-12-07). Spec-review 2026-12-07 verwerkt (zie onderaan). Uitbreiding slice 12 (ADR-0013–0015): geaccepteerd (2026-12-20).
 
 Verwijzingen tussen `[haakjes]` zijn naar fase 1 (`01-functional.md`, BR/AC/US), fase 0 (`00-product.md`) of de kick-off-dialoog (`[Dialoog 2026-12-07]` — tech-stack-afspraken die vóór fase 2 zijn gemaakt maar niet in fase 0 of 1 zijn genoteerd).
 
@@ -33,6 +33,7 @@ Tijdens de kick-off zijn de volgende tech-stack-keuzes afgesproken (zie ook ADR-
 **Niet gekozen (expliciet):**
 
 - **Geen WebAssembly MSX-core** in deze fase — `[00-product.md Out of scope]` + ADR-0001.
+- **Geen audio-library en geen PSG-emulatie**; `BEEP` is één WebAudio-oscillator (ADR-0013).
 - **Geen framework** (React/Vue/Svelte) — `[Dialoog 2026-12-07]`.
 - **Geen remote telemetry**, geen externe analytics — `[00-product.md Out of scope]`.
 - **Geen i18n-library** — `[00-product.md Out of scope]`.
@@ -76,7 +77,7 @@ type ProgramLine = {
 };
 
 type ScreenCell = {
-  char: number;       // 0..255 [Scherm]
+  char: number;       // één UTF-16-code-eenheid [Scherm, BR-35, ADR-0014]
   fg: number;         // 0..15 [Palet]
   bg: number;         // 0..15
 };
@@ -99,13 +100,15 @@ type SpritePattern = Uint8Array;  // 0, 8 of 32 bytes; 0 = gewist (BR-29)
 
 | Veld | Type | Grens | Herkomst |
 |------|------|-------|----------|
-| `variables` | `Map<string, number \| string>` | geen max; wist bij `NEW` en bij start van `RUN` | `[BR-15, BR-16]` |
+| `variables` | `Map<string, number \| string>` | geen max; wist bij `NEW` en bij start van `RUN`, niet bij `CONT` | `[BR-15, BR-16, BR-34]` |
 | `dataPointer` | `number` (index in DATA-lijst) | reset bij `NEW`/`RUN`/`RESTORE` | `[BR-10, BR-15, BR-16]` |
 | `forStack` | array van FOR-frames | max 16 | `[FOR-stack, BR-8]` |
 | `gosubStack` | array van return-posities | max 16 | `[GOSUB-stack, BR-9]` |
 | `cursor` | `{ col: 1..width, row: 1..24 }` | mode-afhankelijk | `[Cursor, AC-006.5–.7]` |
 | `currentLine` | `number \| null` (0 in direct mode is apart, `null` = direct mode) | voor `in <regelnummer>`-suffix `[BR-7]` en voor `Break in <regelnummer>` `[BR-13]` | — |
 | `breakSignal` | `AbortSignal` (zie Break-protocol) | — | `[BR-13]` |
+| `resumeState` | `{ line, stmtIndex, forStack, gosubStack, programVersion } \| null` | één; zie ADR-0015 | `[BR-34]` |
+| `keyState` | verzameling ingedrukte toetsen (pijltjes, spatie) | gewist bij focusverlies | `[BR-32]` |
 
 ### Break-protocol (`[BR-13]`)
 
@@ -113,12 +116,15 @@ ADR-0001 houdt `src/interpreter/` DOM-vrij. Het protocol tussen interpreter en U
 
 - De scheduler neemt een `AbortSignal` (`new AbortController().signal`); de UI-laag houdt de bijbehorende `AbortController` en roept `controller.abort()` bij Esc of klik op `[STOP]`-knop.
 - De scheduler-hoofdloop checkt `signal.aborted` bij elk yield-punt (zie §Niet-functionele eisen → Performance). Bij `true`: schrijf `` `Break in <currentLine>` `` via de output-callback, stop de loop, laat `variables`/FOR-stack/GOSUB-stack/`dataPointer` intact `[BR-13]`.
-- In direct mode is er geen scheduler-loop (direct-mode-statements zijn sync); Break bestaat hier niet. Als een latere slice `STOP` als BASIC-statement toevoegt, krijgt die een eigen pad.
+- In direct mode is er geen scheduler-loop (direct-mode-statements zijn sync); Break bestaat hier niet. `STOP` in een programma (slice 12) volgt het break-pad; in directe modus doet het niets.
+- Sinds slice 12 wordt een openstaande sprong eerst verwerkt en pas daarna de break uitgevoerd, zodat `CONT` op de juiste plek hervat (ADR-0015).
 - Tests voor `[AC-010.4]`: injecteer een eigen `AbortController`, run een lang programma, call `abort()`, assert de foutmelding en dat het programma gestopt is.
 
 ### Runtime-contract (`[01-functional.md BR-2, BR-15, BR-16]`)
 
 Het runtime-publiek-contract scheidt **direct mode** (sync) van **programmamodus** (async, met break en incrementele output):
+
+> *Correctie 2026-12-20:* de code wijkt op drie punten af van de oorspronkelijke tekst hieronder: de aanroep is `runtime.runProgram(signal, options)` (het programma zit in de runtime), de yield gaat via `setTimeout` (zie §Niet-functionele eisen) en `run('RUN')` geeft `{kind: 'async'}`. Slice 12 voegt de optie `resume` toe (ADR-0015).
 
 - `runtime.run(line: string): RunResult | null` — synchroon. Eén statement of een `:`-separated chain in direct mode. Geeft één `{kind: 'out' | 'err', text}` terug, of `null` bij een geldige statement zonder output (zoals assignment). Bestaand gedrag uit slice 1/2.
 - `runtime.runProgram(program: Program, signal: AbortSignal, options?: { stepsPerYield?: number }): Promise<void>` — async. Loopt het programma in regelnummer-volgorde; yield elke `stepsPerYield` statements (default 1000) via `queueMicrotask`; checkt `signal.aborted` bij elk yield-punt.
@@ -239,6 +245,8 @@ msx-web/
 - `KeyboardEvent.key` (Esc, Enter, karakter-invoer) `[BR-13, REPL]`.
 - `AbortController` + `AbortSignal` (break-protocol) `[BR-13]`.
 - `requestAnimationFrame` (eventuele cursor-knipper; niet normatief).
+- `AudioContext` + `OscillatorNode` `[US-017]`; zonder `AudioContext` blijft `BEEP` stil.
+- `KeyboardEvent` `keyup` en `window` `blur` `[US-016]`.
 
 Geen `eval` of `new Function()`; de interpreter voert BASIC uit via de eigen AST.
 
@@ -281,7 +289,7 @@ Geen `eval` of `new Function()`; de interpreter voert BASIC uit via de eigen AST
 - De formatter is **locale-onafhankelijk**. Nooit `Number.prototype.toLocaleString` of `Intl.NumberFormat`.
 - **E-notatie:** `1E+10`-stijl met expliciet `+` of `-` bij de exponent, minimale cijfers (geen `1E+010`). Exacte drempels en afronding worden in het slice-doc van slice 1 met testvoorbeelden vastgelegd `[01-functional.md Open vragen]`.
 - **Float-valkuilen:** `0.1 + 0.2 !== 0.3` wordt niet goedgemaakt met rationale-math; MSX-BASIC had vergelijkbare precisie-artefacten.
-- **Strings** zijn UTF-8 in de bron; alleen ASCII in literals is binnen scope `[Fase 1 Edge cases]`. Niet-ASCII in een literal is toegestaan maar niet gegarandeerd correct in alle screen-cellen (de screen-cel heeft char 0–255).
+- **Strings** zijn Unicode. `CHR$`, `ASC` en `SPRITE$` vertalen tussen MSX-code en teken via `src/interpreter/charset.ts` (BR-35, ADR-0014); andere tekens in literals worden getoond zoals getypt.
 - **Byte-meting (D2, D5):** altijd via `new Blob([text]).size` — dit is de officiële manier om UTF-8-bytes uit een JS-string te halen zonder handmatige encoding-tabel.
 
 ## Teststrategie
@@ -316,6 +324,9 @@ Geen `eval` of `new Function()`; de interpreter voert BASIC uit via de eigen AST
 - **ADR-0003 — Teststack: Vitest + jsdom in fase 1; Playwright uitgesteld.** Status: `geaccepteerd`. Zie [`decisions/0003-teststack.md`](decisions/0003-teststack.md).
 - **ADR-0004 — Linter/formatter: Biome 1.x i.p.v. ESLint + Prettier.** Status: `geaccepteerd`. Zie [`decisions/0004-linter-biome.md`](decisions/0004-linter-biome.md).
 - **ADR-0012 — Sprite-architectuur: één canvas, lazy pattern-lookup.** Status: `geaccepteerd` (2026-12-16). Zie [`decisions/0012-sprite-architectuur.md`](decisions/0012-sprite-architectuur.md).
+- **ADR-0013 — `BEEP` via WebAudio.** Status: `geaccepteerd` (2026-12-20). Zie [`decisions/0013-geluid-webaudio.md`](decisions/0013-geluid-webaudio.md).
+- **ADR-0014 — MSX-tekenset.** Status: `geaccepteerd` (2026-12-20). Zie [`decisions/0014-msx-tekenset.md`](decisions/0014-msx-tekenset.md).
+- **ADR-0015 — Hervatbare run.** Status: `geaccepteerd` (2026-12-20). Zie [`decisions/0015-hervatbare-run.md`](decisions/0015-hervatbare-run.md).
 
 ## Gesloten vragen
 

@@ -3,6 +3,8 @@
 - **Status:** geaccepteerd
 - **Datum:** 2026-12-09
 
+> **Correctie 2026-12-20** (gevonden bij de spec-review van slice 12): het gebouwde contract is `runtime.runProgram(signal, options)` zonder programma-argument, de yield gaat via `setTimeout(0)` (een `queueMicrotask` liet Esc niet door, zie `02-technical.md`), en `run('RUN')` geeft `{kind: 'async'}` in plaats van `null`. Het besluit zelf (optie 1) staat. ADR-0015 voegt een `resume`-optie toe.
+
 ## Context
 
 Slice 3 (`specs/slices/03-programmamodus.md`) introduceert programmamodus met `RUN`, die een oneindige lus kan opleveren (`GOTO`-cyclus, `STEP 0`) en dus asynchroon moet draaien met een break-protocol via `AbortSignal` (BR-13). Slice 2 heeft `runtime.run(line): RunResult | null` als sync API — 187 tests leunen daarop.
