@@ -169,6 +169,7 @@ Ingebouwde browser (Chromium), dev-server, zonder iets te bewaren.
 
 - **12-0** (2026-12-20): `PRINT X;` + `PRINT "B"` geeft `0 B` op één regel, ook bij de tweede `RUN`; `Division by 0` na `PRINT "A";` staat op een eigen regel; Enter geeft `ASC(INKEY$)` = 13; na een `SCREEN 2`-programma blijft het beeld staan en haalt `r` het tekstscherm terug.
 - **12a** (2026-12-20): een wachtlus op `STICK(0)` stopt bij een vastgehouden pijl-links; spatie geeft `STRIG(0)` = -1 en na loslaten 0; de standaardactie van pijlen en spatie is tegengehouden; spatie typen tijdens `INPUT` werkt nog. Een heel korte tik kan tussen twee lezingen vallen, zoals op een echte MSX: `STICK` leest wat nú ingedrukt is.
+- **12b** (2026-12-20): `BEEP : BEEP` plant twee blokgolven van 1316 Hz en 100 ms na elkaar in op een draaiende `AudioContext` (gemeten, niet beluisterd); Esc breekt een reeks pieptonen af met `Break in 20`. **Niet gecontroleerd:** of de toon goed klinkt, ook niet in Chrome of Firefox.
 
 ## Spec-review
 

@@ -33,6 +33,7 @@ import { Program } from './program';
 import { type SchedulerOptions, runProgram as runProgramAsync } from './scheduler';
 import type { ScreenApi } from './screen-api';
 import { stringifyStmts } from './serializer';
+import type { SoundApi } from './sound-api';
 import { doLoad, doSave } from './tape-ops';
 import { Variables } from './variables';
 
@@ -65,6 +66,7 @@ export interface Runtime {
   setScreenApi(api: ScreenApi): void;
   setKeyBuffer(kb: KeyBuffer): void;
   setKeyState(state: KeyState): void;
+  setSoundApi(api: SoundApi): void;
   variables: Variables;
   program: Program;
 }
@@ -82,6 +84,8 @@ export interface InternalRuntime extends Runtime {
   initDataTable(): void;
   readInto(vars: InputVar[]): void;
   restoreData(lineNumber: number | null): void;
+  /** Wacht tot de toon van BEEP klaar is. */
+  runBeep(signal: AbortSignal): Promise<void>;
   // INPUT
   runInput(
     promptString: string | null,
@@ -100,6 +104,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   let inputController: InputController | null = null;
   let screenApi: ScreenApi | null = null;
   const inputs: Inputs = { buffer: null, state: null };
+  let soundApi: SoundApi | null = null;
   const tapeStore: TapeStore = options?.tapeStore ?? new LocalStorageTapeStore();
   const clock: () => Date = options?.clock ?? (() => new Date());
   const lastProgramNameStore: LastProgramNameStore =
@@ -133,6 +138,9 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
     setKeyState: (state) => {
       inputs.state = state;
     },
+    setSoundApi: (api) => {
+      soundApi = api;
+    },
     variables,
     program,
     setCurrentLine: (line) => {
@@ -164,6 +172,9 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
     restoreData: (lineNumber) => {
       if (dataTable === null) dataTable = new DataTable(program);
       dataTable.restore(lineNumber ?? undefined);
+    },
+    runBeep: async (signal) => {
+      await soundApi?.beep(signal);
     },
     runInput: async (promptString, promptSeparator, vars, signal) => {
       if (inputController === null) throw syntaxError();
@@ -364,6 +375,10 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
       case 'Restore':
         // In direct mode uit scope slice 4: alleen in programmaregels geldig.
         throw syntaxError();
+      case 'Beep':
+        // Directe modus wacht niet (BR-33); de tonen rijen zichzelf op.
+        soundApi?.beep().catch(() => undefined);
+        return null;
       case 'Cls': {
         requireScreen().cls();
         return null;

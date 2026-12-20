@@ -74,7 +74,7 @@ export function parseInputLine(raw: string, vars: InputVar[]): InputValues | nul
   return out;
 }
 
-function abortError(): Error {
+export function abortError(): Error {
   // DOMException is niet in alle JS-omgevingen; val terug op Error.
   if (typeof DOMException !== 'undefined') {
     return new DOMException('aborted', 'AbortError');

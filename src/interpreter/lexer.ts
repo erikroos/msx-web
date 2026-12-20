@@ -62,6 +62,7 @@ const KEYWORDS: ReadonlySet<string> = new Set([
   'INKEY$',
   'STICK',
   'STRIG',
+  'BEEP',
   'STRING$',
   'PSET',
   'PRESET',

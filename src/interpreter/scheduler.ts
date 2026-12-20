@@ -356,6 +356,9 @@ async function executeStmt(
         signalFromRuntime(runtime),
       );
       return { kind: 'next' };
+    case 'Beep':
+      await runtime.runBeep(signalFromRuntime(runtime));
+      return { kind: 'next' };
     case 'Cls':
     case 'Locate':
     case 'Color':

@@ -65,6 +65,8 @@ export function stringifyStmt(stmt: Stmt): string {
       return `READ ${stmt.vars.map((v) => v.name.toUpperCase()).join(',')}`;
     case 'Restore':
       return stmt.lineNumber === null ? 'RESTORE' : `RESTORE ${stmt.lineNumber}`;
+    case 'Beep':
+      return 'BEEP';
     case 'Cls':
       return 'CLS';
     case 'Locate': {

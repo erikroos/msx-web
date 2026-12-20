@@ -6,6 +6,7 @@ import { KeyState } from '../interpreter/key-state';
 import { type Runtime, createRuntime } from '../interpreter/runtime';
 import { makeRenderer } from '../screen/renderer';
 import { ScreenState } from '../screen/screen';
+import { makeBeeper } from './beeper';
 import type { DebugPanel } from './debug-panel';
 import { makeGridInputController } from './input';
 import { type InputReader, makeInputReader } from './input-reader';
@@ -72,6 +73,11 @@ export function mountTerminal(doc: Document, options: TerminalOptions = {}): Ter
   // Toetslisteners vóór de input-reader: die volgorde telt (BR-28).
   const keyState = new KeyState();
   runtime.setKeyState(keyState);
+  // BEEP: browsers staan geluid pas toe na een toets of klik (ADR-0013).
+  const beeper = makeBeeper();
+  runtime.setSoundApi(beeper);
+  window.addEventListener('keydown', beeper.unlock);
+  window.addEventListener('click', beeper.unlock);
   if (options.keyBuffer) runtime.setKeyBuffer(options.keyBuffer);
   const unmountKeys = mountKeyListeners({
     screenEl,
@@ -80,7 +86,11 @@ export function mountTerminal(doc: Document, options: TerminalOptions = {}): Ter
   });
 
   const reader = makeInputReader({
-    onDispose: unmountKeys,
+    onDispose: () => {
+      unmountKeys();
+      window.removeEventListener('keydown', beeper.unlock);
+      window.removeEventListener('click', beeper.unlock);
+    },
     screen,
     runtime,
     emitBootLine: options.emitBootLine ?? true,

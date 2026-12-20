@@ -73,6 +73,7 @@ export type Stmt =
   | { kind: 'Read'; vars: InputVar[] }
   | { kind: 'Restore'; lineNumber: number | null }
   | { kind: 'Cls' }
+  | { kind: 'Beep' }
   | { kind: 'Locate'; col: Expr; row: Expr; cursorOn: Expr | null }
   | { kind: 'Color'; fg: Expr | null; bg: Expr | null; border: Expr | null }
   | { kind: 'Screen'; mode: Expr }
@@ -265,6 +266,9 @@ export function parse(tokens: Token[]): ParseResult {
         case 'CLS':
           advance();
           return { kind: 'Cls' };
+        case 'BEEP':
+          advance();
+          return { kind: 'Beep' };
         case 'LOCATE':
           return parseLocate();
         case 'COLOR':
