@@ -346,7 +346,8 @@ body {
 #screen .cell {
   display: inline-block;
   white-space: pre;
-  min-width: 1ch;
+  /* Vaste breedte: een breder reserve-lettertype mag de rij niet verschuiven. */
+  width: 1ch;
   text-align: center;
 }
 

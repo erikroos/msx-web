@@ -87,7 +87,7 @@ describe('functions (BR-18 + strings)', () => {
 
   it('CHR$(65) -> "A"', () => expect(call('CHR$', [65])).toBe('A'));
   it('CHR$(0) -> "\\0"', () => expect(call('CHR$', [0])).toBe('\0'));
-  it('CHR$(255) -> U+00FF', () => expect(call('CHR$', [255])).toBe('ÿ'));
+  it('CHR$(152) -> "ÿ" (MSX-tekenset, BR-35)', () => expect(call('CHR$', [152])).toBe('ÿ'));
   it('CHR$(-1) -> Illegal function call', () => {
     expect(() => call('CHR$', [-1])).toThrow(/Illegal function call/);
   });

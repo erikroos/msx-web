@@ -75,7 +75,7 @@ Ontwerp: [ADR-0014](../decisions/0014-msx-tekenset.md).
 - `src/interpreter/charset.ts`: tabel MSX-code ↔ teken, in beide richtingen.
 - `CHR$`, `ASC` en de bytes van `SPRITE$` gaan via de tabel (`STRING$` neemt een string en hoeft niet). `renderer.ts` vervangt via één hulpfunctie alleen de tekens zonder gangbaar lettertype.
 - Schermcellen krijgen een vaste breedte (nu alleen `min-width: 1ch`), zodat een breder reserve-lettertype de rij niet verschuift.
-- **Vóór het bouwen:** de tabel controleren tegen een tweede bron. De eerste versie (Engelse Wikipedia, "MSX character set", variant International) is door een agent van tekens naar codepunten omgezet. Gecontroleerd is alleen dat er 127 codes zijn, zonder dubbele waarden.
+- **Tabel gecontroleerd** (2026-12-20) tegen een tweede bron: openMSX, `share/unicodemaps/character_set_mappings/MSXVID.TXT` (uit Unicode L2/21-235). De eerste versie (Engelse Wikipedia) week op 4 van de 127 codes af: B6 en B7 zijn `Ũ ũ` (niet `Ű ű`), BC is `◇` (niet `◊`), ED is `∅` (niet `⌀`). openMSX is aangehouden.
 
 ## Bestaande tests die wijzigen
 
@@ -173,6 +173,7 @@ Ingebouwde browser (Chromium), dev-server, zonder iets te bewaren.
 - **12a** (2026-12-20): een wachtlus op `STICK(0)` stopt bij een vastgehouden pijl-links; spatie geeft `STRIG(0)` = -1 en na loslaten 0; de standaardactie van pijlen en spatie is tegengehouden; spatie typen tijdens `INPUT` werkt nog. Een heel korte tik kan tussen twee lezingen vallen, zoals op een echte MSX: `STICK` leest wat nú ingedrukt is.
 - **12b** (2026-12-20): `BEEP : BEEP` plant twee blokgolven van 1316 Hz en 100 ms na elkaar in op een draaiende `AudioContext` (gemeten, niet beluisterd); Esc breekt een reeks pieptonen af met `Break in 20`. **Niet gecontroleerd:** of de toon goed klinkt, ook niet in Chrome of Firefox.
 - **12c** (2026-12-20): Esc in een lus, `PRINT I`, `CONT` loopt door; na een regel toevoegen `Can't continue`; `INPUT` met Esc en `CONT` vraagt opnieuw; `[STOP]` in een `SCREEN 2`-programma geeft `Break in 30` in `SCREEN 0` en `CONT` hervat. Een melding na `LOCATE` overschrijft bestaande tekst, zoals gewone uitvoer.
+- **12d** (2026-12-20): alle tekens 128–255 getoond; de kolommen blijven recht en accenten op hoofdletters zijn heel (eerst afgesneden door `overflow: hidden`, verwijderd). Niet vergeleken met een echte MSX.
 
 ## Spec-review
 

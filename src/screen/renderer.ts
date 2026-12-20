@@ -2,6 +2,7 @@
 // de grid-DOM in batch via requestAnimationFrame. Volgt aanname 13 (ScreenState
 // observable; renderer de DOM-brug) en aanname 15 (dirty-row-set + rAF-flush).
 
+import { displayChar } from '../interpreter/charset';
 import { hexFor } from './palette';
 import type { ScreenState } from './screen';
 
@@ -72,7 +73,7 @@ export function makeRenderer(screen: ScreenState, doc: Document): Renderer {
         span.className = 'cell';
         span.dataset.fg = String(cell.fg);
         span.dataset.bg = String(cell.bg);
-        span.textContent = String.fromCharCode(cell.char);
+        span.textContent = displayChar(cell.char);
         rowEl.appendChild(span);
       }
       container.appendChild(rowEl);
@@ -101,7 +102,7 @@ export function makeRenderer(screen: ScreenState, doc: Document): Renderer {
       const cell = cells[c];
       const span = spans[c] as HTMLElement | undefined;
       if (!cell || !span) continue;
-      const ch = String.fromCharCode(cell.char);
+      const ch = displayChar(cell.char);
       if (span.textContent !== ch) span.textContent = ch;
       const fgStr = String(cell.fg);
       if (span.dataset.fg !== fgStr) span.dataset.fg = fgStr;

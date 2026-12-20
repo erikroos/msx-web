@@ -3,6 +3,7 @@ import {
   LocalStorageLastProgramNameStore,
 } from '../storage/last-program-name';
 import { LocalStorageTapeStore, type TapeStore } from '../storage/tape-store';
+import { msxCode } from './charset';
 import { DataTable } from './data';
 import {
   MsxError,
@@ -497,7 +498,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         const value = evaluate(stmt.value, variables, inputs);
         if (typeof value !== 'string') throw typeMismatch();
         const bytes = new Uint8Array(value.length);
-        for (let i = 0; i < value.length; i++) bytes[i] = value.charCodeAt(i) & 0xff;
+        for (let i = 0; i < value.length; i++) bytes[i] = msxCode(value[i] as string);
         scr.spriteSetPattern(n, bytes);
         return null;
       }

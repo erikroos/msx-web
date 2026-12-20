@@ -1,3 +1,4 @@
+import { msxChar, msxCode } from './charset';
 import { illegalFunctionCall, typeMismatch } from './errors';
 import { formatNumber } from './numbers';
 
@@ -121,7 +122,7 @@ const FUNCTIONS: Record<string, Fn> = {
     call: ([n]) => {
       const num = Math.floor(asNum(n as number | string));
       if (num < 0 || num > 255) throw illegalFunctionCall();
-      return String.fromCodePoint(num);
+      return msxChar(num);
     },
   },
   ASC: {
@@ -130,9 +131,7 @@ const FUNCTIONS: Record<string, Fn> = {
     call: ([s]) => {
       const str = asStr(s as number | string);
       if (str === '') throw illegalFunctionCall();
-      const cp = str.codePointAt(0);
-      if (cp === undefined) throw illegalFunctionCall();
-      return cp;
+      return msxCode(str[0] as string);
     },
   },
   // STRING$(n, c$) — MSX-standaard. n = aantal; c$ = string waaruit het eerste
