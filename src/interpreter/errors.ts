@@ -32,5 +32,6 @@ export const undefinedLineNumber = (): MsxError => new MsxError(ERROR_UNDEFINED_
 export const outOfMemory = (): MsxError => new MsxError(ERROR_OUT_OF_MEMORY);
 export const stringTooLong = (): MsxError => new MsxError(ERROR_STRING_TOO_LONG);
 export const breakError = (): MsxError => new MsxError(ERROR_BREAK);
+export const cantContinue = (): MsxError => new MsxError("Can't continue");
 export const outOfData = (): MsxError => new MsxError(ERROR_OUT_OF_DATA);
 export const deviceIoError = (): MsxError => new MsxError(ERROR_DEVICE_IO);

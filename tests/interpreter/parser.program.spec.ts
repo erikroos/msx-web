@@ -133,9 +133,10 @@ describe('parser - programmamodus (slice 3)', () => {
     expect(() => parseSrc('10 A = 1 : 20 A = A + 1')).toThrow(/Syntax error/);
   });
 
-  it('STOP en CONT → Syntax error (slice 3)', () => {
-    expect(() => parseSrc('10 STOP')).toThrow(/Syntax error/);
-    expect(() => parseSrc('10 CONT')).toThrow(/Syntax error/);
+  it('STOP en CONT zijn statements (slice 12)', () => {
+    expect(() => parseSrc('10 STOP')).not.toThrow();
+    expect(() => parseSrc('10 CONT')).not.toThrow();
+    expect(() => parseSrc('10 STOP 1')).toThrow(/Syntax error/);
   });
 
   it('REM slurpt tot EOL, inclusief `:`', () => {

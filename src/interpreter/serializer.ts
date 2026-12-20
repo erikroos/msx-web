@@ -67,6 +67,10 @@ export function stringifyStmt(stmt: Stmt): string {
       return stmt.lineNumber === null ? 'RESTORE' : `RESTORE ${stmt.lineNumber}`;
     case 'Beep':
       return 'BEEP';
+    case 'Stop':
+      return 'STOP';
+    case 'Cont':
+      return 'CONT';
     case 'Cls':
       return 'CLS';
     case 'Locate': {

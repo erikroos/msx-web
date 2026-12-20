@@ -162,7 +162,8 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
   /** Schrijf het resultaat van een directe-modus-regel. */
   const writeResult = (result: RunResult | null): void => {
     if (result === null || result.kind === 'async') return;
-    // BR-7: een melding begint op een eigen regel.
+    // Een melding moet leesbaar zijn (BR-13) en begint op een eigen regel (BR-7).
+    if (result.kind === 'err' && screen.mode === 2) screen.setScreen(0);
     if (result.kind === 'err' && screen.cursor.col !== 1) screen.writeString('\r\n');
     screen.writeString(result.text);
     if (!(result.kind === 'out' && result.continuation)) screen.writeString('\r\n');
@@ -192,7 +193,7 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
       currentCtrl = ctrl;
       mode = 'run';
       onRunChange(true);
-      void runtime.runProgram(ctrl.signal).finally(() => {
+      void runtime.runProgram(ctrl.signal, result.resume ? { resume: true } : {}).finally(() => {
         mode = 'repl';
         onRunChange(false);
         emitOk();

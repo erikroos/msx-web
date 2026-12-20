@@ -7,6 +7,7 @@ import { DataTable } from './data';
 import {
   MsxError,
   REDO_FROM_START,
+  cantContinue,
   divisionByZero,
   illegalFunctionCall,
   outOfData,
@@ -30,7 +31,7 @@ import {
   parse,
 } from './parser';
 import { Program } from './program';
-import { type SchedulerOptions, runProgram as runProgramAsync } from './scheduler';
+import { type RunState, type SchedulerOptions, runProgram as runProgramAsync } from './scheduler';
 import type { ScreenApi } from './screen-api';
 import { stringifyStmts } from './serializer';
 import type { SoundApi } from './sound-api';
@@ -46,7 +47,12 @@ export interface CreateRuntimeOptions {
 export type RunResult =
   | { kind: 'out'; text: string; continuation?: boolean }
   | { kind: 'err'; text: string }
-  | { kind: 'async' };
+  /** De aanroeper start `runProgram`; `resume` hoort bij `CONT`. */
+  | { kind: 'async'; resume?: boolean };
+
+export interface RunOptions extends Pick<SchedulerOptions, 'stepsPerYield'> {
+  resume?: boolean;
+}
 
 export interface RunTrace {
   source: string;
@@ -60,7 +66,7 @@ export type OutputCallback = (text: string, kind: 'out' | 'err', continuation?: 
 export interface Runtime {
   run(line: string): RunResult | null;
   runWithTrace(line: string): { result: RunResult | null; trace: RunTrace };
-  runProgram(signal: AbortSignal, options?: SchedulerOptions): Promise<void>;
+  runProgram(signal: AbortSignal, options?: RunOptions): Promise<void>;
   onOutput(cb: OutputCallback): () => void;
   setInputController(controller: InputController): void;
   setScreenApi(api: ScreenApi): void;
@@ -84,6 +90,8 @@ export interface InternalRuntime extends Runtime {
   initDataTable(): void;
   readInto(vars: InputVar[]): void;
   restoreData(lineNumber: number | null): void;
+  /** Ga uit SCREEN 2, zodat een melding leesbaar is (BR-13). */
+  showTextScreen(): void;
   /** Wacht tot de toon van BEEP klaar is. */
   runBeep(signal: AbortSignal): Promise<void>;
   // INPUT
@@ -105,6 +113,8 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   let screenApi: ScreenApi | null = null;
   const inputs: Inputs = { buffer: null, state: null };
   let soundApi: SoundApi | null = null;
+  /** Waar de onderbroken run staat; `null` als `CONT` niet kan. */
+  let suspended: RunState | null = null;
   const tapeStore: TapeStore = options?.tapeStore ?? new LocalStorageTapeStore();
   const clock: () => Date = options?.clock ?? (() => new Date());
   const lastProgramNameStore: LastProgramNameStore =
@@ -117,10 +127,19 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   const internal: InternalRuntime = {
     run: (line: string) => run(line),
     runWithTrace: (line: string) => runWithTrace(line),
-    runProgram: (signal, opts) => {
+    runProgram: async (signal, opts = {}) => {
       // Ongelezen toetsen van vóór deze run tellen niet mee (BR-28).
       inputs.buffer?.clear();
-      return runProgramAsync(program, internal, signal, opts);
+      const { resume, ...options } = opts;
+      const state = resume ? suspended : null;
+      suspended = null;
+      if (resume && state === null) return;
+      suspended = await runProgramAsync(
+        program,
+        internal,
+        signal,
+        state === null ? options : { ...options, resume: state },
+      );
     },
     onOutput: (cb) => {
       outputCbs.add(cb);
@@ -172,6 +191,9 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
     restoreData: (lineNumber) => {
       if (dataTable === null) dataTable = new DataTable(program);
       dataTable.restore(lineNumber ?? undefined);
+    },
+    showTextScreen: () => {
+      if (screenApi?.mode === 2) screenApi.setScreen(0);
     },
     runBeep: async (signal) => {
       await soundApi?.beep(signal);
@@ -255,6 +277,18 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         // Signal async; caller (UI) starts runProgram.
         return { kind: 'async' };
       }
+    }
+    // CONT: wat ervoor staat wordt eerst uitgevoerd, wat erna staat vervalt (BR-34).
+    const contAt = stmts.findIndex((s) => s.kind === 'Cont');
+    if (contAt >= 0) {
+      for (const s of stmts.slice(0, contAt)) {
+        const r = executeInline(s);
+        if (r !== null && r.kind !== 'async') emitResult(r);
+      }
+      if (suspended === null || suspended.programVersion !== program.version) {
+        throw cantContinue();
+      }
+      return { kind: 'async', resume: true };
     }
     // Single-stmt direct mode: behoud bestaand slice-1/2-gedrag (één RunResult terug).
     if (stmts.length === 1) {
@@ -375,6 +409,10 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
       case 'Restore':
         // In direct mode uit scope slice 4: alleen in programmaregels geldig.
         throw syntaxError();
+      case 'Stop':
+        return null; // in directe modus doet STOP niets (BR-34)
+      case 'Cont':
+        throw cantContinue(); // alleen bereikbaar via een IF (BR-34)
       case 'Beep':
         // Directe modus wacht niet (BR-33); de tonen rijen zichzelf op.
         soundApi?.beep().catch(() => undefined);
