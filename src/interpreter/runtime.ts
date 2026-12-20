@@ -18,6 +18,7 @@ import { callFunction } from './functions';
 import type { InputController } from './input-controller';
 import { isAbortError } from './input-controller';
 import type { KeyBuffer } from './key-buffer';
+import type { KeyState } from './key-state';
 import { type Token, tokenize } from './lexer';
 import { formatNumber } from './numbers';
 import {
@@ -63,6 +64,7 @@ export interface Runtime {
   setInputController(controller: InputController): void;
   setScreenApi(api: ScreenApi): void;
   setKeyBuffer(kb: KeyBuffer): void;
+  setKeyState(state: KeyState): void;
   variables: Variables;
   program: Program;
 }
@@ -97,7 +99,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   let dataTable: DataTable | null = null;
   let inputController: InputController | null = null;
   let screenApi: ScreenApi | null = null;
-  let keyBuffer: KeyBuffer | null = null;
+  const inputs: Inputs = { buffer: null, state: null };
   const tapeStore: TapeStore = options?.tapeStore ?? new LocalStorageTapeStore();
   const clock: () => Date = options?.clock ?? (() => new Date());
   const lastProgramNameStore: LastProgramNameStore =
@@ -112,7 +114,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
     runWithTrace: (line: string) => runWithTrace(line),
     runProgram: (signal, opts) => {
       // Ongelezen toetsen van vóór deze run tellen niet mee (BR-28).
-      keyBuffer?.clear();
+      inputs.buffer?.clear();
       return runProgramAsync(program, internal, signal, opts);
     },
     onOutput: (cb) => {
@@ -126,7 +128,10 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
       screenApi = api;
     },
     setKeyBuffer: (kb) => {
-      keyBuffer = kb;
+      inputs.buffer = kb;
+    },
+    setKeyState: (state) => {
+      inputs.state = state;
     },
     variables,
     program,
@@ -135,7 +140,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
     },
     getVar: (name) => variables.get(name),
     setVar: (name, value) => variables.set(name, value),
-    evalExpr: (expr) => evaluate(expr, variables, keyBuffer),
+    evalExpr: (expr) => evaluate(expr, variables, inputs),
     executeInline: (stmt) => executeInline(stmt),
     emitOutput: (text, kind, continuation) => emit(text, kind, continuation),
     emitError: (text) => emit(text, 'err'),
@@ -177,7 +182,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         // InputController zodat die weet wat vóór de cursor staat.
         const result = await inputController.request({ prompt, vars, signal });
         // Toetsen die aan INPUT zijn besteed komen niet in INKEY$ (BR-28).
-        keyBuffer?.clear();
+        inputs.buffer?.clear();
         if (result.kind === 'redo') {
           emit(REDO_FROM_START, 'err');
           continue;
@@ -257,7 +262,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
     let text = '';
     let column = 0;
     for (const item of items) {
-      const v = evaluate(item.expr, variables, keyBuffer);
+      const v = evaluate(item.expr, variables, inputs);
       const piece = typeof v === 'number' ? formatNumber(v) : v;
       text += piece;
       column += piece.length;
@@ -281,7 +286,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   function executeInline(stmt: Stmt): RunResult | null {
     switch (stmt.kind) {
       case 'Assign': {
-        const value = evaluate(stmt.expr, variables, keyBuffer);
+        const value = evaluate(stmt.expr, variables, inputs);
         variables.set(stmt.name, value);
         return null;
       }
@@ -315,13 +320,13 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         lastProgramNameStore.set('');
         return null;
       case 'Save': {
-        const rawName = evaluate(stmt.name, variables, keyBuffer);
+        const rawName = evaluate(stmt.name, variables, inputs);
         const name = doSave(program, rawName, tapeStore, clock);
         lastProgramNameStore.set(name);
         return null;
       }
       case 'Load': {
-        const rawName = evaluate(stmt.name, variables, keyBuffer);
+        const rawName = evaluate(stmt.name, variables, inputs);
         const name = doLoad(rawName, tapeStore, program);
         lastProgramNameStore.set(name);
         return null;
@@ -338,7 +343,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         // control-flow-statements zijn in direct mode uit slice-3-scope.
         throw syntaxError();
       case 'If': {
-        const condVal = evaluate(stmt.cond, variables, keyBuffer);
+        const condVal = evaluate(stmt.cond, variables, inputs);
         if (typeof condVal !== 'number') throw syntaxError();
         const branch = condVal !== 0 ? stmt.thenStmts : stmt.elseStmts;
         if (branch === null) return null;
@@ -364,12 +369,12 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         return null;
       }
       case 'Locate': {
-        const col = evaluate(stmt.col, variables, keyBuffer);
-        const row = evaluate(stmt.row, variables, keyBuffer);
+        const col = evaluate(stmt.col, variables, inputs);
+        const row = evaluate(stmt.row, variables, inputs);
         if (typeof col !== 'number' || typeof row !== 'number') throw typeMismatch();
         // Optioneel 3e arg wordt alleen geëvalueerd (zodat eventuele side-effects niet
         // worden overgeslagen) maar genegeerd — zie BR-23.
-        if (stmt.cursorOn !== null) evaluate(stmt.cursorOn, variables, keyBuffer);
+        if (stmt.cursorOn !== null) evaluate(stmt.cursorOn, variables, inputs);
         requireScreen().locate(Math.floor(col), Math.floor(row));
         return null;
       }
@@ -436,7 +441,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         // BR-29: mode-check + lengte-check (0/8/32) in SpriteState (runtime).
         const scr = requireScreen();
         const n = evalToInt(stmt.n);
-        const value = evaluate(stmt.value, variables, keyBuffer);
+        const value = evaluate(stmt.value, variables, inputs);
         if (typeof value !== 'string') throw typeMismatch();
         const bytes = new Uint8Array(value.length);
         for (let i = 0; i < value.length; i++) bytes[i] = value.charCodeAt(i) & 0xff;
@@ -469,7 +474,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   }
 
   function evalToInt(expr: Expr): number {
-    const v = evaluate(expr, variables, keyBuffer);
+    const v = evaluate(expr, variables, inputs);
     if (typeof v !== 'number') throw typeMismatch();
     return Math.floor(v);
   }
@@ -485,11 +490,22 @@ export function run(line: string): RunResult | null {
   return createRuntime().run(line);
 }
 
-function evaluate(
-  expr: Expr,
-  variables: Variables,
-  keyBuffer: KeyBuffer | null = null,
-): number | string {
+/** Waar expressies de toetsen lezen (INKEY$, STICK, STRIG). */
+interface Inputs {
+  buffer: KeyBuffer | null;
+  state: KeyState | null;
+}
+
+/** STICK(0..2) en STRIG(0..4); alleen 0 is het toetsenbord (BR-32). */
+function readJoystick(fn: 'STICK' | 'STRIG', n: number | string, state: KeyState | null): number {
+  if (typeof n !== 'number') throw typeMismatch();
+  const device = Math.floor(n);
+  if (device < 0 || device > (fn === 'STICK' ? 2 : 4)) throw illegalFunctionCall();
+  if (device !== 0 || state === null) return 0;
+  return fn === 'STICK' ? state.stick() : state.strig();
+}
+
+function evaluate(expr: Expr, variables: Variables, inputs: Inputs): number | string {
   switch (expr.kind) {
     case 'NumLit':
       return expr.value;
@@ -498,20 +514,22 @@ function evaluate(
     case 'VarRef':
       return variables.get(expr.name);
     case 'UnaryOp':
-      return evalUnary(expr.op, evaluate(expr.operand, variables, keyBuffer));
+      return evalUnary(expr.op, evaluate(expr.operand, variables, inputs));
     case 'BinOp':
       return evalBinary(
         expr.op,
-        evaluate(expr.left, variables, keyBuffer),
-        evaluate(expr.right, variables, keyBuffer),
+        evaluate(expr.left, variables, inputs),
+        evaluate(expr.right, variables, inputs),
       );
     case 'Call':
       return callFunction(
         expr.fn,
-        expr.args.map((a) => evaluate(a, variables, keyBuffer)),
+        expr.args.map((a) => evaluate(a, variables, inputs)),
       );
     case 'Inkey':
-      return keyBuffer?.pop() ?? '';
+      return inputs.buffer?.pop() ?? '';
+    case 'Joy':
+      return readJoystick(expr.fn, evaluate(expr.arg, variables, inputs), inputs.state);
   }
 }
 

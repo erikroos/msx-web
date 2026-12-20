@@ -168,6 +168,7 @@ Tests komen eerst en draaien eerst rood. Uitzondering: AC-019.3, .5 en .6 slagen
 Ingebouwde browser (Chromium), dev-server, zonder iets te bewaren.
 
 - **12-0** (2026-12-20): `PRINT X;` + `PRINT "B"` geeft `0 B` op één regel, ook bij de tweede `RUN`; `Division by 0` na `PRINT "A";` staat op een eigen regel; Enter geeft `ASC(INKEY$)` = 13; na een `SCREEN 2`-programma blijft het beeld staan en haalt `r` het tekstscherm terug.
+- **12a** (2026-12-20): een wachtlus op `STICK(0)` stopt bij een vastgehouden pijl-links; spatie geeft `STRIG(0)` = -1 en na loslaten 0; de standaardactie van pijlen en spatie is tegengehouden; spatie typen tijdens `INPUT` werkt nog. Een heel korte tik kan tussen twee lezingen vallen, zoals op een echte MSX: `STICK` leest wat nú ingedrukt is.
 
 ## Spec-review
 

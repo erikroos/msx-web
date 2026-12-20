@@ -29,7 +29,8 @@ export type Expr =
   | { kind: 'UnaryOp'; op: UnaryOp; operand: Expr }
   | { kind: 'BinOp'; op: BinaryOp; left: Expr; right: Expr }
   | { kind: 'Call'; fn: string; args: Expr[] }
-  | { kind: 'Inkey' };
+  | { kind: 'Inkey' }
+  | { kind: 'Joy'; fn: 'STICK' | 'STRIG'; arg: Expr };
 
 export type ListMode = 'all' | 'single' | 'from' | 'to' | 'range';
 
@@ -861,6 +862,19 @@ export function parse(tokens: Token[]): ParseResult {
     if (t.kind === 'KW' && t.name === 'INKEY$') {
       advance();
       return { kind: 'Inkey' };
+    }
+    if (t.kind === 'KW' && (t.name === 'STICK' || t.name === 'STRIG')) {
+      // Eigen soort i.p.v. 'Call': ze lezen toetsen, `callFunction` is puur.
+      const fn = t.name;
+      advance();
+      const open = peek();
+      if (open.kind !== 'OP' || open.op !== '(') throw syntaxError();
+      advance();
+      const arg = parseExpr(1);
+      const close = peek();
+      if (close.kind !== 'OP' || close.op !== ')') throw syntaxError();
+      advance();
+      return { kind: 'Joy', fn, arg };
     }
     if (t.kind === 'KW' && isFunction(t.name)) {
       const fn = t.name;

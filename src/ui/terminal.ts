@@ -2,6 +2,7 @@
 // submit-handler. Input-reader is enige owner van keydown/paste/mode/commit.
 
 import type { KeyBuffer } from '../interpreter/key-buffer';
+import { KeyState } from '../interpreter/key-state';
 import { type Runtime, createRuntime } from '../interpreter/runtime';
 import { makeRenderer } from '../screen/renderer';
 import { ScreenState } from '../screen/screen';
@@ -68,12 +69,27 @@ export function mountTerminal(doc: Document, options: TerminalOptions = {}): Ter
 
   let stopButton: StopButton | null = null;
 
+  // Toetslisteners vóór de input-reader: die volgorde telt (BR-28).
+  const keyState = new KeyState();
+  runtime.setKeyState(keyState);
+  if (options.keyBuffer) runtime.setKeyBuffer(options.keyBuffer);
+  const unmountKeys = mountKeyListeners({
+    screenEl,
+    keyState,
+    ...(options.keyBuffer ? { keyBuffer: options.keyBuffer } : {}),
+  });
+
   const reader = makeInputReader({
+    onDispose: unmountKeys,
     screen,
     runtime,
     emitBootLine: options.emitBootLine ?? true,
     onRunChange: (running) => {
       screenEl.dataset.run = running ? '1' : '0';
+      // Een gefocuste knop zou op spatie reageren tijdens een spel.
+      if (running && doc.activeElement?.tagName === 'BUTTON') {
+        (doc.activeElement as HTMLElement).blur();
+      }
       if (running) stopButton?.show();
       else stopButton?.hide();
     },
@@ -104,11 +120,6 @@ export function mountTerminal(doc: Document, options: TerminalOptions = {}): Ter
           },
         });
   stopButton?.hide();
-
-  if (options.keyBuffer) {
-    runtime.setKeyBuffer(options.keyBuffer);
-    mountKeyListeners({ screenEl, keyBuffer: options.keyBuffer });
-  }
 
   reader.start();
 

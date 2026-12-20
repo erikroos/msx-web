@@ -208,6 +208,8 @@ function stringifyExpr(
     }
     case 'Call':
       return `${expr.fn.toUpperCase()}(${expr.args.map((a) => stringifyExpr(a, 1, 'none')).join(', ')})`;
+    case 'Joy':
+      return `${expr.fn}(${stringifyExpr(expr.arg)})`;
     case 'Inkey':
       return 'INKEY$';
   }

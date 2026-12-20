@@ -60,6 +60,8 @@ const KEYWORDS: ReadonlySet<string> = new Set([
   'CHR$',
   'ASC',
   'INKEY$',
+  'STICK',
+  'STRIG',
   'STRING$',
   'PSET',
   'PRESET',

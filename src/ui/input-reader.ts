@@ -23,6 +23,8 @@ export interface InputReaderOptions {
   onRunChange?: (running: boolean) => void;
   /** Elke REPL-commit (na runtime.runWithTrace): bron + trace voor debug-panel. */
   onReplCommit?: (line: string, trace: RunTrace) => void;
+  /** Ruim op wat bij deze reader hoort (toetslisteners), bij `stop()`. */
+  onDispose?: () => void;
 }
 
 export interface InputCommitEvent {
@@ -394,6 +396,7 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
       if (unsubScreen) unsubScreen();
       unsubScreen = null;
       currentCtrl?.abort();
+      options.onDispose?.();
     },
     setMode(m) {
       mode = m;
