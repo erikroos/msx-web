@@ -1,6 +1,6 @@
 # Slice 12 — Joystick, BEEP, STOP/CONT en MSX-tekens
 
-> **Status: in uitvoering** (2026-12-20). Spec-review verwerkt; gebruikers-akkoord op dit document, de 21 aannames en ADR-0013/0014/0015.
+> **Status: gebouwd, handmatige check nog niet compleet** (2026-12-20). Spec-review en code review verwerkt; gebruikers-akkoord op dit document, de 21 aannames en ADR-0013/0014/0015. Open: de piep beluisteren en een ronde in Firefox.
 
 ## Doel
 
@@ -26,6 +26,16 @@ Eén slice, vijf delen, elk met eigen rode tests, handmatige check en commit:
 | 12d | MSX-tekens 128–255 | AC-019.1–.7 |
 
 De criteria staan in [`01-functional.md`](../01-functional.md).
+
+## Acceptance criteria
+
+Afgevinkt op de geautomatiseerde tests; wat ook in de browser is nagekeken staat bij *Handmatige check*.
+
+- [x] AC-002.8–10, AC-012.9–11, AC-013.4–5, AC-004.8 — `tests/ui/terminal.slice-12-repairs.spec.ts`, `tests/interpreter/runtime.us-002.spec.ts`
+- [x] AC-016.1–.8 — `key-state.spec.ts`, `runtime.us-016.spec.ts`, `terminal.us-016.spec.ts`
+- [x] AC-017.1–.8 — `runtime.us-017.spec.ts`, `beeper.spec.ts`, `terminal.us-017.spec.ts`. Het `CONT`-deel van AC-017.4 is niet apart getest: hervatten na `BEEP` loopt via dezelfde positie als de andere break-tests.
+- [x] AC-018.1–.17, AC-003.10–12 — `runtime.us-018.spec.ts`, `terminal.us-018.spec.ts`
+- [x] AC-019.1–.7 — `charset.spec.ts`, `terminal.us-019.spec.ts`
 
 ## 12-0 — Vier reparaties
 
@@ -155,15 +165,19 @@ Tests komen eerst en draaien eerst rood. Uitzondering: AC-019.3, .5 en .6 slagen
 
 - [x] Spec-review door een tweede agent, uitkomst hieronder vastgelegd.
 - [x] Akkoord van de gebruiker op dit document, de aannames en ADR-0013/0014/0015.
-- [ ] Alle tests groen en Biome schoon.
-- [ ] Alle acceptance criteria afgevinkt.
-- [ ] Handmatige check gedaan.
-- [ ] Code review gedaan; fixes eerst in de spec.
-- [ ] Commits met slice-nummer en story-ID's.
+- [x] Alle tests groen en Biome schoon (869 tests, typecheck schoon).
+- [x] Alle acceptance criteria afgevinkt.
+- [ ] Handmatige check gedaan. *Gedaan in de ingebouwde browser; open: piep beluisteren, Firefox.*
+- [x] Code review gedaan; fixes eerst in de spec.
+- [x] Commits met slice-nummer en story-ID's.
 
 ## Werkwijze
 
-<!-- in te vullen bij het bouwen -->
+Per deel: tests eerst en rood, dan code, dan volledige tests, typecheck en Biome, dan de browser, dan een commit. Afwijkingen van het plan:
+
+- Vijfde reparatie in 12-0 (AC-004.8), gevonden vóór 12c.
+- AC-018.5 is met een mutatie nagetrokken: met de oude break-controle terug faalt de test op breekpunt 2 (`NEXT without FOR`).
+- In de browser afgevangen: `overflow: hidden` op de schermcellen sneed accenten van hoofdletters af (jsdom ziet dat niet).
 
 ## Handmatige check
 
@@ -173,6 +187,7 @@ Ingebouwde browser (Chromium), dev-server, zonder iets te bewaren.
 - **12a** (2026-12-20): een wachtlus op `STICK(0)` stopt bij een vastgehouden pijl-links; spatie geeft `STRIG(0)` = -1 en na loslaten 0; de standaardactie van pijlen en spatie is tegengehouden; spatie typen tijdens `INPUT` werkt nog. Een heel korte tik kan tussen twee lezingen vallen, zoals op een echte MSX: `STICK` leest wat nú ingedrukt is.
 - **12b** (2026-12-20): `BEEP : BEEP` plant twee blokgolven van 1316 Hz en 100 ms na elkaar in op een draaiende `AudioContext` (gemeten, niet beluisterd); Esc breekt een reeks pieptonen af met `Break in 20`. **Niet gecontroleerd:** of de toon goed klinkt, ook niet in Chrome of Firefox.
 - **12c** (2026-12-20): Esc in een lus, `PRINT I`, `CONT` loopt door; na een regel toevoegen `Can't continue`; `INPUT` met Esc en `CONT` vraagt opnieuw; `[STOP]` in een `SCREEN 2`-programma geeft `Break in 30` in `SCREEN 0` en `CONT` hervat. Een melding na `LOCATE` overschrijft bestaande tekst, zoals gewone uitvoer.
+- **Na de review** (2026-12-20): `PRINT "ABCDEF"; : PRINT "X","Y"` zet `Y` op de tweede tab-kolom; HELLO laden met een tekening op het scherm geeft `SCREEN 0` met `Ok`.
 - **12d** (2026-12-20): alle tekens 128–255 getoond; de kolommen blijven recht en accenten op hoofdletters zijn heel (eerst afgesneden door `overflow: hidden`, verwijderd). Niet vergeleken met een echte MSX.
 
 ## Spec-review
@@ -201,4 +216,12 @@ Ingebouwde browser (Chromium), dev-server, zonder iets te bewaren.
 
 ## Code review
 
-<!-- in te vullen na de review -->
+2026-12-20, verse general-purpose subagent met spec en diff `7b17dc4..9048045`. Alle punten eerst met een rode test gereproduceerd, spec bijgewerkt, dan gerepareerd.
+
+| # | Bevinding | Verwerkt |
+|---|-----------|----------|
+| 1 | `PRINT ,` rekende de tab-kolom vanaf het begin van het statement, niet vanaf de cursor (zichtbaar geworden door AC-002.9) | AC-002.10 |
+| 2 | voorbeeld laden uit het paneel verliet `SCREEN 2` niet; de test riep `runReplLine` aan en raakte dat pad niet | AC-012.10, ook voor upload |
+| 3 | een `FOR` van nul keer kon een `NEXT` in een `IF`-tak vinden (regressie uit 12c) | AC-003.12, aanvulling ADR-0015 |
+| 4 | plakken in het zoekveld belandde op het BASIC-scherm (bestond al) | formulierveld-regel |
+| Ontwerp | een nog ingedrukte speltoets die herhaalt wiste de eindtekening | AC-012.11, verfijnt aanname 15 |
