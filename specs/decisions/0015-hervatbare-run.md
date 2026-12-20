@@ -35,5 +35,5 @@ Voor de positie binnen een `IF`-tak:
 
 - Op een break wordt alleen nog vóór een statement gecontroleerd; de tweede controle na de yield vervalt. Zo wordt een openstaande sprong altijd verwerkt.
 - `GOSUB`, `FOR` en `INPUT` in een `IF`-tak gedragen zich als op een eigen regel.
-- Het zoeken naar de bijbehorende `NEXT` leest dezelfde platte lijsten.
+- Het zoeken naar de bijbehorende `NEXT` leest dezelfde platte lijsten. *Aanvulling 2026-12-20 (code review):* het slaat andere `IF`-takken over, anders springt een lus van nul keer de tak in zonder naar de voorwaarde te kijken (AC-003.12).
 - Het contract uit ADR-0005 krijgt er een optie bij.

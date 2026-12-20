@@ -45,21 +45,22 @@ type PlainStmt = Exclude<Stmt, { kind: 'If' }>;
 
 /** Een regel zonder `IF`-nesting, zodat elke plek een index heeft. */
 type Op =
-  | { kind: 'stmt'; stmt: PlainStmt }
+  /** `branch` is het pad van `IF`-takken waarin het statement staat. */
+  | { kind: 'stmt'; stmt: PlainStmt; branch: string }
   | { kind: 'jumpUnless'; cond: Expr; target: number }
   | { kind: 'jump'; target: number };
 
 const MAX_STACK = 16;
 
-function flatten(stmts: readonly Stmt[], out: Op[] = []): Op[] {
+function flatten(stmts: readonly Stmt[], out: Op[] = [], branch = ''): Op[] {
   for (const stmt of stmts) {
     if (stmt.kind !== 'If') {
-      out.push({ kind: 'stmt', stmt });
+      out.push({ kind: 'stmt', stmt, branch });
       continue;
     }
     const test = { kind: 'jumpUnless' as const, cond: stmt.cond, target: 0 };
     out.push(test);
-    flatten(stmt.thenStmts, out);
+    flatten(stmt.thenStmts, out, `${branch}t`);
     if (stmt.elseStmts === null) {
       test.target = out.length;
       continue;
@@ -67,7 +68,7 @@ function flatten(stmts: readonly Stmt[], out: Op[] = []): Op[] {
     const skipElse = { kind: 'jump' as const, target: 0 };
     out.push(skipElse);
     test.target = out.length;
-    flatten(stmt.elseStmts, out);
+    flatten(stmt.elseStmts, out, `${branch}e`);
     skipElse.target = out.length;
   }
   return out;
@@ -271,6 +272,8 @@ function findMatchingNextAfter(
 ): { line: number; stmtIndexAfterNext: number } | null {
   let depth = 0;
   const startIdx = findLine(lines, startLine);
+  const forOp = opsFor(program, startLine)[startStmtIdx - 1];
+  const forBranch = forOp?.kind === 'stmt' ? forOp.branch : '';
   for (let li = startIdx; li < lines.length; li++) {
     const lineNum = lines[li] as number;
     const ops = opsFor(program, lineNum);
@@ -278,6 +281,9 @@ function findMatchingNextAfter(
     for (let si = beginSi; si < ops.length; si++) {
       const op = ops[si] as Op;
       if (op.kind !== 'stmt') continue;
+      // Andere IF-takken tellen niet mee: alleen de tak van de FOR en wat eromheen ligt.
+      const enclosing = li === startIdx ? forBranch.startsWith(op.branch) : op.branch === '';
+      if (!enclosing) continue;
       if (op.stmt.kind === 'For') depth++;
       else if (op.stmt.kind === 'Next') {
         if (depth === 0) return { line: lineNum, stmtIndexAfterNext: si + 1 };

@@ -254,3 +254,25 @@ describe('US-003 — hele IF-tak (AC-003.10/11)', () => {
     expect(take()).toEqual(['A', 'B', 'C']);
   });
 });
+
+describe('US-003 — NEXT zoeken slaat andere IF-takken over (AC-003.12)', () => {
+  it('een lus van nul keer springt niet een tak in', async () => {
+    const { enter, take } = setup(
+      '10 FOR I = 1 TO 0',
+      '20 IF I = 99 THEN NEXT I : PRINT "IN IF"',
+      '30 PRINT "BODY"',
+      '40 NEXT I',
+      '50 PRINT "NA"',
+    );
+    await enter('RUN');
+    expect(take()).toEqual(['NA']);
+  });
+
+  it('een lus van nul keer binnen een tak vindt zijn eigen NEXT', async () => {
+    const { enter, take } = setup(
+      '10 IF 1 = 1 THEN FOR I = 1 TO 0 : PRINT "X" : NEXT : PRINT "NA"',
+    );
+    await enter('RUN');
+    expect(take()).toEqual(['NA']);
+  });
+});

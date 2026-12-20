@@ -44,6 +44,8 @@ export interface InputReader {
   /** Registreer een onCommit-callback (voor INPUT-mode). */
   setOnInputCommit(cb: ((ev: InputCommitEvent) => void) | null): void;
   setOnStop(cb: () => void): void;
+  /** Ga uit SCREEN 2 als de REPL op invoer wacht (BR-21). */
+  showTextScreen(): void;
   /** Stop lopende runProgram (Esc + stop-button-click gaan hier door heen). */
   abort(): void;
   /**
@@ -245,9 +247,13 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
 
     // Na SCREEN 2 eerst het tekstscherm terug; de toets wordt daarna verwerkt.
     // Een Enter heeft dan niets meer te doen.
-    if ((ev.key === 'Enter' || ev.key.length === 1) && leaveGraphics() && ev.key === 'Enter') {
-      ev.preventDefault();
-      return;
+    if (ev.key === 'Enter' || ev.key.length === 1) {
+      // Een nog ingedrukte speltoets die herhaalt, mag de tekening niet wissen.
+      const heldOver = ev.repeat && mode === 'repl' && screen.mode === 2;
+      if (heldOver || (leaveGraphics() && ev.key === 'Enter')) {
+        ev.preventDefault();
+        return;
+      }
     }
 
     // Pijltjes omhoog/omlaag/PageUp/PageDown altijd preventDefault + negeren.
@@ -342,6 +348,7 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
   };
 
   const onPaste = (ev: ClipboardEvent): void => {
+    if (isFormField(ev.target)) return;
     ev.preventDefault();
     if (mode === 'run') return;
     leaveGraphics();
@@ -417,6 +424,9 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
       onStop = cb;
     },
     abort,
+    showTextScreen() {
+      leaveGraphics();
+    },
     runReplLine(line) {
       // Alleen zinvol in REPL-mode. Negeer stilzwijgend bij run/input zodat
       // paneel-klik tijdens RUN niets kapotmaakt.

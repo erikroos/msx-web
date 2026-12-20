@@ -306,7 +306,8 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   function formatPrint(items: readonly import('./parser').PrintItem[]): RunResult {
     if (items.length === 0) return { kind: 'out', text: '' };
     let text = '';
-    let column = 0;
+    // De regel kan nog open staan van een eerdere PRINT (BR-11).
+    let column = screenApi?.cursorColumn ?? 0;
     for (const item of items) {
       const v = evaluate(item.expr, variables, inputs);
       const piece = typeof v === 'number' ? formatNumber(v) : v;

@@ -174,6 +174,9 @@ msx-web/
 │   │   ├── serializer.ts          # AST → canonical BASIC (BR-17 LIST-normalisatie)
 │   │   ├── scheduler.ts           # async runProgram(program, runtime, signal, opts); yield-loop + break-check
 │   │   ├── input-controller.ts    # INPUT-suspension-protocol: Promise + abort-listener [US-004]
+│   │   ├── key-state.ts           # [slice 12] ingedrukte toetsen voor STICK/STRIG (BR-32)
+│   │   ├── sound-api.ts           # [slice 12] interface voor BEEP (ADR-0013)
+│   │   ├── charset.ts             # [slice 12] MSX-tekenset (BR-35, ADR-0014)
 │   │   ├── data.ts                # DataTable: scan bij RUN, next, restore [BR-10]
 │   │   ├── errors.ts              # foutmeldingen uit bijlage B
 │   │   └── types.ts               # TapeEntry, ProgramLine, enz.
@@ -191,6 +194,8 @@ msx-web/
 │   └── ui/
 │       ├── terminal.ts            # REPL: toetsenbord, Esc-break (AbortController), history
 │       ├── input.ts               # INPUT-mode DOM-glue: prompt-regel, Enter commit, Backspace-grens [US-004]
+│       ├── key-listeners.ts       # [slice 12] toetsen voor INKEY$ en STICK/STRIG (BR-28, BR-32)
+│       ├── beeper.ts              # [slice 12] WebAudio-toon (BR-33)
 │       ├── library.ts             # datarecorderpaneel [US-008]
 │       └── stop-button.ts         # [STOP]-UI + Esc-handler [BR-13]
 └── tests/

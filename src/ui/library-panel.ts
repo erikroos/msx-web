@@ -288,6 +288,7 @@ export function mountLibraryPanel(doc: Document, options: LibraryPanelOptions): 
       if (msg) setFeedback(`Voorbeeld ${name}: ${msg}`, true);
       return;
     }
+    options.reader.showTextScreen();
     options.program.clear();
     for (const p of result.lines) options.program.set(p.line, p.stmts);
     options.lastProgramNameStore.set(name);
@@ -364,6 +365,7 @@ export function mountLibraryPanel(doc: Document, options: LibraryPanelOptions): 
         if (msg) setFeedback(msg, true);
         return;
       }
+      options.reader.showTextScreen();
       options.program.clear();
       for (const p of result.lines) options.program.set(p.line, p.stmts);
     } finally {

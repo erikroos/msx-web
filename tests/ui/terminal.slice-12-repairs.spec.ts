@@ -4,6 +4,11 @@ import { KeyBuffer } from '../../src/interpreter/key-buffer';
 import { BitmapState } from '../../src/screen/bitmap-state';
 import { ScreenState } from '../../src/screen/screen';
 import { SpriteState } from '../../src/screen/sprite-state';
+import { CompositeTapeStore } from '../../src/storage/composite-tape-store';
+import { BuiltinExamplesSource } from '../../src/storage/examples-source';
+import { InMemoryLastProgramNameStore } from '../../src/storage/last-program-name';
+import { InMemoryTapeStore } from '../../src/storage/tape-store';
+import { mountLibraryPanel } from '../../src/ui/library-panel';
 import { type Terminal, mountTerminal } from '../../src/ui/terminal';
 import { trackReader } from '../helpers/input-reader-track';
 import { key, rowText, runLines, screenText, typeString } from '../helpers/terminal-keys';
@@ -142,5 +147,60 @@ describe('na INPUT draait het programma gewoon door (AC-004.8)', () => {
     expect(term.screen.mode).toBe(2);
     key('Escape');
     await vi.waitFor(() => expect(running()).toBe(false));
+  });
+});
+
+describe('na de code review', () => {
+  it('AC-002.10: tab-kolom volgt de cursor na PRINT ;', async () => {
+    runLines(['10 PRINT "ABCDEF";', '20 PRINT "X","Y"']);
+    await vi.waitFor(() => expect(running()).toBe(false));
+    expect(screenText(term.screen)).toContain('\nABCDEFX       Y\nOk');
+  });
+
+  it('AC-002.10: hetzelfde in directe modus', () => {
+    typeString('PRINT "ABCDEF"; : PRINT "X","Y"');
+    key('Enter');
+    expect(screenText(term.screen)).toContain('\nABCDEFX       Y\nOk');
+  });
+
+  it('AC-012.10: een voorbeeld laden uit het paneel haalt SCREEN 0 terug', () => {
+    document.body.insertAdjacentHTML('beforeend', '<aside id="library-panel"></aside>');
+    const examples = new BuiltinExamplesSource();
+    const panel = mountLibraryPanel(document, {
+      tapeStore: new CompositeTapeStore(new InMemoryTapeStore(), examples),
+      reader: term.reader,
+      program: term.runtime.program,
+      lastProgramNameStore: new InMemoryLastProgramNameStore(),
+      examples,
+      confirmFn: () => true,
+    });
+    typeString('SCREEN 2');
+    key('Enter');
+    (
+      panel.el.querySelector(
+        '.library-item[data-name="HELLO"][data-kind="example"] .library-load',
+      ) as HTMLButtonElement
+    ).click();
+    expect(term.screen.mode).toBe(0);
+    expect(screenText(term.screen)).toBe('Ok');
+  });
+
+  it('AC-012.11: een herhalende toets laat het beeld staan', async () => {
+    runLines(['10 SCREEN 2']);
+    await vi.waitFor(() => expect(running()).toBe(false));
+    key(' ', { repeat: true });
+    key('Enter', { repeat: true });
+    expect(term.screen.mode).toBe(2);
+    key(' ');
+    expect(term.screen.mode).toBe(0);
+  });
+
+  it('plakken in een formulierveld komt niet op het BASIC-scherm', () => {
+    const before = screenText(term.screen);
+    const ev = new Event('paste', { bubbles: true, cancelable: true }) as ClipboardEvent;
+    Object.defineProperty(ev, 'clipboardData', { value: { getData: () => 'RACE' } });
+    (document.getElementById('zoek') as HTMLElement).dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(false);
+    expect(screenText(term.screen)).toBe(before);
   });
 });

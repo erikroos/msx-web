@@ -91,6 +91,10 @@ export class ScreenState {
   get grid(): readonly Cell[][] {
     return this._grid;
   }
+  get cursorColumn(): number {
+    return this._cursor.col - 1;
+  }
+
   get tabWidth(): number {
     return TAB_FOR[this._mode];
   }

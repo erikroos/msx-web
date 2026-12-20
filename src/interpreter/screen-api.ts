@@ -9,6 +9,8 @@ export interface ScreenApi {
   setColor(fg?: number, bg?: number, border?: number): void;
   setScreen(mode: number): void;
   readonly tabWidth: number;
+  /** Kolom van de cursor, vanaf 0; PRINT rekent daar de tabstops vanaf. */
+  readonly cursorColumn: number;
   // Slice 8 — graphics (SCREEN 2). pset/preset/line/circle/paint
   // opereren rechtstreeks op de bitmap; clipping gebeurt daar (BR-27).
   // De runtime leest `mode`/`fg`/`bg` om kleur-defaults te bepalen.
