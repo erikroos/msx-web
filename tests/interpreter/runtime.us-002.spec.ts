@@ -136,3 +136,38 @@ describe('US-002 — programma invoeren, lijsten, draaien, wissen', () => {
     expect(errs).toEqual([]);
   });
 });
+
+describe('US-002 — herstel slice 12', () => {
+  it('AC-002.8: RUN wist de variabelen (BR-16)', async () => {
+    const rt = createRuntime();
+    const out: string[] = [];
+    rt.onOutput((text) => out.push(text));
+    rt.run('10 PRINT A');
+    rt.run('20 A = 5');
+    await rt.runProgram(new AbortController().signal);
+    await rt.runProgram(new AbortController().signal);
+    expect(out).toEqual([' 0 ', ' 0 ']);
+  });
+
+  it('AC-002.9: PRINT met ; aan het eind houdt de regel open', async () => {
+    const rt = createRuntime();
+    let screen = '';
+    rt.onOutput((text, _kind, continuation) => {
+      screen += continuation ? text : `${text}\n`;
+    });
+    rt.run('10 PRINT "A";');
+    rt.run('20 PRINT "B"');
+    await rt.runProgram(new AbortController().signal);
+    expect(screen).toBe('AB\n');
+  });
+
+  it('AC-002.9: hetzelfde in directe modus', () => {
+    const rt = createRuntime();
+    let screen = '';
+    rt.onOutput((text, _kind, continuation) => {
+      screen += continuation ? text : `${text}\n`;
+    });
+    rt.run('PRINT "A"; : PRINT "B"');
+    expect(screen).toBe('AB\n');
+  });
+});

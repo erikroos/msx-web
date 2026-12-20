@@ -38,6 +38,8 @@ export async function runProgram(
   options: SchedulerOptions = {},
 ): Promise<void> {
   const stepsPerYield = options.stepsPerYield ?? 1000;
+  // BR-16: RUN begint met lege variabelen, ook bij een leeg programma.
+  runtime.variables.clear();
   const lines = program.sortedLines();
   if (lines.length === 0) return;
 
@@ -281,7 +283,11 @@ async function executeStmt(
     case 'Rem': {
       const r = runtime.executeInline(stmt);
       if (r !== null && r.kind !== 'async') {
-        runtime.emitOutput(r.text, r.kind === 'err' ? 'err' : 'out');
+        runtime.emitOutput(
+          r.text,
+          r.kind === 'err' ? 'err' : 'out',
+          r.kind === 'out' && r.continuation === true,
+        );
       }
       return { kind: 'next' };
     }

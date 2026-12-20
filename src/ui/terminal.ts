@@ -1,12 +1,14 @@
 // Terminal mount (slice 5b). Afgeslankt: geen <form>/<input> meer, geen
 // submit-handler. Input-reader is enige owner van keydown/paste/mode/commit.
 
+import type { KeyBuffer } from '../interpreter/key-buffer';
 import { type Runtime, createRuntime } from '../interpreter/runtime';
 import { makeRenderer } from '../screen/renderer';
 import { ScreenState } from '../screen/screen';
 import type { DebugPanel } from './debug-panel';
 import { makeGridInputController } from './input';
 import { type InputReader, makeInputReader } from './input-reader';
+import { mountKeyListeners } from './key-listeners';
 import { type StopButton, mountStopButton } from './stop-button';
 
 export interface TerminalOptions {
@@ -15,6 +17,8 @@ export interface TerminalOptions {
   stopButton?: StopButton | null;
   stepsPerYield?: number;
   screen?: ScreenState;
+  /** Toetsbuffer voor INKEY$; zonder buffer geeft INKEY$ altijd "". */
+  keyBuffer?: KeyBuffer;
   /** Bij false slaat input-reader de boot-regel over (voor tests). */
   emitBootLine?: boolean;
 }
@@ -55,7 +59,9 @@ export function mountTerminal(doc: Document, options: TerminalOptions = {}): Ter
 
   // Runtime emit → screen (character-stream). CRLF bij einde regel tenzij
   // continuation=true (trailing `;`/`,` in PRINT; INPUT-prompt).
-  runtime.onOutput((text, _kind, continuation) => {
+  runtime.onOutput((text, kind, continuation) => {
+    // BR-7: een melding begint op een eigen regel, ook na `PRINT "A";`.
+    if (kind === 'err' && screen.cursor.col !== 1) screen.writeString('\r\n');
     screen.writeString(text);
     if (!continuation) screen.writeString('\r\n');
   });
@@ -98,6 +104,11 @@ export function mountTerminal(doc: Document, options: TerminalOptions = {}): Ter
           },
         });
   stopButton?.hide();
+
+  if (options.keyBuffer) {
+    runtime.setKeyBuffer(options.keyBuffer);
+    mountKeyListeners({ screenEl, keyBuffer: options.keyBuffer });
+  }
 
   reader.start();
 

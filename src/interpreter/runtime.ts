@@ -110,7 +110,11 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   const internal: InternalRuntime = {
     run: (line: string) => run(line),
     runWithTrace: (line: string) => runWithTrace(line),
-    runProgram: (signal, opts) => runProgramAsync(program, internal, signal, opts),
+    runProgram: (signal, opts) => {
+      // Ongelezen toetsen van vóór deze run tellen niet mee (BR-28).
+      keyBuffer?.clear();
+      return runProgramAsync(program, internal, signal, opts);
+    },
     onOutput: (cb) => {
       outputCbs.add(cb);
       return () => outputCbs.delete(cb);
@@ -172,6 +176,8 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         // het grid (zie src/ui/input.ts:30). Deze call geeft hem alleen aan de
         // InputController zodat die weet wat vóór de cursor staat.
         const result = await inputController.request({ prompt, vars, signal });
+        // Toetsen die aan INPUT zijn besteed komen niet in INKEY$ (BR-28).
+        keyBuffer?.clear();
         if (result.kind === 'redo') {
           emit(REDO_FROM_START, 'err');
           continue;
@@ -183,6 +189,11 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
       }
     },
   };
+
+  /** Een PRINT die op `;` of `,` eindigt houdt de regel open (BR-11). */
+  function emitResult(r: Exclude<RunResult, { kind: 'async' }>): void {
+    emit(r.text, r.kind, r.kind === 'out' && r.continuation === true);
+  }
 
   function runWithTrace(line: string): { result: RunResult | null; trace: RunTrace } {
     const trace: RunTrace = { source: line, tokens: null, ast: null, result: null };
@@ -236,7 +247,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
     // Multi-stmt: elke output via de callback; return null.
     for (const s of stmts) {
       const r = executeInline(s);
-      if (r !== null && r.kind !== 'async') emit(r.text, r.kind);
+      if (r !== null && r.kind !== 'async') emitResult(r);
     }
     return null;
   }
@@ -336,7 +347,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         for (const s of branch) {
           const r = executeInline(s);
           if (r !== null && r.kind !== 'async') {
-            if (last !== null) emit(last.text, last.kind);
+            if (last !== null) emitResult(last);
             last = r;
           }
         }

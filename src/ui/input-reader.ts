@@ -3,8 +3,9 @@
 // - Houdt eigen state: mode, inputStart, lineEnd, onStop-callback.
 // - Owned door terminal.ts; input.ts (GridInputController) is thin wrapper.
 
-import type { RunTrace, Runtime } from '../interpreter/runtime';
+import type { RunResult, RunTrace, Runtime } from '../interpreter/runtime';
 import type { ScreenEvent, ScreenState } from '../screen/screen';
+import { isFormField } from './key-listeners';
 
 export type InputMode = 'repl' | 'input' | 'run';
 
@@ -156,6 +157,24 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
     setInputStart();
   };
 
+  /** Schrijf het resultaat van een directe-modus-regel. */
+  const writeResult = (result: RunResult | null): void => {
+    if (result === null || result.kind === 'async') return;
+    // BR-7: een melding begint op een eigen regel.
+    if (result.kind === 'err' && screen.cursor.col !== 1) screen.writeString('\r\n');
+    screen.writeString(result.text);
+    if (!(result.kind === 'out' && result.continuation)) screen.writeString('\r\n');
+  };
+
+  /** AC-012.9: in SCREEN 2 is het tekstscherm onzichtbaar. Wacht de REPL op
+   * invoer, dan haalt de eerste invoer SCREEN 0 terug. */
+  const leaveGraphics = (): boolean => {
+    if (mode !== 'repl' || screen.mode !== 2) return false;
+    screen.setScreen(0);
+    emitOk();
+    return true;
+  };
+
   const commitRepl = (): void => {
     const line = readCurrentLine();
     // Eén Enter-CRLF; onOutput's trailing CRLF komt uit de runtime-pipeline.
@@ -180,15 +199,8 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
       return;
     }
 
-    // Sync-pad: schrijf result.text (voor 'out' + 'err') met trailing CRLF,
-    // behalve bij PRINT met continuation (dan voegt emitOk zelf de
-    // impliciete CR toe). Daarna altijd één emitOk.
-    if (result !== null) {
-      screen.writeString(result.text);
-      if (!(result.kind === 'out' && result.continuation)) {
-        screen.writeString('\r\n');
-      }
-    }
+    // Sync-pad: resultaat schrijven, daarna altijd één emitOk.
+    writeResult(result);
     emitOk();
   };
 
@@ -208,13 +220,7 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
     // Slice 7-regressiefix: toetsen die naar een form-element gaan (zoekveld,
     // file-input, toekomstige inputs) blijven daar — ook Esc, zodat een
     // search-input zijn eigen clear-gedrag houdt.
-    const target = ev.target as HTMLElement | null;
-    if (target) {
-      const tag = target.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) {
-        return;
-      }
-    }
+    if (isFormField(ev.target)) return;
 
     // Esc is altijd beschikbaar — ook tijdens run. Break = abort scheduler.
     if (ev.key === 'Escape') {
@@ -231,6 +237,13 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
 
     if (mode === 'run') {
       // Negeer verder alles.
+      return;
+    }
+
+    // Na SCREEN 2 eerst het tekstscherm terug; de toets wordt daarna verwerkt.
+    // Een Enter heeft dan niets meer te doen.
+    if ((ev.key === 'Enter' || ev.key.length === 1) && leaveGraphics() && ev.key === 'Enter') {
+      ev.preventDefault();
       return;
     }
 
@@ -328,6 +341,7 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
   const onPaste = (ev: ClipboardEvent): void => {
     ev.preventDefault();
     if (mode === 'run') return;
+    leaveGraphics();
     const raw = ev.clipboardData?.getData('text/plain') ?? '';
     // Strip CR/LF/FF: control-chars in paste zouden lineEnd corrumperen (tekens
     // na een CR landen op lagere kolom en zouden een "gat" veroorzaken bij
@@ -403,6 +417,7 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
       // Alleen zinvol in REPL-mode. Negeer stilzwijgend bij run/input zodat
       // paneel-klik tijdens RUN niets kapotmaakt.
       if (mode !== 'repl') return;
+      leaveGraphics();
       // Echo de regel alsof de user hem typte, gevolgd door Enter-CRLF.
       screen.writeString(`${line}\r\n`);
       const { result, trace } = runtime.runWithTrace(line);
@@ -412,12 +427,7 @@ export function makeInputReader(options: InputReaderOptions): InputReader {
         emitOk();
         return;
       }
-      if (result !== null) {
-        screen.writeString(result.text);
-        if (!(result.kind === 'out' && result.continuation)) {
-          screen.writeString('\r\n');
-        }
-      }
+      writeResult(result);
       emitOk();
     },
   };

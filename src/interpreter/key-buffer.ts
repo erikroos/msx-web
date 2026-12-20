@@ -10,6 +10,10 @@ export class KeyBuffer {
     this.slot = ch;
   }
 
+  clear(): void {
+    this.slot = '';
+  }
+
   pop(): string {
     const v = this.slot;
     this.slot = '';

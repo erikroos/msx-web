@@ -38,7 +38,8 @@ De criteria staan in [`01-functional.md`](../01-functional.md).
 
 Aanpak:
 
-- De toetslistener voor `INKEY$` verhuist van `main.ts` naar een testbare module `src/ui/key-listeners.ts`, die vóór de input-reader wordt geregistreerd. De tests lopen via die listener.
+- De toetslistener voor `INKEY$` verhuist van `main.ts` naar een testbare module `src/ui/key-listeners.ts`. `mountTerminal` zet hem aan vóór de input-reader. De tests lopen via die listener.
+- Nu `;` de regel echt openhoudt, begint een melding daarna zelf op een nieuwe regel (BR-7).
 - Bij het bouwen nagaan dat geen voorbeeld-listing op een van deze fouten leunt (op 2026-12-20 gecontroleerd: alle spel-listings schakelen zelf terug naar `SCREEN 0`).
 
 ## 12a — `STICK` en `STRIG`
@@ -164,7 +165,9 @@ Tests komen eerst en draaien eerst rood. Uitzondering: AC-019.3, .5 en .6 slagen
 
 ## Handmatige check
 
-<!-- in te vullen bij het bouwen -->
+Ingebouwde browser (Chromium), dev-server, zonder iets te bewaren.
+
+- **12-0** (2026-12-20): `PRINT X;` + `PRINT "B"` geeft `0 B` op één regel, ook bij de tweede `RUN`; `Division by 0` na `PRINT "A";` staat op een eigen regel; Enter geeft `ASC(INKEY$)` = 13; na een `SCREEN 2`-programma blijft het beeld staan en haalt `r` het tekstscherm terug.
 
 ## Spec-review
 

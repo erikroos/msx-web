@@ -31,20 +31,8 @@ const bitmap = new BitmapState();
 const sprites = new SpriteState();
 const screen = new ScreenState(bitmap, sprites);
 const keyBuffer = new KeyBuffer();
-runtime.setKeyBuffer(keyBuffer);
-
-// Window-keydown push naar key-buffer, alleen tijdens RUN (data-run="1").
-// Input-reader behandelt REPL-input met eigen preventDefault; tijdens RUN
-// laat hij printable keys los, dan vangen wij die hier voor INKEY$.
-window.addEventListener('keydown', (ev) => {
-  const screenEl = document.getElementById('screen');
-  if (!screenEl || screenEl.dataset.run !== '1') return;
-  if (ev.key.length !== 1) return;
-  keyBuffer.push(ev.key);
-});
-
 const debugPanel = mountDebugPanel(document, params);
-const opts: Parameters<typeof mountTerminal>[1] = { runtime, debugPanel, screen };
+const opts: Parameters<typeof mountTerminal>[1] = { runtime, debugPanel, screen, keyBuffer };
 if (stepsPerYield !== undefined) opts.stepsPerYield = stepsPerYield;
 const terminal = mountTerminal(document, opts);
 
