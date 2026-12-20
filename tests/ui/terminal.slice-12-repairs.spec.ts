@@ -113,3 +113,34 @@ describe('melding na PRINT ; begint op een nieuwe regel (BR-7)', () => {
     expect(screenText(term.screen)).toContain('\nA\nDivision by 0\nOk');
   });
 });
+
+describe('na INPUT draait het programma gewoon door (AC-004.8)', () => {
+  const answer = async (): Promise<void> => {
+    await vi.waitFor(() => expect(term.reader.getMode()).toBe('input'));
+    typeString('1');
+    key('Enter');
+    await new Promise((r) => setTimeout(r, 20));
+  };
+
+  it('getypte toetsen verschijnen niet en Enter voert niets uit', async () => {
+    runLines(['10 INPUT A', '20 GOTO 20']);
+    await answer();
+    const before = screenText(term.screen);
+    typeString('NEW');
+    key('Enter');
+    expect(screenText(term.screen)).toBe(before);
+    expect(term.runtime.program.sortedLines()).toEqual([10, 20]);
+    expect(running()).toBe(true);
+    key('Escape');
+    await vi.waitFor(() => expect(running()).toBe(false));
+  });
+
+  it('een toets in SCREEN 2 laat het beeld staan', async () => {
+    runLines(['10 INPUT A', '20 SCREEN 2', '30 GOTO 30']);
+    await answer();
+    key(' ');
+    expect(term.screen.mode).toBe(2);
+    key('Escape');
+    await vi.waitFor(() => expect(running()).toBe(false));
+  });
+});

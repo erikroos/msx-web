@@ -1,7 +1,7 @@
 # Functionele spec — msx-web
 
 > **Fase 1.** Gate = elk acceptance-criterium is als test te schrijven, met concrete invoer; edge cases en grenzen benoemd.
-> **Status:** geaccepteerd (2026-12-07). Bevindingen uit spec-review 2026-12-07 verwerkt (zie onderaan). Uitbreiding slice 12 (US-016–019, BR-32–35; BR-13, BR-21 en BR-28 gewijzigd; AC-002.8–9, AC-003.10–11, AC-012.9, AC-013.4–5): geaccepteerd (2026-12-20).
+> **Status:** geaccepteerd (2026-12-07). Bevindingen uit spec-review 2026-12-07 verwerkt (zie onderaan). Uitbreiding slice 12 (US-016–019, BR-32–35; BR-13, BR-21 en BR-28 gewijzigd; AC-002.8–9, AC-003.10–11, AC-012.9, AC-013.4–5): geaccepteerd (2026-12-20). Tijdens het bouwen toegevoegd: AC-004.8 (2026-12-20).
 
 **Notatie in deze spec:**
 
@@ -232,6 +232,7 @@
 - **AC-004.3** — Given `10 INPUT A`, when `RUN` + gebruiker typt `abc` + Enter, then verschijnt `` `?Redo from start` `` (zonder `in <regelnr>`-suffix; zie BR-7 en bijlage B) en de prompt wacht opnieuw.
 - **AC-004.6** — Given `10 INPUT "NAAM";N$` / `20 PRINT "HI " + N$`, when `RUN` + gebruiker typt `ANN` + Enter, then is de prompt die runtime geeft **exact** `` `NAAM? ` `` (de runtime voegt `? ` toe omdat `;` als scheidingsteken werd gebruikt) en verschijnt daarna `` `HI ANN` ``. Een programmeur die zelf al `? ` typte (`INPUT "Naam? ";N$`) krijgt letterlijk `` `Naam? ? ` `` — MSX-authentiek (geen normalisatie). *(Toegevoegd in slice 6d-r2.)*
 - **AC-004.7** — Given `10 INPUT A` (zonder prompt-string), when `RUN`, then is de prompt **exact** `` `? ` ``. *(Toegevoegd in slice 6d-r2 als regressie-anker; was impliciet, maakt het nu testbaar.)*
+- **AC-004.8** — Given `10 INPUT A` / `20 GOTO 20`, when `RUN`, het antwoord is gegeven en daarna `NEW` + Enter wordt getypt, then verschijnt er niets op het scherm en blijft het programma bestaan en draaien: na `INPUT` is de invoer weer die van een lopend programma. *(Slice 12: herstel.)*
 
 **Edge cases**
 

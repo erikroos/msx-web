@@ -42,6 +42,8 @@ Aanpak:
 - Nu `;` de regel echt openhoudt, begint een melding daarna zelf op een nieuwe regel (BR-7).
 - Bij het bouwen nagaan dat geen voorbeeld-listing op een van deze fouten leunt (op 2026-12-20 gecontroleerd: alle spel-listings schakelen zelf terug naar `SCREEN 0`).
 
+**Bijgekomen tijdens het bouwen** (2026-12-20): na een `INPUT` stond de invoer weer op de prompt terwijl het programma nog draaide, zodat toetsen werden getypt en Enter commando's uitvoerde (code gelezen, bevestigd met een test). Criterium: AC-004.8.
+
 ## 12a — `STICK` en `STRIG`
 
 - `KeyState` (`src/interpreter/key-state.ts`): verzameling ingedrukte toetsen met `press`, `release`, `clear`. DOM-vrij.

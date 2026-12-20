@@ -26,6 +26,10 @@ export function makeGridInputController(options: GridInputOptions): InputControl
           return;
         }
 
+        // Na INPUT terug naar de modus van ervoor: tijdens RUN negeert de
+        // reader weer alle toetsen behalve Esc (AC-004.8).
+        const previousMode = reader.getMode();
+
         const begin = (): void => {
           screen.writeString(prompt);
           reader.setInputStart();
@@ -45,7 +49,7 @@ export function makeGridInputController(options: GridInputOptions): InputControl
 
         const cleanup = (): void => {
           reader.setOnInputCommit(null);
-          reader.setMode('repl');
+          reader.setMode(previousMode);
           signal.removeEventListener('abort', onAbort);
         };
 
