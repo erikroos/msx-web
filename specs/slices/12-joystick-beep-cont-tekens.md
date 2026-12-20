@@ -1,6 +1,6 @@
 # Slice 12 — Joystick, BEEP, STOP/CONT en MSX-tekens
 
-> **Status: gebouwd, handmatige check nog niet compleet** (2026-12-20). Spec-review en code review verwerkt; gebruikers-akkoord op dit document, de 21 aannames en ADR-0013/0014/0015. Open: de piep beluisteren en een ronde in Firefox.
+> **Status: done** (2026-12-20). Spec-review en code review verwerkt; gebruikers-akkoord op dit document, de 21 aannames en ADR-0013/0014/0015. Firefox-test door de gebruiker: akkoord.
 
 ## Doel
 
@@ -167,7 +167,7 @@ Tests komen eerst en draaien eerst rood. Uitzondering: AC-019.3, .5 en .6 slagen
 - [x] Akkoord van de gebruiker op dit document, de aannames en ADR-0013/0014/0015.
 - [x] Alle tests groen en Biome schoon (869 tests, typecheck schoon).
 - [x] Alle acceptance criteria afgevinkt.
-- [ ] Handmatige check gedaan. *Gedaan in de ingebouwde browser; open: piep beluisteren, Firefox.*
+- [x] Handmatige check gedaan: ingebouwde browser (Chromium) door de agent, Firefox door de gebruiker.
 - [x] Code review gedaan; fixes eerst in de spec.
 - [x] Commits met slice-nummer en story-ID's.
 
@@ -181,7 +181,7 @@ Per deel: tests eerst en rood, dan code, dan volledige tests, typecheck en Biome
 
 ## Handmatige check
 
-Ingebouwde browser (Chromium), dev-server, zonder iets te bewaren.
+Ingebouwde browser (Chromium), dev-server, zonder iets te bewaren. Daarna Firefox door de gebruiker: akkoord (2026-12-20). De opmerkingen *niet gecontroleerd* hieronder zijn van vóór die test.
 
 - **12-0** (2026-12-20): `PRINT X;` + `PRINT "B"` geeft `0 B` op één regel, ook bij de tweede `RUN`; `Division by 0` na `PRINT "A";` staat op een eigen regel; Enter geeft `ASC(INKEY$)` = 13; na een `SCREEN 2`-programma blijft het beeld staan en haalt `r` het tekstscherm terug.
 - **12a** (2026-12-20): een wachtlus op `STICK(0)` stopt bij een vastgehouden pijl-links; spatie geeft `STRIG(0)` = -1 en na loslaten 0; de standaardactie van pijlen en spatie is tegengehouden; spatie typen tijdens `INPUT` werkt nog. Een heel korte tik kan tussen twee lezingen vallen, zoals op een echte MSX: `STICK` leest wat nú ingedrukt is.
