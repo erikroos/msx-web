@@ -101,6 +101,8 @@ type SpritePattern = Uint8Array;  // 0, 8 of 32 bytes; 0 = gewist (BR-29)
 | Veld | Type | Grens | Herkomst |
 |------|------|-------|----------|
 | `variables` | `Map<string, number \| string>` | geen max; wist bij `NEW` en bij start van `RUN`, niet bij `CONT` | `[BR-15, BR-16, BR-34]` |
+| `arrays` | `Map<string, ArrayVar>`; `ArrayVar = { dims: number[]; data: (number \| string)[] }`, plat opgeslagen | max 1.000.000 elementen per rij; wist samen met `variables` | `[BR-36, ADR-0016]` |
+| `rng` | toestand van de generator (32 bit) | blijft bij `NEW`/`RUN`/`CONT`; alleen `RANDOMIZE` en negatieve `RND` zetten hem | `[BR-38, ADR-0016]` |
 | `dataPointer` | `number` (index in DATA-lijst) | reset bij `NEW`/`RUN`/`RESTORE` | `[BR-10, BR-15, BR-16]` |
 | `forStack` | array van FOR-frames | max 16 | `[FOR-stack, BR-8]` |
 | `gosubStack` | array van return-posities | max 16 | `[GOSUB-stack, BR-9]` |
@@ -168,8 +170,10 @@ msx-web/
 │   │   ├── ast.ts                 # AST-node types
 │   │   ├── runtime.ts             # evaluator; direct-mode `run(line)` sync + onOutput-callback voor async RUN
 │   │   ├── numbers.ts             # PRINT-formattering [BR-11]
-│   │   ├── functions.ts           # BR-18 (INT, ABS, SGN, SQR, RND + strings)
+│   │   ├── functions.ts           # BR-18 (INT, ABS, SGN, SQR, RND + strings); BR-37 (EXP, LOG, SIN, COS, TAN, ATN)
 │   │   ├── variables.ts           # BR-3/BR-3a/BR-4 variable store + type-defaults
+│   │   ├── arrays.ts              # [slice 13] ArrayStore: DIM, lezen, schrijven, grenzen [BR-36]
+│   │   ├── rng.ts                 # [slice 13] seedbare generator [BR-38, ADR-0016]
 │   │   ├── program.ts             # Program-store: set/delete/sortedLines/clear [BR-1, BR-2, BR-15]
 │   │   ├── serializer.ts          # AST → canonical BASIC (BR-17 LIST-normalisatie)
 │   │   ├── scheduler.ts           # async runProgram(program, runtime, signal, opts); yield-loop + break-check

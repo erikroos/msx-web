@@ -1,7 +1,7 @@
 # Implementatie-plan — msx-web
 
 > **Fase 3.** Gate = slice 1 is de kleinst mogelijke end-to-end feature.
-> **Status:** geaccepteerd (2026-12-07). Spec-review 2026-12-07 verwerkt (zie onderaan). Slice 12 toegevoegd (2026-12-20): geaccepteerd (2026-12-20).
+> **Status:** geaccepteerd (2026-12-07). Spec-review 2026-12-07 verwerkt (zie onderaan). Slice 12 toegevoegd (2026-12-20): geaccepteerd (2026-12-20). Slice 13 en 14 toegevoegd (2026-12-21): concept, wacht op akkoord.
 
 Verwijzingen tussen `[haakjes]` zijn naar fase 1 (`01-functional.md`, BR/AC/US) of fase 2 (`02-technical.md`, ADRs).
 
@@ -25,6 +25,8 @@ Voor elke slice wordt per rij de volledige lijst AC's genoemd die de slice afslu
 | 10 | ~~STICK/STRIG + geluid~~ | — | — | — | Opgegaan in slice 12. `PLAY` en `SOUND` blijven buiten scope. | vervangen door slice 12 |
 | 11 | *(optioneel)* **Caviarace-licht voorbeeld-listing** | n.v.t. (voorbeeld-listing) | — | — | Eigen werk / public domain, geïnspireerd op 1986-Kluwer-"Cavia Race" maar niet transcriptie. Cavia's racen naar finish, obstakels (eten) op pad, gok-systeem met saldo. Vraagt slice 9. | done (2026-12-17) |
 | 12 | **Joystick, BEEP, STOP/CONT, MSX-tekens** | US-016–019 (+ US-002, US-003, US-012, US-013) | BR-13, BR-21, BR-28 (gewijzigd), BR-32–35 | AC-002.8–9; AC-003.10–11; AC-012.9; AC-013.4–5; AC-016.1–.8; AC-017.1–.8; AC-018.1–.17; AC-019.1–.7 | In vijf delen: 12-0 vier reparaties (`RUN` wist variabelen, `PRINT ;`, Enter in `INKEY$`, REPL na `SCREEN 2`), 12a `STICK`/`STRIG`, 12b `BEEP`, 12c `STOP`/`CONT`, 12d tekens 128–255. ADR-0013–0015. | done (2026-12-20) |
+| 13 | **Arrays, wiskundefuncties en seedbare `RND`** | US-020–022 | BR-3, BR-15, BR-16, BR-18 (aangevuld), BR-36–38 | AC-020.1–.17; AC-021.1–.7; AC-022.1–.7 | In drie delen: 13a arrays (`DIM`, elementen, `READ`, `LIST`/`SAVE`), 13b `EXP`/`LOG`/`SIN`/`COS`/`TAN`/`ATN`, 13c `RANDOMIZE` en `RND(-x)`. Maakt programma's met veel getallen mogelijk, zoals slice 14. ADR-0016. | concept-slice-doc |
+| 14 | **MICROGPT: een kleine GPT in BASIC (voorbeeld-listing)** | n.v.t. (voorbeeld-listing) | — | — | Eigen werk. 1 laag, 1 head, 792 parameters, handgeschreven backprop en Adam, traint op Nederlandse voornamen. Test tegen een TypeScript-referentie en tegen eindige differenties. Vraagt slice 13. | pending |
 
 Statussen: `pending` → `concept-slice-doc` → `in uitvoering` → `done (datum)`.
 
@@ -52,6 +54,8 @@ Statussen: `pending` → `concept-slice-doc` → `in uitvoering` → `done (datu
 - **Slice 10 (STICK/STRIG + geluid)** — vervallen; opgegaan in slice 12.
 - **Slice 11 (Caviarace-licht)** — optionele voorbeeld-listing, eigen werk, geïnspireerd op (maar géén transcriptie van) de beschermde Kluwer-listing uit 1986. Vraagt slice 9.
 - **Slice 12 (2026-12-20)** — eerst de reparaties (12-0), omdat `CONT` alleen te testen is als `RUN` wél wist. 12a, 12b en 12d zijn onderling onafhankelijk; 12c raakt de scheduler en komt na 12b, omdat ook `BEEP` een wachtend statement is.
+- **Slice 13 (2026-12-21)** — taal-uitbreiding voor slice 14: arrays, wiskundefuncties, seed voor `RND`. De drie delen zijn onafhankelijk; 13a is het grootste. Volgorde 13a, 13b, 13c.
+- **Slice 14** — voorbeeld-listing zoals slice 11: geen nieuwe taal, alleen een listing plus een test die haar tegen een referentie houdt. Vraagt slice 13 volledig.
 
 **Afhankelijkheden samengevat:**
 
@@ -59,7 +63,7 @@ Statussen: `pending` → `concept-slice-doc` → `in uitvoering` → `done (datu
 Slice 1 ─► Slice 2 ─► Slice 3 ─► Slice 4
                        │
                        ├─► Slice 5 ─► Slice 8 ─► Slice 9 ─┬─► Slice 11
-                       │                                  └─► Slice 12
+                       │                                  └─► Slice 12 ─► Slice 13 ─► Slice 14
                        │
                        └─► Slice 6 ─► Slice 7
 ```

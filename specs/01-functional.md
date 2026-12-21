@@ -1,7 +1,7 @@
 # Functionele spec — msx-web
 
 > **Fase 1.** Gate = elk acceptance-criterium is als test te schrijven, met concrete invoer; edge cases en grenzen benoemd.
-> **Status:** geaccepteerd (2026-12-07). Bevindingen uit spec-review 2026-12-07 verwerkt (zie onderaan). Uitbreiding slice 12 (US-016–019, BR-32–35; BR-13, BR-21 en BR-28 gewijzigd; AC-002.8–9, AC-003.10–11, AC-012.9, AC-013.4–5): geaccepteerd (2026-12-20). Tijdens het bouwen toegevoegd: AC-004.8; na de code review AC-002.10, AC-003.12, AC-012.10–11 (2026-12-20).
+> **Status:** geaccepteerd (2026-12-07). Bevindingen uit spec-review 2026-12-07 verwerkt (zie onderaan). Uitbreiding slice 12 (US-016–019, BR-32–35; BR-13, BR-21 en BR-28 gewijzigd; AC-002.8–9, AC-003.10–11, AC-012.9, AC-013.4–5): geaccepteerd (2026-12-20). Tijdens het bouwen toegevoegd: AC-004.8; na de code review AC-002.10, AC-003.12, AC-012.10–11 (2026-12-20). Uitbreiding slice 13 (US-020–022, BR-36–38; BR-3, BR-15, BR-16 en BR-18 aangevuld; Bijlage A en B): concept (2026-12-21), wacht op akkoord.
 
 **Notatie in deze spec:**
 
@@ -35,6 +35,7 @@
   - `naam$` → string (0–255 tekens).
   - `naam%`, `naam!`, `naam#` → gedrag identiek aan `naam` (suffix wordt geaccepteerd voor compatibiliteit, maar geeft geen apart type).
 - **Initialisatie:** 0 (number) of `""` (string) bij eerste gebruik. Variabelen worden stilzwijgend aangemaakt (MSX-stijl).
+- **Arrays (slice 13):** `naam(i)` of `naam(i, j, …)` is een element van een rij met die naam; het is een andere variabele dan `naam` zonder haakjes. Zie BR-36.
 - **Validatie:** éénmaal in de parse-fase; de runtime vertrouwt daarop en valideert niet opnieuw.
 - **Reserved words:** zie bijlage A; mogen niet als variabelenaam voorkomen.
 
@@ -105,15 +106,16 @@
 - **BR-12 Datarecorder-persistentie.** Opslag via `localStorage.setItem` met key `msx-web:tape:<NAAM>`. Als `setItem` een exception raised (quota overschreden; browsers geven ~5–10 MB) → `Device I/O error`. Er is géén aparte max op het aantal entries.
 - **BR-13 Break.** `[STOP]`-knop in de UI, de **Esc**-toets tijdens `RUN` of het statement `STOP` (BR-34) → `Break in <regelnummer>`; programma stopt; variabelen, DATA-pointer en (sinds slice 12) positie, FOR-stack en GOSUB-stack blijven bewaard voor `CONT`. Staat het scherm in `SCREEN 2`, dan schakelt een break of runtime-fout eerst terug naar `SCREEN 0` (zoals het statement `SCREEN 0`, BR-21), zodat de melding zichtbaar is (slice 12). `Ctrl+C` is géén break-combinatie (zou de browser-copy-shortcut overschrijven); toetsenbord-break gaat via Esc.
 - **BR-14 END.** `END` beëindigt `RUN` zonder foutmelding, zonder extra tekens op het scherm; variabelen en scherm-mode blijven. `END` in direct mode heeft geen effect (cursor gaat naar nieuwe regel).
-- **BR-15 NEW.** `NEW` wist het programma én de volledige runtime-state: alle variabelen, FOR-stack, GOSUB-stack, DATA-pointer. Scherm-mode en scherm-inhoud blijven ongewijzigd; cursor blijft waar hij stond.
-- **BR-16 RUN.** `RUN` resette aan het begin van elke draai de volledige runtime-state (variabelen, FOR-stack, GOSUB-stack, DATA-pointer) en start uitvoering bij het laagste regelnummer. Scherm-mode en scherm-inhoud blijven ongewijzigd (gebruiker roept zelf `CLS` aan waar nodig).
+- **BR-15 NEW.** `NEW` wist het programma én de volledige runtime-state: alle variabelen en arrays, FOR-stack, GOSUB-stack, DATA-pointer. Scherm-mode en scherm-inhoud blijven ongewijzigd; cursor blijft waar hij stond.
+- **BR-16 RUN.** `RUN` resette aan het begin van elke draai de volledige runtime-state (variabelen en arrays, FOR-stack, GOSUB-stack, DATA-pointer) en start uitvoering bij het laagste regelnummer. Scherm-mode en scherm-inhoud blijven ongewijzigd (gebruiker roept zelf `CLS` aan waar nodig).
 - **BR-17 Case-insensitiviteit.** Statements, functies, reserved words en variabelenamen zijn case-insensitief. `LIST` normaliseert alle keywords en variabelenamen naar hoofdletters; stringliterals en REM-commentaar blijven letterlijk zoals getypt.
 - **BR-18 Numerieke functies (gedrag).**
   - `INT(x)` = grootste gehele getal ≤ x (**floor**, MSX-conform). `INT(3.7)` = 3, `INT(-3.5)` = −4. Dit is wat BR-5's `\` gebruikt.
   - `ABS(x)` = |x|.
   - `SGN(x)` = −1 (x<0), 0 (x=0), 1 (x>0).
   - `SQR(x)` = √x; `x < 0` → `Illegal function call`.
-  - `RND(x)` = pseudo-random in [0, 1). Argument `x` wordt geaccepteerd maar heeft in fase 1 geen aparte betekenis (MSX gebruikte `x` voor seed-controle; dat valt in slice-doc of uitgestelde beslissing).
+  - `RND(x)` = pseudo-random in [0, 1). Voor `x ≥ 0` het volgende getal van de reeks; voor `x < 0` zie BR-38.
+  - `EXP`, `LOG`, `SIN`, `COS`, `TAN`, `ATN`: zie BR-37.
 - **BR-20 REPL-echo (slice 1 t/m 5a; vervallen vanaf slice 5b).** _Historische regel._ Elke REPL-invoer werd geëchood als één regel `<prompt-prefix><ingetypte tekst>` naar de output. **Vervallen vanaf slice 5b**: in het cursor-input-model (BR-26) zijn de ingetypte tekens al in het grid zichtbaar terwijl ze getypt worden — de Enter-echo-regel heeft geen betekenis meer. Zie BR-26.
 - **BR-26 Cursor-input-model (slice 5b).** Er is geen `<input>`-balk meer. Een grid-cursor op (col, row) ontvangt toetsaanslagen via een `keydown`-listener op `window` en manipuleert ScreenState direct. Gedragsregels:
   - **Printbare toets** → `writeChar(code)` (BR-22: schrijven + advance + wrap + scroll). Opmaak gaat via huidige `COLOR`-waarden.
@@ -146,6 +148,25 @@
 - **BR-33 BEEP (slice 12).** `BEEP` zonder argumenten laat één toon horen van 1316 Hz, 100 ms (ADR-0013). Het programma wacht tot de toon klaar is; in directe modus verschijnt `Ok` meteen. Meerdere pieptonen klinken na elkaar. Een break tijdens de toon stopt het wachten; `CONT` gaat verder ná de `BEEP`. Geen uitvoer op het scherm. Zonder werkende audio: geen fout, wel dezelfde wachttijd.
 - **BR-34 STOP en CONT (slice 12).** `STOP` in een programma breekt af als BR-13; in directe modus doet het niets. `CONT` (directe modus) hervat bij het eerstvolgende statement, ook midden op een regel of in een `IF`-tak, zonder variabelen, DATA-pointer of scherm te resetten; een break tijdens `INPUT` hervat bij dat `INPUT`. Statements vóór `CONT` op de directe regel worden eerst uitgevoerd; wat erna staat vervalt. `CONT` geeft `Can't continue` als niets onderbroken is, als het programma normaal of met `END` eindigde of door een runtime-fout stopte, als het is gewijzigd sinds de start van de onderbroken `RUN` (regel toegevoegd, vervangen of verwijderd, `NEW`, geslaagde `LOAD`, laden uit het paneel, ook tijdens die run), of als `CONT` in een programmaregel of in een `IF` staat. Variabelen wijzigen, `LIST`, `CLS`, een fout in directe modus en een mislukte `LOAD` veranderen daar niets aan.
 - **BR-35 MSX-tekens (slice 12).** Codes 32–126 zijn ASCII; 128–255 volgen de tekenset MSX International (ADR-0014); 0–31 en 127 blijven zoals ze waren. `CHR$`, `ASC` en de bytes van `SPRITE$` gaan via deze tabel. Een teken buiten de tabel geeft bij `ASC` 63. Tekstvergelijking volgt Unicode-volgorde.
+- **BR-36 Arrays (slice 13).**
+  - **Naam.** Zoals BR-3, met dezelfde suffixen. `A(…)` en `A` zijn verschillende variabelen; `A$(…)` is een stringrij, `A(…)`, `A%(…)`, `A!(…)` en `A#(…)` zijn dezelfde getallenrij. Het type van een element volgt de naam (BR-4).
+  - **`DIM`.** `DIM naam(b1[, b2 …])[, naam(…) …]`. Elke grens is een getalexpressie die uitgevoerd wordt als `DIM` draait; de indices lopen van 0 t/m grens. Grens naar beneden afgerond (zoals `INT`). Grens < 0 → `Illegal function call`. Meer dan 1.000.000 elementen in één rij → `Out of memory`. Beginwaarde 0 of `""`. Het aantal dimensies heeft zelf geen grens.
+  - **Gebruik.** `naam(i[, j …])` mag overal waar een variabele mag, behalve als `FOR`-teller en in `INPUT`; links van `=` in een toekenning en als doel van `READ`. Indices zijn getalexpressies (tekst → `Type mismatch`), naar beneden afgerond, van links naar rechts uitgerekend.
+  - **Fouten.** Index buiten `0…grens`, of een ander aantal indices dan bij `DIM` → `Subscript out of range`. `DIM` op een rij die al bestaat (ook een automatisch aangemaakte) → `Redimensioned array`.
+  - **Automatisch aanmaken.** Eerste gebruik zonder `DIM` maakt de rij aan met grens 10 in elke dimensie, voor het aantal indices dat gebruikt wordt.
+  - **Levensduur.** Arrays leven zolang variabelen leven (BR-15, BR-16): ze blijven na het einde van een programma en na `STOP`/`CONT`, en worden gewist door `NEW` en door de start van `RUN`.
+  - **`LIST`/`SAVE`.** Geven `DIM`-regels en element-verwijzingen volledig terug (BR-17).
+- **BR-37 Wiskundefuncties (slice 13).** Hoeken in radialen; rekenen in 64-bits getallen (BR-5, afwijking van MSX-enkelvoudige precisie, zoals BR-11).
+  - `EXP(x)` = e^x. Als de uitkomst niet eindig is (x groter dan ca. 709,78) → `Overflow`. Onderloop (x zeer negatief) geeft 0.
+  - `LOG(x)` = natuurlijke logaritme; `x ≤ 0` → `Illegal function call`.
+  - `SIN(x)`, `COS(x)`, `TAN(x)`, `ATN(x)` (arctangens, uitkomst in −π/2…π/2). `TAN` geeft nabij π/2 een groot getal, geen fout.
+  - Een tekenreeks als argument → `Type mismatch`; een ander aantal argumenten → `Illegal function call` (zoals de andere functies).
+  - De wiskundefuncties van de browser zijn niet overal bit-voor-bit gelijk; de laatste cijfers kunnen tussen browsers verschillen.
+- **BR-38 Willekeurige getallen met seed (slice 13).**
+  - `RANDOMIZE n` (getalexpressie verplicht) zet de generator in een vaste beginstand die uit `n` volgt. `RND(x)` met `x < 0` doet hetzelfde met `x` en geeft dan het eerste getal van die reeks.
+  - Dezelfde seed geeft in dezelfde versie van de app dezelfde reeks; andere seeds geven andere reeksen. De reeks is **niet** dezelfde als op een echte MSX.
+  - Zonder `RANDOMIZE` of negatieve `RND` begint de generator bij het laden van de pagina met een willekeurige stand (gedrag van vóór slice 13).
+  - `NEW`, `RUN` en `CONT` laten de generator ongemoeid. `RND(0)` geeft, anders dan op een MSX, gewoon het volgende getal.
 
 ## User stories
 
@@ -538,6 +559,58 @@
 - **AC-019.6** — Given `SCREEN 2` en `SPRITE$(0)` opgebouwd uit acht `CHR$`-waarden waaronder 129, 195, 219 en 255, then zijn de patroonbytes precies die waarden. *(Regressiebewaking: de tabel mag de sprites niet veranderen.)*
 - **AC-019.7** — Given `PRINT CHR$(195)` (geen gangbaar lettertype), then bevat de schermcel het interne teken van code 195, ook bij teruglezen van de regel, en toont het DOM een teken uit U+2500–U+25FF.
 
+### US-020 — Arrays
+
+**Als** programmeur **wil ik** rijen en tabellen van getallen en tekst kunnen gebruiken **zodat** ik programma's kan schrijven die meer dan een handvol variabelen bijhouden. *(Slice 13, BR-36.)*
+
+**Acceptance criteria**
+
+- **AC-020.1** — Given `10 DIM A(3)` / `20 A(3) = 7` / `30 PRINT A(3); A(0)`, when `RUN`, then `` ` 7  0 ` ``.
+- **AC-020.2** — Given `10 DIM M(2,3)` / `20 M(2,3) = 5 : M(1,1) = 9` / `30 PRINT M(2,3); M(1,1); M(0,0); M(1,2)`, when `RUN`, then `` ` 5  9  0  0 ``.
+- **AC-020.3** — Given `10 DIM N$(2)` / `20 N$(1) = "HI"` / `30 PRINT N$(1); N$(0); "."`, when `RUN`, then `HI.`.
+- **AC-020.4** — Given `10 A = 5 : DIM A(2)` / `20 PRINT A; A(0)`, when `RUN`, then `` ` 5  0 `` (de rij en de gewone variabele zijn verschillend).
+- **AC-020.5** — Given `10 A(10) = 1 : PRINT A(10)`, when `RUN`, then `` ` 1 `` (automatisch aangemaakt met grens 10). Given `10 A(11) = 1`, then `Subscript out of range in 10`. Given `10 B(10,10) = 2 : PRINT B(10,10)`, then `` ` 2 ``.
+- **AC-020.6** — Given `10 DIM A(3)` / `20 A(4) = 1`, then `Subscript out of range in 20`; idem voor `PRINT A(-1)` en voor `PRINT A(1,1)` (ander aantal indices).
+- **AC-020.7** — Given `10 DIM A(3)` / `20 DIM A(5)`, then `Redimensioned array in 20`; idem als `A` eerst automatisch is aangemaakt (`10 A(1) = 1 : DIM A(5)`).
+- **AC-020.8** — Given `10 N = 4 : DIM A(N * 2)` / `20 A(8) = 1` / `30 A(9) = 1`, then `Subscript out of range in 30`. Given `10 DIM A(3.9)` / `20 A(3) = 1`, then geen fout (grens naar beneden afgerond).
+- **AC-020.9** — Given `DIM A(3)`, then `PRINT A("X")` → `Type mismatch`, `A(1) = "X"` → `Type mismatch`, en `PRINT A(1.9)` geeft hetzelfde als `PRINT A(1)`.
+- **AC-020.10** — Given `DIM A(-1)` → `Illegal function call`. Given `DIM A(999999)` → geen fout; `DIM B(1000000)` → `Out of memory`.
+- **AC-020.11** — Given `10 DIM A(3)` / `20 A(1) = 5`, when `RUN` en daarna direct `PRINT A(1)`, then `` ` 5 ``. Given daarna nogmaals `RUN`, then geen `Redimensioned array in 10` en direct daarna `PRINT A(1)` → `` ` 5 `` (RUN wist en het programma zet hem opnieuw). Given `NEW` en `PRINT A(1)`, then `` ` 0 ``.
+- **AC-020.12** — Given `10 DIM A(3) : A(1) = 4` / `20 STOP` / `30 PRINT A(1)`, when `RUN`, daarna direct `PRINT A(1)` en `CONT`, then `` ` 4 `` en `` ` 4 `` (STOP/CONT wissen niets).
+- **AC-020.13** — Given `10 DIM A(2), N$(1)` / `20 READ A(0), A(2), N$(1)` / `30 DATA 4, 5, "X"` / `40 PRINT A(0); A(2); N$(1)`, when `RUN`, then `` ` 4  5 X ``. Given `READ A(1)` met een tekst in `DATA` → `Type mismatch`.
+- **AC-020.14** — Given `FOR A(1) = 1 TO 2` of `INPUT A(1)`, then `Syntax error`.
+- **AC-020.15** — Given `10 A(1) = 2 : A(2) = 9 : PRINT A(A(1))`, when `RUN`, then `` ` 9 `` (index die zelf een element is).
+- **AC-020.16** — Given de regels `10 dim a(3,n),b$(2)` en `20 a(i+1,2)=b(1)`, when `LIST`, then `10 DIM A(3, N), B$(2)` en `20 A(I + 1, 2) = B(1)` (indices en `DIM`-lijst gescheiden door `, `, zoals functie-argumenten). Given dat programma `SAVE`, `NEW`, `LOAD`, then `LIST` geeft dezelfde regels. *(Herstelt ook de oude fout dat `LIST` en `SAVE` een `DIM`-regel als kale `DIM` schreven.)*
+- **AC-020.17** — Given direct `DIM A(3)` en daarna `A(2) = 4` en `PRINT A(2)`, then `` ` 4 `` (arrays werken ook in directe modus).
+
+### US-021 — Wiskundefuncties
+
+**Als** programmeur **wil ik** `EXP`, `LOG`, `SIN`, `COS`, `TAN` en `ATN` kunnen gebruiken **zodat** rekenprogramma's en simulaties mogelijk zijn. *(Slice 13, BR-37.)*
+
+**Acceptance criteria**
+
+- **AC-021.1** — `PRINT EXP(0)` → `` ` 1 ``; `PRINT LOG(1)` → `` ` 0 ``; `PRINT ABS(EXP(1) - 2.718281828459045) < 1E-12` → `-1 `; `PRINT ABS(LOG(EXP(2)) - 2) < 1E-12` → `-1 `.
+- **AC-021.2** — `PRINT EXP(710)` → `Overflow`; `PRINT EXP(-1000)` → `` ` 0 ``; `PRINT EXP(709)` geeft een eindig getal.
+- **AC-021.3** — `PRINT LOG(0)` en `PRINT LOG(-1)` → `Illegal function call`.
+- **AC-021.4** — `PRINT SIN(0)` → `` ` 0 ``; `PRINT COS(0)` → `` ` 1 ``; `PRINT ABS(SIN(1.5707963267948966) - 1) < 1E-12` → `-1 `; `PRINT ABS(ATN(1) * 4 - 3.141592653589793) < 1E-12` → `-1 `; `PRINT ABS(TAN(0.7853981633974483) - 1) < 1E-12` → `-1 `.
+- **AC-021.5** — `PRINT EXP("A")` → `Type mismatch`; `PRINT EXP(1, 2)` → `Illegal function call`.
+- **AC-021.6** — `EXP = 3` en `LOG = 3` → `Syntax error` (gereserveerde woorden, BR-3).
+- **AC-021.7** — Given `10 print exp(log(2)) + sin(1) * cos(1) - tan(1) / atn(1)`, when `LIST`, then `10 PRINT EXP(LOG(2)) + SIN(1) * COS(1) - TAN(1) / ATN(1)`.
+
+### US-022 — Willekeurige getallen met seed
+
+**Als** programmeur **wil ik** de generator van `RND` kunnen vastzetten **zodat** een programma bij elke run dezelfde getallen gebruikt, bijvoorbeeld om resultaten te vergelijken. *(Slice 13, BR-38.)*
+
+**Acceptance criteria**
+
+- **AC-022.1** — Given `RANDOMIZE 7 : A = RND(1) : RANDOMIZE 7 : B = RND(1) : PRINT A = B`, then `-1 `.
+- **AC-022.2** — Given `RANDOMIZE 1 : A = RND(1) : RANDOMIZE 2 : B = RND(1) : PRINT A <> B`, then `-1 `.
+- **AC-022.3** — Given een programma dat na `RANDOMIZE 7` vijf keer `RND(1)` afdrukt, when het twee keer na een nieuwe `RANDOMIZE 7` draait, then is de uitvoer identiek, elk getal ligt in `[0, 1)` en de vijf getallen zijn niet allemaal gelijk.
+- **AC-022.4** — Given `A = RND(-3) : B = RND(-3) : PRINT A = B`, then `-1 `. Given `X = RND(-3) : Y = RND(1) : X2 = RND(-3) : Y2 = RND(1) : PRINT Y = Y2`, then `-1 `. Given `RND(-3) <> RND(-4)`, then `-1 `.
+- **AC-022.5** — Given `RANDOMIZE 7` in directe modus, when daarna een programma `10 PRINT RND(1)` draait, en nogmaals `RANDOMIZE 7` en `RUN`, then is de uitvoer gelijk (`RUN` zet de generator niet terug, `NEW` ook niet).
+- **AC-022.6** — `RANDOMIZE` zonder argument → `Syntax error`; `RANDOMIZE "A"` → `Type mismatch`; `RANDOMIZE 1.5` en `RANDOMIZE -2` zijn geldig.
+- **AC-022.7** — Given drie keer `PRINT RND(1)` zonder `RANDOMIZE`, then blijft AC-010.19 gelden. Given `RANDOMIZE 7`, then `RND(0)` geeft het volgende getal en geen fout.
+
 ## Edge cases over stories heen
 
 - **Oneindige lus:** altijd te stoppen met `[STOP]`/Esc (US-010 AC-010.4).
@@ -546,6 +619,7 @@
 - **Case bij namen:** `Hello`, `HELLO`, `hello` refereren naar dezelfde variabele; `LIST` normaliseert naar hoofdletters (BR-17).
 - **Lege strings in `DATA`:** `DATA ""` is een geldige lege string.
 - **Numerieke precisie:** intern 64-bits float; afgedrukte representatie volgt BR-11.
+- **Rekenoverloop:** buiten `EXP` (BR-37) geeft een te groot resultaat nog geen fout maar `Infinity`; dat is bestaand gedrag en valt buiten slice 13.
 
 ## Bijlage A — Gereserveerde woorden
 
@@ -553,11 +627,11 @@ Syntactisch gereserveerd; mogen niet als variabelenaam voorkomen.
 
 **In scope fase 1** (BR of AC bestaat):
 
-`PRINT`, `LET`, `INPUT`, `IF`, `THEN`, `ELSE`, `GOTO`, `GOSUB`, `RETURN`, `FOR`, `TO`, `STEP`, `NEXT`, `END`, `REM`, `DIM`, `DATA`, `READ`, `RESTORE`, `AND`, `OR`, `NOT`, `XOR`, `MOD`, `CLS`, `LOCATE`, `COLOR`, `SCREEN`, `RUN`, `LIST`, `NEW`, `SAVE`, `LOAD`, `CSAVE`, `CLOAD`, `ABS`, `INT`, `RND`, `LEFT$`, `RIGHT$`, `MID$`, `LEN`, `STR$`, `VAL`, `CHR$`, `ASC`, `SGN`, `SQR`, `PSET`, `PRESET`, `LINE`, `CIRCLE`, `PAINT`, `INKEY$`, `SPRITE$`, `PUT`, `SPRITE`, `STICK`, `STRIG`, `BEEP`, `STOP`, `CONT`.
+`PRINT`, `LET`, `INPUT`, `IF`, `THEN`, `ELSE`, `GOTO`, `GOSUB`, `RETURN`, `FOR`, `TO`, `STEP`, `NEXT`, `END`, `REM`, `DIM`, `DATA`, `READ`, `RESTORE`, `AND`, `OR`, `NOT`, `XOR`, `MOD`, `CLS`, `LOCATE`, `COLOR`, `SCREEN`, `RUN`, `LIST`, `NEW`, `SAVE`, `LOAD`, `CSAVE`, `CLOAD`, `ABS`, `INT`, `RND`, `LEFT$`, `RIGHT$`, `MID$`, `LEN`, `STR$`, `VAL`, `CHR$`, `ASC`, `SGN`, `SQR`, `PSET`, `PRESET`, `LINE`, `CIRCLE`, `PAINT`, `INKEY$`, `SPRITE$`, `PUT`, `SPRITE`, `STICK`, `STRIG`, `BEEP`, `STOP`, `CONT`, `EXP`, `LOG`, `SIN`, `COS`, `TAN`, `ATN`, `RANDOMIZE`.
 
 **Gereserveerd voor latere slices** (geen gedrag in fase 1; opname voorkomt naamconflicten met variabelen wanneer listings uit latere slices worden teruggeladen):
 
-`WHILE`, `WEND`, `TAB`, `SPC`, `USING`, `SIN`, `COS`, `TAN`.
+`WHILE`, `WEND`, `TAB`, `SPC`, `USING`.
 
 ## Bijlage B — Foutmeldingen
 
@@ -576,6 +650,9 @@ Runtime- en syntax-foutmeldingen die deze spec gebruikt. Exact zoals geschreven 
 - `Out of memory`
 - `Break`
 - `Can't continue`
+- `Subscript out of range`
+- `Redimensioned array`
+- `Overflow`
 - `?Redo from start` — INPUT-herinvoer; krijgt géén `in <regelnummer>`-suffix, ook in programmamodus niet.
 
 ## Gesloten vragen
@@ -610,7 +687,7 @@ Beantwoord in dialoog op 2026-12-07 (vragen uit `00-product.md`):
 - **`LIST`-bereik (gesloten):** *Slice-3-doc `03-programmamodus` (2026-12-09)* legt vast: volledige MSX-set wordt ondersteund — `LIST`, `LIST N`, `LIST N-`, `LIST -M`, `LIST N-M`. Een range buiten [0, 65529] of waarin `N > M` → `Syntax error`.
 - **PRINT-formattering van E-notatie (gesloten):** *Slice-2-doc `02-directe-modus-compleet` (2026-12-09)* zet vast: drempels `|x| ≥ 1E+15` of (x ≠ 0 en `|x| < 1E-04`); vorm `1E+08` (explicit sign, minimaal 2-cijferig exponent); leading dot (`.5` ipv `0.5`); IEEE 754 doubles met tot 15 significante cijfers (modern, geen MSX-single-precision afronding — afwijking van MSX1 bewust). Aanvankelijke BR-11-placeholder-regel voor `PRINT 1E10` is daarmee vervangen door de werkelijke drempel.
 - **Bevestigings-prompt na `SAVE`:** AC-007.1 noemt `` `Ok` `` als MSX-prompt; of we deze prompt na elke directe-modus-regel tonen, en wat de exacte spelling is (`Ok`/`OK`/`Ready`). *Beslissing slice-1-doc (2026-12-08):* slice 1 toont géén `Ok` na directe-modus-regels; de algehele beslissing + exacte spelling schuift door naar het slice-doc van slice 3 (programmamodus + besturing) of slice 6 (SAVE/CSAVE).
-- **`RND`-seed:** MSX gebruikte het argument van `RND` voor seed-controle (negatief = seed). Fase 1 negeert dit; of we later een deterministische seed-modus toevoegen is open.
+- **`RND`-seed (gesloten):** slice 13 voegt `RANDOMIZE` en `RND` met negatief argument toe (US-022, BR-38).
 - **Niet-ASCII / MSX-karakterset (gesloten):** slice 12 voegt de tekens 128–255 toe (BR-35, ADR-0014).
 - **UI-strings bij `.BAS`-fouten (AC-009.3, AC-009.4) en leeg-paneel-melding (AC-008.4):** exacte tekst valt in het slice-doc van de betreffende slice.
 
