@@ -46,6 +46,15 @@ describe('rng (BR-38, ADR-0016)', () => {
     }
   });
 
+  it('ook als het ruwe getal 0 is, blijft de uitkomst boven 0', () => {
+    // De gevouwen toestand 2463401483 (hi = 0, lo = die waarde) geeft als eerste ruwe uitkomst 0.
+    const seed = new Float64Array(new Uint32Array([2463401483, 0]).buffer)[0] as number;
+    expect(Number.isFinite(seed)).toBe(true);
+    const first = createRng(seed).next();
+    expect(first).toBeGreaterThan(0);
+    expect(first).toBeLessThan(1e-9);
+  });
+
   it('een generator zonder seed begint elke keer ergens anders', () => {
     const firsts = new Set(Array.from({ length: 10 }, () => createRng().next()));
     expect(firsts.size).toBeGreaterThan(1);

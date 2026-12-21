@@ -122,9 +122,9 @@ describe('parser - programmamodus (slice 3)', () => {
     if (r.kind !== 'ProgramLine') throw new Error('x');
     const s = r.stmts[0];
     if (s?.kind !== 'Dim') throw new Error('geen Dim');
-    expect(s.decls.map((d) => [d.name, d.key, d.isString, d.bounds.length])).toEqual([
-      ['A', 'A', false, 1],
-      ['B$', 'B$', true, 2],
+    expect(s.decls.map((d) => [d.name, d.key, d.bounds.length])).toEqual([
+      ['A', 'A', 1],
+      ['B$', 'B$', 2],
     ]);
   });
 
@@ -137,7 +137,6 @@ describe('parser - programmamodus (slice 3)', () => {
       kind: 'ArrayRef',
       name: 'A%',
       key: 'A',
-      isString: false,
     });
   });
 

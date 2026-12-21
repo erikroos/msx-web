@@ -28,7 +28,7 @@ export type Expr =
   | { kind: 'StringLit'; value: string }
   | { kind: 'VarRef'; name: string; isString: boolean }
   /** `name` zoals getypt (voor LIST), `key` zonder `%`, `!`, `#` (ADR-0016). */
-  | { kind: 'ArrayRef'; name: string; key: string; isString: boolean; indices: Expr[] }
+  | { kind: 'ArrayRef'; name: string; key: string; indices: Expr[] }
   | { kind: 'UnaryOp'; op: UnaryOp; operand: Expr }
   | { kind: 'BinOp'; op: BinaryOp; left: Expr; right: Expr }
   | { kind: 'Call'; fn: string; args: Expr[] }
@@ -55,7 +55,6 @@ export interface InputVar {
 export interface DimDecl {
   name: string;
   key: string;
-  isString: boolean;
   bounds: Expr[];
 }
 
@@ -68,7 +67,6 @@ export type Stmt =
       kind: 'AssignElem';
       name: string;
       key: string;
-      isString: boolean;
       indices: Expr[];
       expr: Expr;
     }
@@ -658,7 +656,7 @@ export function parse(tokens: Token[]): ParseResult {
     const expr = parseExpr(1);
     if (indices === null) return { kind: 'Assign', name: nameTok.name, isString, expr };
     const key = variableKey(nameTok.name);
-    return { kind: 'AssignElem', name: nameTok.name, key, isString, indices, expr };
+    return { kind: 'AssignElem', name: nameTok.name, key, indices, expr };
   }
 
   function isOpen(): boolean {
@@ -839,7 +837,6 @@ export function parse(tokens: Token[]): ParseResult {
       decls.push({
         name: nameTok.name,
         key: variableKey(nameTok.name),
-        isString: nameTok.name.endsWith('$'),
         bounds: parseIndices(),
       });
       if (peek().kind === 'OP' && (peek() as { op: string }).op === ',') {
@@ -958,7 +955,6 @@ export function parse(tokens: Token[]): ParseResult {
           kind: 'ArrayRef',
           name: t.name,
           key: variableKey(t.name),
-          isString,
           indices: parseIndices(),
         };
       }

@@ -1,6 +1,6 @@
 # Slice 13 — Arrays, wiskundefuncties en seedbare `RND`
 
-> **Status: in uitvoering** (2026-12-21). Spec-review verwerkt (zie onderaan). Gebruikers-akkoord op dit document, de 17 aannames en ADR-0016 (2026-12-21).
+> **Status: gebouwd en gereviewd, lokaal gecommit** (2026-12-21); nog niet gepusht. Spec-review verwerkt (zie onderaan). Gebruikers-akkoord op dit document, de 17 aannames en ADR-0016 (2026-12-21).
 
 ## Doel
 
@@ -29,13 +29,13 @@ Eén slice, drie delen, elk met eigen rode tests, handmatige check en commit:
 
 | Deel | Inhoud | AC's |
 |---|---|---|
-| 13a | Arrays: `DIM`, elementen lezen en schrijven, `READ`, `LIST`/`SAVE`, wissen bij `NEW`/`RUN` | AC-020.1–.21 |
+| 13a | Arrays: `DIM`, elementen lezen en schrijven, `READ`, `LIST`/`SAVE`, wissen bij `NEW`/`RUN` | AC-020.1–.22 |
 | 13b | `EXP`, `LOG`, `SIN`, `COS`, `TAN`, `ATN` | AC-021.1–.8 |
 | 13c | `RANDOMIZE`, `RND(-x)`, seedbare generator | AC-022.1–.9 |
 
 ## Acceptance criteria (uit fase 1, hier afvinken)
 
-- [x] AC-020.1–.21 (13a) — `tests/interpreter/runtime.us-020.spec.ts`, `arrays.spec.ts`, `parser.program.spec.ts`, `serializer.spec.ts`
+- [x] AC-020.1–.22 (13a) — `tests/interpreter/runtime.us-020.spec.ts`, `arrays.spec.ts`, `parser.program.spec.ts`, `serializer.spec.ts`
 - [x] AC-021.1–.8 (13b) — `tests/interpreter/runtime.us-021.spec.ts`, `functions.spec.ts`
 - [x] AC-022.1–.9 (13c) — `tests/interpreter/runtime.us-022.spec.ts`, `rng.spec.ts`
 
@@ -77,7 +77,7 @@ Eén slice, drie delen, elk met eigen rode tests, handmatige check en commit:
 
 0. **Eerst de spec:** gedaan (zie Triage en Spec-review). Nog te doen na akkoord: ADR-0016 op `geaccepteerd`.
 1. **13a — arrays.** Rode tests eerst:
-   - `src/interpreter/arrays.ts`: `ArrayStore` (`dim`, `get`, `set`, `clear`, `has`), platte opslag (`Float64Array` voor getallen), grenzen, plafonds.
+   - `src/interpreter/arrays.ts`: `ArrayStore` (`dim`, `access`, `clear`) en `ArrayVar` (`offset`, `get`, `set`), platte opslag (`Float64Array` voor getallen), grenzen, plafonds.
    - `variableKey(name)` als gedeelde functie voor gewone variabelen en arrays (ADR-0016).
    - Lexer/parser: `ArrayRef` als uitdrukking (naam + sleutel + indices), element als toekenningsdoel (ook na `LET`), `Dim` als lijst `{name, key, isString, bounds}` zonder kale vorm, element als `READ`-doel. `INPUT`/`FOR` weigeren een element.
    - Runtime: `evaluate` krijgt een contextobject `{ variables, arrays, inputs, rng }` (nu losse argumenten); `readInto` neemt doelen met indices; `Dim` uitvoeren — in de scheduler loopt `Dim` al via `executeInline`, in `runtime.ts` is het nu een no-op.
@@ -111,14 +111,14 @@ Tests komen eerst en draaien eerst rood. Een nieuwe test die meteen groen is, wo
 
 ## Done wanneer
 
-- [ ] Spec-review door een tweede agent op dit slice-doc, uitkomst hieronder vastgelegd.
-- [ ] Gebruikers-akkoord op dit document, de aannames en ADR-0016.
-- [ ] Alle tests groen en Biome schoon.
-- [ ] Alle acceptance criteria hierboven afgevinkt.
-- [ ] Handmatige check gedaan, vóór de slice groen gemeld wordt.
-- [ ] Code review gedaan (spec in de hand); fixes eerst in de spec, dan in de code.
-- [ ] README bijgewerkt.
-- [ ] Commits met slice-nummer en story-ID's.
+- [x] Spec-review door een tweede agent op dit slice-doc, uitkomst hieronder vastgelegd.
+- [x] Gebruikers-akkoord op dit document, de aannames en ADR-0016.
+- [x] Alle tests groen en Biome schoon.
+- [x] Alle acceptance criteria hierboven afgevinkt.
+- [x] Handmatige check gedaan, vóór de slice groen gemeld wordt.
+- [x] Code review gedaan (spec in de hand); fixes eerst in de spec, dan in de code.
+- [x] README bijgewerkt.
+- [x] Commits met slice-nummer en story-ID's.
 
 ## Werkwijze
 
@@ -160,4 +160,22 @@ Verse general-purpose subagent, zonder de redeneringen van de schrijver. Het rap
 
 ## Code review
 
-<!-- in te vullen na de review -->
+Fresh subagent, met de spec in de hand, over `fd267a1..HEAD` (inclusief README). Geen blokkerende fouten. Het rapport is een claim: ik heb de punten zelf nagelopen (code gelezen en mutaties gedraaid) en daarna spec-eerst verwerkt.
+
+| # | Bevinding | Ernst | Afhandeling |
+|---|-----------|-------|-------------|
+| 1 | De volgorde van `READ A(9)` (eerst index, dan item) werd door geen test bewaakt | belangrijk | Bevestigd met mutatie (item vóór index: alles groen). AC-020.22 in BR-36/spec, test erbij; mutatie is nu rood |
+| 2 | Suffixregel stond twee keer (`variableKey` en `Variables.normalize`) | klein | `normalize` leunt nu op `variableKey` |
+| 3 | Aantal indices op twee plekken gecontroleerd (`ArrayStore.access` en `ArrayVar.offset`) | klein | *Bewust níet*: `ArrayVar` is een eigen eenheid met eigen unit-test; de tweede controle kost niets en beschermt tegen een rechtstreekse aanroep |
+| 4 | `isString` op `ArrayRef`, `AssignElem`, `DimDecl` werd door niemand gelezen | klein | Bevestigd met grep; weggehaald (ook uit de parser-tests). `Assign.isString` was al zo en blijft |
+| 5a | `(n + 0.5)` in de generator werd niet afgedwongen | klein | Bevestigd met mutatie. Test met een seed die ruwe uitvoer 0 geeft (gevouwen toestand 2463401483) |
+| 5b | `DIM`-lijst van links naar rechts ongetest | klein | Bevestigd met mutatie. Test toegevoegd onder AC-020.21 (`DIM A(3), B(A(1))`) |
+| 6 | `RND(NaN)` gaf een getal, `RANDOMIZE NaN` een fout | klein | BR-38 aangevuld (ook `NaN` is een foute seed); `RND` gebruikt `!(x >= 0)`; test onder AC-022.8 |
+| 7 | `DIM C(-.5)` is geldig (rondt af tot 0) maar BR-36 zei alleen "< 0" | klein | BR-36 aangevuld, test toegevoegd |
+| 8 | README: afronden stond onder "anders dan MSX" zonder dat het gecontroleerd is; `RUN` zet de seed niet terug; `RND(0)`, negatieve index en `INPUT A(1)` ontbraken; `Infinity` te ruim | klein | README aangepast |
+| 9 | `ArrayVar`-vorm in `02-technical.md` en `ArrayStore.has` in dit doc klopten niet met de code | klein | Beide bijgewerkt; ADR-0016 noemt alleen `dims`/`data` als schets (niet gewijzigd) |
+| 10 | `?debug=1`-paneel toont geen arrays | klein | *Bewust níet*: het toont alleen `variables.snapshot()`, een debughulp buiten de criteria. Genoteerd als beperking |
+| 11 | Kaal `{ … }`-blok in de race-test | klein | Opgeruimd |
+| 12 | Variabelen met een naam als `EXP` of `RANDOMIZE` geven nu `Syntax error`; oude tapes met zo'n variabele laden niet | klein | Zelfde soort gevolg als bij `RND` vroeger; in README genoteerd, geen aparte maatregel |
+
+Bevestigd goed door de reviewer: randgevallen van indices en grenzen, wissen bij `NEW`/`RUN` en niet bij `CONT`/`LOAD`, `LIST`/`SAVE`/`LOAD`-rondreis, regressies rond `RND`, prestaties (een lus met `A(500)=I` is even snel als zonder array: de pauze elke 1000 statements is de beperking), geheugen bij 4 miljoen elementen (geen probleem).

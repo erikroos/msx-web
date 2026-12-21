@@ -636,7 +636,7 @@ function evaluate(expr: Expr, ctx: EvalCtx): number | string {
       if (expr.args.length !== 1) throw illegalFunctionCall();
       const x = evaluate(expr.args[0] as Expr, ctx);
       if (typeof x !== 'number') throw typeMismatch();
-      if (x < 0) seedRng(ctx.rng, x);
+      if (!(x >= 0)) seedRng(ctx.rng, x); // negatief of NaN: een seed, en NaN is geen geldige (BR-38)
       return ctx.rng.next();
     }
     case 'Call':

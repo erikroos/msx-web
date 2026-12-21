@@ -133,6 +133,18 @@ describe('US-022 — RANDOMIZE en seedbare RND (BR-38)', () => {
     expect(new Set(three).size).toBeGreaterThanOrEqual(2);
   });
 
+  it('AC-022.8: RND met een argument dat geen getal is (NaN) is een fout', async () => {
+    const { enter, take } = setup();
+    await enter('PRINT RND((-8)^(1/3))');
+    await enter('PRINT RND(-1E999)');
+    await enter('RANDOMIZE (-8)^(1/3)');
+    expect(take()).toEqual([
+      'Illegal function call',
+      'Illegal function call',
+      'Illegal function call',
+    ]);
+  });
+
   it('RND met tekst of meer argumenten', async () => {
     const { enter, take } = setup();
     await enter('PRINT RND("A")');

@@ -16,8 +16,9 @@ van `recepten-app`.
   gangbare reken- en tekstfuncties, `STOP`/`CONT`.
 - **Arrays en rekenen:** `DIM` met getallen en tekst in een of meer dimensies
   (`A(I, J)`), `EXP`, `LOG`, `SIN`, `COS`, `TAN`, `ATN`, en `RND` die je kunt
-  vastzetten met `RANDOMIZE 7` of `RND(-7)`, zodat een programma steeds
-  dezelfde getallen krijgt.
+  vastzetten met `RANDOMIZE 7` of `RND(-7)`. Zet die regel in het programma
+  zelf: `RUN`, `NEW` en `CONT` laten de generator ongemoeid, dus twee keer
+  `RUN` geeft anders andere getallen.
 - **Scherm:** tekstmodus `SCREEN 0` en `1` met de MSX-kleuren (`CLS`, `LOCATE`,
   `COLOR`) en de MSX-tekens 128–255 via `CHR$`.
 - **Graphics:** `SCREEN 2` met `PSET`, `PRESET`, `LINE`, `CIRCLE`, `PAINT` en
@@ -46,13 +47,21 @@ van `recepten-app`.
 Dit is geen hardware-emulator, en ook geen volledige MSX-BASIC. In elk geval:
 
 - `LOCATE` telt vanaf 1, niet vanaf 0.
-- Indices van arrays worden afgerond, en een array heeft hooguit 1.000.000
-  elementen (alle arrays samen 4.000.000).
+- Indices en grenzen van arrays worden afgerond (of een echte MSX dat ook doet,
+  is niet gecontroleerd); een negatieve index geeft `Subscript out of range`.
+  Een array heeft hooguit 1.000.000 elementen (alle arrays samen 4.000.000).
+  `INPUT A(1)` en `FOR A(1) = …` werken niet: een element kan alleen via
+  `READ` of een toewijzing een waarde krijgen.
+- `RND(0)` geeft het volgende getal van de reeks.
 - `RANDOMIZE` heeft altijd een getal nodig. `RANDOMIZE TIME` zaait elke keer
   met 0, want `TIME` bestaat niet en is dus een gewone variabele. De reeksen
   van `RND` zijn niet dezelfde als op een echte MSX.
 - Rekenen gebeurt met 64-bits getallen; `EXP` geeft `Overflow` bij een te
-  groot resultaat, andere berekeningen geven dan `Infinity`.
+  groot resultaat; een te grote vermenigvuldiging of macht geeft `Infinity`
+  (`1/0` geeft wel `Division by 0`).
+- Variabelen die `EXP`, `LOG`, `SIN`, `COS`, `TAN`, `ATN` of `RANDOMIZE`
+  heten, kunnen niet meer: dat zijn gereserveerde woorden. Een eerder
+  opgeslagen programma dat zo'n naam gebruikt, laadt niet meer.
 - Na `THEN` en `ELSE` staat een statement: `THEN GOTO 100`, niet `THEN 100`.
 - Geluid is alleen `BEEP`; geen `PLAY` of `SOUND`.
 - Geen `.CAS`-images en geen getokeniseerde `.BAS`-bestanden.

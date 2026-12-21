@@ -232,4 +232,23 @@ describe('US-020 — Arrays (BR-36)', () => {
     await enter('DIM A(5)');
     expect(take()).toEqual([' 4 ', 'Redimensioned array']);
   });
+
+  it('AC-020.21: de rijen van een DIM-lijst ontstaan van links naar rechts', async () => {
+    expect(await run('10 DIM A(3), B(A(1))', '20 PRINT "OK"')).toEqual(['OK']);
+  });
+
+  it('AC-020.21: een grens die tot 0 afrondt is geldig', async () => {
+    expect(await run('10 DIM C(-.5)', '20 C(0) = 3 : PRINT C(0)')).toEqual([' 3 ']);
+  });
+
+  it('AC-020.22: bij READ eerst de indices, dan het item', async () => {
+    expect(await run('10 DIM A(3)', '20 READ A(9)', '30 DATA "X"')).toEqual([
+      'Subscript out of range in 20',
+    ]);
+    expect(await run('10 DIM A(3)', '20 READ A(9)')).toEqual(['Subscript out of range in 20']);
+    expect(await run('10 DIM A(3)', '20 READ A(1)')).toEqual(['Out of DATA in 20']);
+    expect(await run('10 DIM A(3)', '20 READ A(1)', '30 DATA "X"')).toEqual([
+      'Type mismatch in 20',
+    ]);
+  });
 });
