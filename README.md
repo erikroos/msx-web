@@ -14,6 +14,10 @@ van `recepten-app`.
 - **MSX-BASIC (een subset)**, in directe modus en als programma met
   regelnummers: `PRINT`, `INPUT`, `IF`, `FOR`, `GOSUB`, `DATA`/`READ`, de
   gangbare reken- en tekstfuncties, `STOP`/`CONT`.
+- **Arrays en rekenen:** `DIM` met getallen en tekst in een of meer dimensies
+  (`A(I, J)`), `EXP`, `LOG`, `SIN`, `COS`, `TAN`, `ATN`, en `RND` die je kunt
+  vastzetten met `RANDOMIZE 7` of `RND(-7)`, zodat een programma steeds
+  dezelfde getallen krijgt.
 - **Scherm:** tekstmodus `SCREEN 0` en `1` met de MSX-kleuren (`CLS`, `LOCATE`,
   `COLOR`) en de MSX-tekens 128–255 via `CHR$`.
 - **Graphics:** `SCREEN 2` met `PSET`, `PRESET`, `LINE`, `CIRCLE`, `PAINT` en
@@ -42,7 +46,13 @@ van `recepten-app`.
 Dit is geen hardware-emulator, en ook geen volledige MSX-BASIC. In elk geval:
 
 - `LOCATE` telt vanaf 1, niet vanaf 0.
-- Arrays werken niet (`DIM` wordt wel geaccepteerd).
+- Indices van arrays worden afgerond, en een array heeft hooguit 1.000.000
+  elementen (alle arrays samen 4.000.000).
+- `RANDOMIZE` heeft altijd een getal nodig. `RANDOMIZE TIME` zaait elke keer
+  met 0, want `TIME` bestaat niet en is dus een gewone variabele. De reeksen
+  van `RND` zijn niet dezelfde als op een echte MSX.
+- Rekenen gebeurt met 64-bits getallen; `EXP` geeft `Overflow` bij een te
+  groot resultaat, andere berekeningen geven dan `Infinity`.
 - Na `THEN` en `ELSE` staat een statement: `THEN GOTO 100`, niet `THEN 100`.
 - Geluid is alleen `BEEP`; geen `PLAY` of `SOUND`.
 - Geen `.CAS`-images en geen getokeniseerde `.BAS`-bestanden.
@@ -51,8 +61,9 @@ De volledige afbakening staat in [`specs/00-product.md`](specs/00-product.md).
 
 ## Status
 
-Slices 1–9, 11 en 12 zijn gebouwd (laatste: joystick, `BEEP`, `STOP`/`CONT`
-en de MSX-tekens, 2026-12-20). Slice 10 is opgegaan in slice 12.
+Slices 1–9, 11, 12 en 13 zijn gebouwd (laatste: arrays, wiskundefuncties en
+`RANDOMIZE`, 2026-12-21). Slice 10 is opgegaan in slice 12. Slice 14, een kleine
+GPT in BASIC als voorbeeld-listing, staat gepland.
 
 ## Project-aanpak
 
