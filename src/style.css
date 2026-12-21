@@ -27,24 +27,25 @@ body {
   color: #ffffff;
 }
 
+/* Pagina-lay-out. Smal: scherm boven, datarecorder eronder. Breed (≥ 62 rem):
+   datarecorder rechts naast het scherm (06b, tweede correctie 2026-12-21).
+   De scherm-kolom is minimaal 28 rem, zodat het scherm nooit onder zijn
+   natuurlijke breedte wordt samengedrukt (reden van de eerste correctie). */
 #layout {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  /* Geen align-items: start — dat zou #app tot zijn inhoudsbreedte laten
-     krimpen. Default 'stretch' geeft #app en #library-panel ieder hun eigen
-     max-width (80ch). */
+  max-width: 80ch;
+  margin: 0 auto;
 }
 
 #app {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  max-width: 80ch;
+  min-width: 0;
 }
 
-/* Datarecorderpaneel (slice 6b) — onder het scherm zodat het scherm zijn
-   volle breedte houdt. */
 #library-panel {
   box-sizing: border-box;
   background: #1a1a1a;
@@ -54,7 +55,24 @@ body {
   font-family: ui-monospace, Menlo, Consolas, monospace;
   color: #ddd;
   width: 100%;
-  max-width: 80ch;
+}
+
+@media (min-width: 62rem) {
+  #layout {
+    display: grid;
+    grid-template-columns: minmax(28rem, 80ch) 22rem;
+    align-items: start;
+    max-width: none;
+    justify-content: center;
+  }
+
+  /* Blijft in beeld en scrolt zelf bij een lange lijst. */
+  #library-panel {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem - 2px);
+    overflow-y: auto;
+  }
 }
 
 #library-panel h2 {
@@ -75,8 +93,8 @@ body {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
   gap: 0.25rem;
 }
 
