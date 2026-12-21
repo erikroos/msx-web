@@ -1,10 +1,10 @@
-# Slice 14 — MGPT: een kleine GPT in BASIC (voorbeeld-listing)
+# Slice 14 — MSXGPT: een kleine GPT in BASIC (voorbeeld-listing)
 
 > **Status: concept-r2** (2026-12-21). Spec-review verwerkt (zie onderaan). Code start pas na akkoord van de gebruiker op dit document, inclusief de aannames.
 
 ## Doel
 
-In de datarecorder staat een voorbeeld-listing `MGPT`: een taalmodel met 792 parameters, geschreven in MSX-BASIC, dat in de browser traint op 64 Nederlandse voornamen en daarna nieuwe, verzonnen namen bedenkt. De backpropagation staat uitgeschreven in de listing; er is geen bibliotheek. Een TypeScript-referentie in de tests en een controle met eindige differenties bewijzen dat de gradiënten in BASIC kloppen.
+In de datarecorder staat een voorbeeld-listing `MSXGPT`: een taalmodel met 792 parameters, geschreven in MSX-BASIC, dat in de browser traint op 64 Nederlandse voornamen en daarna nieuwe, verzonnen namen bedenkt. De backpropagation staat uitgeschreven in de listing; er is geen bibliotheek. Een TypeScript-referentie in de tests en een controle met eindige differenties bewijzen dat de gradiënten in BASIC kloppen.
 
 De aanleiding is een idee van collega's van de gebruiker (een "MicroGPT" in MSX-BASIC). Ik heb van hun werk alleen een beschrijving gezien en schrijf alles zelf. Slice 13 heeft de taal daarvoor klaargemaakt (arrays, `EXP`, `LOG`, `COS`, `RANDOMIZE`).
 
@@ -12,7 +12,7 @@ De aanleiding is een idee van collega's van de gebruiker (een "MicroGPT" in MSX-
 
 - **Fase 0:** nee. `00-product.md` noemt onder *In scope*: "Kleine datarecorder met voorbeeld-listings, eigen werk of expliciet vrij…". Dit is eigen werk. Er komt geen taalfeature bij.
 - **Fase 1:** geen nieuwe story of business rule, zoals bij slice 11. US-011 (AC-011.1, .2, .5) dekt de listing als entry. De criteria van deze slice (`AC-S14.x`) gelden alleen voor deze listing en horen in dit doc, niet in `01-functional.md`.
-- **Fase 2:** geen nieuwe techniekkeuze, dus geen ADR. Wel krijgt het boomoverzicht in `02-technical.md` twee regels erbij (`src/storage/examples/mgpt.bas`, `tests/reference/`; aanname 11). De scheduler blijft zoals hij is (ADR-0005, ADR-0016 *Gevolgen*). Blijkt dat na meting niet houdbaar, dan stop ik en leg ik het voor (aanname 8).
+- **Fase 2:** geen nieuwe techniekkeuze, dus geen ADR. Wel krijgt het boomoverzicht in `02-technical.md` twee regels erbij (`src/storage/examples/msxgpt.bas`, `tests/reference/`; aanname 11). De scheduler blijft zoals hij is (ADR-0005, ADR-0016 *Gevolgen*). Blijkt dat na meting niet houdbaar, dan stop ik en leg ik het voor (aanname 8).
 - **Fase 3:** `03-plan.md` rij 14 verwijst naar dit doc; de kop van het plan noemt slice 14 nu "concept".
 
 ## Wat de spec zegt (geciteerd)
@@ -82,7 +82,7 @@ Voordat ik aannames deed, heb ik hetzelfde model eenmalig in TypeScript gebouwd 
 
 Bij afvinken: noem de test(s) en "handmatig" waar het ook in de browser is nagelopen.
 
-- [ ] **AC-S14.1** — `MGPT` staat in het datarecorderpaneel onder "Voorbeelden" met `eigen werk · public domain`. `LOAD "CAS:MGPT"` en `LIST` tonen alle regels. De bron is geschreven in de vorm die `LIST` teruggeeft (`.02` en niet `0.02`, `1E-08`, spaties rond operatoren) en de test toetst op **tekstgelijkheid** tussen bron en `LIST`. Elke regel is ≤ 255 tekens en het bestand ≤ 64 KB, gemeten in die vorm. *(Uitbreiding van `examples-source.spec.ts`.)*
+- [ ] **AC-S14.1** — `MSXGPT` staat in het datarecorderpaneel onder "Voorbeelden" met `eigen werk · public domain`. `LOAD "CAS:MSXGPT"` en `LIST` tonen alle regels. De bron is geschreven in de vorm die `LIST` teruggeeft (`.02` en niet `0.02`, `1E-08`, spaties rond operatoren) en de test toetst op **tekstgelijkheid** tussen bron en `LIST`. Elke regel is ≤ 255 tekens en het bestand ≤ 64 KB, gemeten in die vorm. *(Uitbreiding van `examples-source.spec.ts`.)*
 - [ ] **AC-S14.2** — De `DATA`-regels bevatten precies 64 verschillende namen, alleen hoofdletters A–Z, 2 tot 7 letters, tussen aanhalingstekens. De listing leest ze in `NM$(0…63)`; na het inlezen is `NM$(63)` de laatste naam uit `DATA` en geen enkele is leeg. *(Test leest de `DATA`-regels uit de listing en laat het inlezen draaien.)*
 - [ ] **AC-S14.3** — Na de initialisatie (`GOSUB 1000`) hebben `P(0) … P(791)` gemiddelde 0 ± 0,01 en standaardafwijking 0,08 ± 0,01, en zijn `M` en `V` overal 0. De listing meldt `792 PARAMETERS`.
 - [ ] **AC-S14.4** — *Referentie klopt met eindige differenties.* De TypeScript-referentie (`tests/reference/microgpt.ts`) geeft voor `EMMA`, `MAARTEN` en `ZOE` een gradiënt die per parameter binnen `1E-7` ligt van de centrale differentie (stap `1E-5`).
@@ -92,8 +92,8 @@ Bij afvinken: noem de test(s) en "handmatig" waar het ook in de browser is nagel
 - [ ] **AC-S14.8** — *Het leert (de ongewijzigde listing).* `RUN` met antwoord `300` op de vraag naar het aantal stappen, `RANDOMIZE 42` uit de listing zelf: de loss-regels tonen dat het gemiddelde over de eerste 10 stappen boven 3,0 ligt en over de laatste 50 stappen onder 2,6. *(De voorstudie gaf 3,14–3,30 en 2,17–2,28; de drempels hebben ruime marge. Na de eerste meting leg ik de werkelijke waarden vast in "Werkwijze".)* Daarnaast, in de handmatige check, bij 1000 stappen de loss over de laatste 50 stappen onder 2,1.
 - [ ] **AC-S14.9** — *Genereren.* Bij vaste parameters (door de driver gezet) en `RANDOMIZE 7` geeft `GOSUB 4000` 20 keer achter elkaar dezelfde namen als de referentie met `createRng(7)` (zelfde trekkingen, zelfde regel voor lege namen). Elke naam bestaat uit 1 tot 8 letters A–Z. Bij de ongewijzigde listing (AC-S14.8) drukt `RUN` na de training exact 20 namen af.
 - [ ] **AC-S14.10** — *Stoppen.* Komt er tijdens de training een toets (letter, cijfer, spatie of Enter, BR-28) in de buffer, dan stopt de training na de lopende stap; de listing toont `GESTOPT NA STAP n  LOSS x.xx` met `n ≥ 1` en gaat genereren. *(De test stuurt de toets op het moment dat de listing de regel `TRAINING` afdrukt, dus ná de `INPUT`; `RUN` en `INPUT` legen de buffer.)* `Esc` tijdens de training geeft `Break in <regel>`; `CONT` gaat verder en de training eindigt normaal. *(De test breekt af met het `AbortSignal` zodra de eerste loss-regel verschijnt, en hervat met `resume`.)*
-- [ ] **AC-S14.11** — *Handmatig:* in de browser draait `MGPT` van `RUN` tot de 20 namen, de loss daalt zichtbaar, en de gemeten tijd per stap en voor 1000 stappen staat in dit doc (aanname 8).
-- [ ] **AC-S14.12** — Alle bestaande tests blijven groen; de README noemt `MGPT` en het advies om het tabblad op de voorgrond te houden.
+- [ ] **AC-S14.11** — *Handmatig:* in de browser draait `MSXGPT` van `RUN` tot de 20 namen, de loss daalt zichtbaar, en de gemeten tijd per stap en voor 1000 stappen staat in dit doc (aanname 8).
+- [ ] **AC-S14.12** — Alle bestaande tests blijven groen; de README noemt `MSXGPT` en het advies om het tabblad op de voorgrond te houden.
 
 ### Bewust níet in deze slice
 
@@ -119,7 +119,7 @@ Bij afvinken: noem de test(s) en "handmatig" waar het ook in de browser is nagel
 
 ## Aannames (ter bevestiging — niet in de spec gevonden)
 
-1. **Naam `MGPT`.** Bandnamen mogen maximaal 6 tekens zijn (`[A-Z0-9_]{1,6}`, `tape-ops.ts`), dus `MICROGPT` kan niet via `LOAD "CAS:MICROGPT"`. Alternatieven: `MICGPT` of `MINIGP`.
+1. **Naam `MSXGPT`** (gekozen door de gebruiker, 2026-12-21). Bandnamen mogen maximaal 6 tekens zijn (`[A-Z0-9_]{1,6}`, `tape-ops.ts`); `MSXGPT` is precies 6 en dus geldig, `MICROGPT` niet.
 2. **Architectuur: zoals in *Het model, eenduidig*.** Het is de gangbare "GPT-2 in het klein" met een gedeelde in- en uitvoermatrix, RMSNorm zonder parameters (twee keer achter elkaar na het optellen van token en positie: een keer als "begin-norm", een keer vóór de aandacht), restverbindingen, ReLU, geen biases, geen laatste norm. De code is helemaal van mij.
 3. **Trainingsdata.** 64 gangbare Nederlandse voornamen (jongens en meisjes) uit eigen hoofd, 2 tot 7 letters. Een naam is geen auteursrechtelijk beschermd werk. Elke stap trekt één naam met `RND` (met teruglegging), geen epochs, geen batch.
 4. **Aantal stappen.** `INPUT S$` en `S = VAL(S$)`; `S < 1` (ook bij leeg antwoord, want `INPUT S` zou bij leeg antwoord `?Redo from start` geven) wordt 1000. Een `INPUT` met `Esc` volgt ADR-0015 (bij `CONT` opnieuw gevraagd).
@@ -129,7 +129,7 @@ Bij afvinken: noem de test(s) en "handmatig" waar het ook in de browser is nagel
 8. **Tempo en de scheduler.** De scheduler blijft ongewijzigd. De eerste bouwstap meet het aantal statements en de tijd van één trainstap (in Node met een hoge `stepsPerYield`, en in de browser). Regel: kost een stap in de browser **meer dan 1 seconde** (1000 stappen dus meer dan een kwartier), dan bouw ik niet door maar leg ik het voor met opties (kleiner model, minder stappen of een scheduler-besluit met ADR). Bij 1 seconde of minder staat de gemeten tijd in "Handmatige check".
 9. **Numeriek.** Softmax trekt eerst het maximum af (geen `Overflow` in `EXP`). Een kans kleiner dan 1E-30 telt als 1E-30 in de loss, in BASIC en in de referentie; de tests raken die grens niet.
 10. **Referentie en vergelijking.** De referentie staat alleen in de tests (`tests/reference/microgpt.ts`, gewone `number`-rekenkunde). De namen komen uit de listing (enige bron). De parameters komen ook uit de listing: de test laat `P` uitprinten (792 `PRINT`-regels) en leest ze terug. Dat teruglezen is niet exact: `PRINT` rondt onder 1E-4 af op 15 cijfers (relatieve fout hoogstens 5E-15; reviewer bevestigde dit op 200.000 getallen). De test leest dus met `Number(…)` (accepteert `.5`, `-.5`, `1E-05`) en **geeft dezelfde teruggelezen getallen aan de referentie**, zodat beide met dezelfde `P` rekenen; de tolerances van 1E-9 zijn ruim genoeg voor dat teruglezen.
-11. **Waar de listing staat.** `src/storage/examples/mgpt.bas`, geladen met `import … from './examples/mgpt.bas?raw'` (Vite; `vite/client` staat al in `tsconfig`; werkt onder Vitest en `tsc`, door de reviewer geprobeerd). Reden: een bestand van ca. 250 regels leest en reviewt beter als `.bas`. De andere voorbeelden blijven in `examples-source.ts`. Het bestand staat in `LIST`-vorm (AC-S14.1).
+11. **Waar de listing staat.** `src/storage/examples/msxgpt.bas`, geladen met `import … from './examples/msxgpt.bas?raw'` (Vite; `vite/client` staat al in `tsconfig`; werkt onder Vitest en `tsc`, door de reviewer geprobeerd). Reden: een bestand van ca. 250 regels leest en reviewt beter als `.bas`. De andere voorbeelden blijven in `examples-source.ts`. Het bestand staat in `LIST`-vorm (AC-S14.1).
 12. **Bron en licentie.** `bron: eigen werk`, `licentie: public domain` (AC-011.5). Verwant aan bekende "micro-GPT"-demonstraties (RMSNorm, Adam, namen als data); ik heb geen code van die bronnen gezien of overgenomen.
 13. **Opbouw van de listing met vaste regelbereiken en namen**, omdat de tests er subroutines uit aanroepen (tabel in *Technische stappen*). Die regelnummers en variabelen zijn een afspraak tussen listing en tests.
 14. **Lengte.** Doel 200 tot 300 regels; de langste regels zijn de `DATA`-regels.
@@ -164,7 +164,7 @@ Tests komen eerst en draaien eerst rood. Zij gebruiken de bestaande runtime (`cr
 
 - **`tests/reference/microgpt.spec.ts`** — AC-S14.4.
 - **`tests/storage/examples-source.spec.ts`** (uitgebreid) — AC-S14.1 en AC-S14.2 (de namen uit de bron).
-- **`tests/examples/mgpt.spec.ts`** (nieuw):
+- **`tests/examples/msxgpt.spec.ts`** (nieuw):
   - *Met driver* (het hoofdblok 10–99 vervangen, de driver zet de seed): AC-S14.3 (statistiek, `792 PARAMETERS`, inlezen van de namen), AC-S14.5 en .6 (`P` uitprinten en terugleggen, `GOSUB 2000` per naam), AC-S14.7 (vaste `G`, twee Adam-stappen), AC-S14.9 (parameters vast, `RANDOMIZE 7`, `GOSUB 4000` twintig keer, tegen `sample` met `createRng(7)`).
   - *Ongewijzigde listing:* AC-S14.8 (antwoord `300` op de `INPUT`, de loss-regels parsen; duurt naar schatting 4 à 6 seconden, dus ruime time-out), AC-S14.9 (precies 20 namen), AC-S14.10 (toets op het moment van de regel `TRAINING`; abort na de eerste loss-regel en `CONT`).
 - **Mutatiecontroles (door mij, niet als test):** een teken omdraaien in één backprop-term (de afgeleide van de ReLU, of het residu), de `ε` in RMSNorm weglaten, de factor `1/√8` in de aandacht weglaten, het causale masker weghalen, de factor `1/T` in de gradiënt weglaten, en bij Adam de bias-correctie weglaten. Elke mutatie moet minstens AC-S14.6 of .7 rood maken. Zo weet ik dat de vergelijking met de referentie iets bewijst.

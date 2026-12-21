@@ -194,7 +194,7 @@ msx-web/
 │   │   └── input-reader.ts        # [slice 5b] window-keydown → grid-cursor-input (BR-26)
 │   ├── storage/
 │   │   ├── examples-source.ts     # voorbeeld-listings, read-only laag [US-011, ADR-0010]
-│   │   └── examples/mgpt.bas      # [slice 14] BASIC-listing in LIST-vorm, geladen met `?raw`
+│   │   └── examples/msxgpt.bas      # [slice 14] BASIC-listing in LIST-vorm, geladen met `?raw`
 │   ├── tape/
 │   │   ├── storage.ts             # localStorage-backend; wrapper rond setItem (injecteerbaar in tests)
 │   │   └── bas.ts                 # .BAS import/export (LF/CRLF, trailing \n)
@@ -206,7 +206,7 @@ msx-web/
 │       ├── library.ts             # datarecorderpaneel [US-008]
 │       └── stop-button.ts         # [STOP]-UI + Esc-handler [BR-13]
 └── tests/
-    ├── reference/                  # [slice 14] TypeScript-referentie voor de MGPT-listing, alleen in tests
+    ├── reference/                  # [slice 14] TypeScript-referentie voor de MSXGPT-listing, alleen in tests
     ├── examples/                   # [slice 14] tests die een voorbeeld-listing echt draaien
     ├── interpreter/
     │   ├── lexer.spec.ts
