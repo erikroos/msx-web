@@ -1,6 +1,6 @@
 # ADR-0016 — Arrays en een seedbare generator
 
-- **Status:** voorgesteld (2026-12-21), wacht op gebruikers-akkoord op slice-doc 13
+- **Status:** geaccepteerd (2026-12-21, gebruikers-akkoord op slice-doc 13)
 - **Datum:** 2026-12-21
 
 ## Context

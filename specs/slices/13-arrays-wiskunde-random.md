@@ -1,6 +1,6 @@
 # Slice 13 — Arrays, wiskundefuncties en seedbare `RND`
 
-> **Status: concept-r2** (2026-12-21). Spec-review verwerkt (zie onderaan). Code start pas na akkoord van de gebruiker op dit document, inclusief de aannames en ADR-0016.
+> **Status: in uitvoering** (2026-12-21). Spec-review verwerkt (zie onderaan). Gebruikers-akkoord op dit document, de 17 aannames en ADR-0016 (2026-12-21).
 
 ## Doel
 

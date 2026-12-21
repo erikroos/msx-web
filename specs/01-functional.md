@@ -1,7 +1,7 @@
 # Functionele spec — msx-web
 
 > **Fase 1.** Gate = elk acceptance-criterium is als test te schrijven, met concrete invoer; edge cases en grenzen benoemd.
-> **Status:** geaccepteerd (2026-12-07). Bevindingen uit spec-review 2026-12-07 verwerkt (zie onderaan). Uitbreiding slice 12 (US-016–019, BR-32–35; BR-13, BR-21 en BR-28 gewijzigd; AC-002.8–9, AC-003.10–11, AC-012.9, AC-013.4–5): geaccepteerd (2026-12-20). Tijdens het bouwen toegevoegd: AC-004.8; na de code review AC-002.10, AC-003.12, AC-012.10–11 (2026-12-20). Uitbreiding slice 13 (US-020–022, BR-36–38; BR-3a, BR-8, BR-10, BR-15, BR-16 en BR-18 aangevuld; Bijlage A en B): concept (2026-12-21), wacht op akkoord.
+> **Status:** geaccepteerd (2026-12-07). Bevindingen uit spec-review 2026-12-07 verwerkt (zie onderaan). Uitbreiding slice 12 (US-016–019, BR-32–35; BR-13, BR-21 en BR-28 gewijzigd; AC-002.8–9, AC-003.10–11, AC-012.9, AC-013.4–5): geaccepteerd (2026-12-20). Tijdens het bouwen toegevoegd: AC-004.8; na de code review AC-002.10, AC-003.12, AC-012.10–11 (2026-12-20). Uitbreiding slice 13 (US-020–022, BR-36–38; BR-3a, BR-8, BR-10, BR-15, BR-16 en BR-18 aangevuld; Bijlage A en B): geaccepteerd (2026-12-21).
 
 **Notatie in deze spec:**
 
