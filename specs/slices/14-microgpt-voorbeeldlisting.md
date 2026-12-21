@@ -1,6 +1,6 @@
 # Slice 14 — MSXGPT: een kleine GPT in BASIC (voorbeeld-listing)
 
-> **Status: concept-r2** (2026-12-21). Spec-review verwerkt (zie onderaan). Code start pas na akkoord van de gebruiker op dit document, inclusief de aannames.
+> **Status: in uitvoering** (2026-12-21). Spec-review verwerkt (zie onderaan). Gebruikers-akkoord op dit document en de aannames, inclusief de bandnaam `MSXGPT` (2026-12-21).
 
 ## Doel
 
@@ -84,11 +84,11 @@ Bij afvinken: noem de test(s) en "handmatig" waar het ook in de browser is nagel
 
 - [ ] **AC-S14.1** — `MSXGPT` staat in het datarecorderpaneel onder "Voorbeelden" met `eigen werk · public domain`. `LOAD "CAS:MSXGPT"` en `LIST` tonen alle regels. De bron is geschreven in de vorm die `LIST` teruggeeft (`.02` en niet `0.02`, `1E-08`, spaties rond operatoren) en de test toetst op **tekstgelijkheid** tussen bron en `LIST`. Elke regel is ≤ 255 tekens en het bestand ≤ 64 KB, gemeten in die vorm. *(Uitbreiding van `examples-source.spec.ts`.)*
 - [ ] **AC-S14.2** — De `DATA`-regels bevatten precies 64 verschillende namen, alleen hoofdletters A–Z, 2 tot 7 letters, tussen aanhalingstekens. De listing leest ze in `NM$(0…63)`; na het inlezen is `NM$(63)` de laatste naam uit `DATA` en geen enkele is leeg. *(Test leest de `DATA`-regels uit de listing en laat het inlezen draaien.)*
-- [ ] **AC-S14.3** — Na de initialisatie (`GOSUB 1000`) hebben `P(0) … P(791)` gemiddelde 0 ± 0,01 en standaardafwijking 0,08 ± 0,01, en zijn `M` en `V` overal 0. De listing meldt `792 PARAMETERS`.
+- [ ] **AC-S14.3** — Na de initialisatie (`GOSUB 1000`) hebben `P(0) … P(791)` gemiddelde 0 ± 0,01 en standaardafwijking 0,08 ± 0,01, en zijn `MM` en `VV` overal 0. De listing meldt `792 PARAMETERS`.
 - [ ] **AC-S14.4** — *Referentie klopt met eindige differenties.* De TypeScript-referentie (`tests/reference/microgpt.ts`) geeft voor `EMMA`, `MAARTEN` en `ZOE` een gradiënt die per parameter binnen `1E-7` ligt van de centrale differentie (stap `1E-5`).
 - [ ] **AC-S14.5** — *Voorwaarts.* Bij dezelfde parameters geeft `GOSUB 2000` voor `EMMA`, `MAARTEN` en `ZOE` een loss die relatief niet meer dan `1E-9` afwijkt van de referentie.
 - [ ] **AC-S14.6** — *Achterwaarts.* Bij dezelfde parameters wijkt elk van de 792 getallen in `G` voor dezelfde drie namen niet meer dan `1E-9` (absoluut) af van de referentie.
-- [ ] **AC-S14.7** — *Adam.* De driver zet `G(i) = ((i MOD 7) − 3) · 0,01` (vast, niet berekend) en `P` op de gedeelde beginwaarden, en roept `GOSUB 3000` aan met `ST = 1` en daarna `ST = 2`, met `S = 10` en `LR = 0,02` (dus `lr` is 0,02 en 0,018). Daarna zijn alle 792 getallen in `P`, `M` en `V` binnen `1E-9` gelijk aan de referentie.
+- [ ] **AC-S14.7** — *Adam.* De driver zet `G(i) = ((i MOD 7) − 3) · 0,01` (vast, niet berekend) en `P` op de gedeelde beginwaarden, en roept `GOSUB 3000` aan met `ST = 1` en daarna `ST = 2`, met `S = 10` en `LR = 0,02` (dus `lr` is 0,02 en 0,018). Daarna zijn alle 792 getallen in `P`, `MM` en `VV` binnen `1E-9` gelijk aan de referentie.
 - [ ] **AC-S14.8** — *Het leert (de ongewijzigde listing).* `RUN` met antwoord `300` op de vraag naar het aantal stappen, `RANDOMIZE 42` uit de listing zelf: de loss-regels tonen dat het gemiddelde over de eerste 10 stappen boven 3,0 ligt en over de laatste 50 stappen onder 2,6. *(De voorstudie gaf 3,14–3,30 en 2,17–2,28; de drempels hebben ruime marge. Na de eerste meting leg ik de werkelijke waarden vast in "Werkwijze".)* Daarnaast, in de handmatige check, bij 1000 stappen de loss over de laatste 50 stappen onder 2,1.
 - [ ] **AC-S14.9** — *Genereren.* Bij vaste parameters (door de driver gezet) en `RANDOMIZE 7` geeft `GOSUB 4000` 20 keer achter elkaar dezelfde namen als de referentie met `createRng(7)` (zelfde trekkingen, zelfde regel voor lege namen). Elke naam bestaat uit 1 tot 8 letters A–Z. Bij de ongewijzigde listing (AC-S14.8) drukt `RUN` na de training exact 20 namen af.
 - [ ] **AC-S14.10** — *Stoppen.* Komt er tijdens de training een toets (letter, cijfer, spatie of Enter, BR-28) in de buffer, dan stopt de training na de lopende stap; de listing toont `GESTOPT NA STAP n  LOSS x.xx` met `n ≥ 1` en gaat genereren. *(De test stuurt de toets op het moment dat de listing de regel `TRAINING` afdrukt, dus ná de `INPUT`; `RUN` en `INPUT` legen de buffer.)* `Esc` tijdens de training geeft `Break in <regel>`; `CONT` gaat verder en de training eindigt normaal. *(De test breekt af met het `AbortSignal` zodra de eerste loss-regel verschijnt, en hervat met `resume`.)*
@@ -143,15 +143,16 @@ Bij afvinken: noem de test(s) en "handmatig" waar het ook in de browser is nagel
 
    | Regels | Inhoud | Afspraak met de tests |
    |---|---|---|
-   | 10–99 | titel, `RANDOMIZE 42`, instelbare getallen (`LR`, `TE`), `INPUT S$`, init, trainlus met `INKEY$`, loss-regels, genereerlus | **De ongewijzigde listing is wat AC-S14.8 t/m .10 draaien**; alleen AC-S14.3, .5–.7 en .9 vervangen dit blok door een driver (die zelf seedt) |
-   | 1000–1999 | parameters initialiseren (`P`, `M`, `V`) en de namen inlezen (`NM$`) | `GOSUB 1000`; vereist `RANDOMIZE` vooraf |
+   | 10–199 | titel, `RANDOMIZE 42`, instelbare getallen (`LR`, `TE`), `INPUT S$`, init, trainlus met `INKEY$`, loss-regels, genereerlus | **De ongewijzigde listing is wat AC-S14.8 t/m .10 draaien**; alleen AC-S14.3, .5–.7 en .9 vervangen dit blok door een driver (die zelf seedt en `LR` en `TE` zelf zet) |
+| 200–299 | vaste getallen (`EP`, `SC`, `B1`, `B2`, `EA`, `NP`) en alle `DIM`'s | `GOSUB 200`, één keer, vóór al het andere; staat bewust buiten het hoofdblok |
+   | 1000–1999 | parameters initialiseren (`P`, `MM`, `VV`) en de namen inlezen (`NM$`) | `GOSUB 1000`; vereist `RANDOMIZE` vooraf |
    | 2000–2999 | één naam in `N$`: voorwaarts en achterwaarts | `GOSUB 2000` geeft `LS` (loss) en `G(0…791)` |
-   | 3000–3099 | Adam-stap | `GOSUB 3000` met `ST`, `S`, `LR`; werkt `P`, `M`, `V` bij |
+   | 3000–3099 | Adam-stap | `GOSUB 3000` met `ST`, `S`, `LR`; werkt `P`, `MM`, `VV` bij |
    | 4000–4999 | één naam genereren | `GOSUB 4000` geeft `R$` |
    | 5000–5999 | gedeelde voorwaartse stap voor positie `T` (trainen en genereren) | indirect getest |
    | 9000– | `DATA` met de 64 namen | de test leest ze |
 
-   Alle parameters staan in één rij `P(791)` met de beginpunten uit *Het model*; `G`, `M` en `V` hebben dezelfde vorm, zodat Adam één lus is.
+   Alle parameters staan in één rij `P(791)` met de beginpunten uit *Het model*; `G`, `MM` en `VV` hebben dezelfde vorm, zodat Adam één lus is.
 3. **Meting van de trainstap** (aanname 8) zodra voorwaarts en achterwaarts draaien, vóór Adam en de rest. Staat het resultaat boven de 1 s in de browser: stoppen en voorleggen.
 4. **De listing op de entry-lijst zetten** (`?raw`), tests AC-S14.1 en .2 groen.
 5. **Mutatiecontroles** (door mij): zie *Tests*.
