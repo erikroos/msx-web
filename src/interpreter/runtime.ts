@@ -3,6 +3,7 @@ import {
   LocalStorageLastProgramNameStore,
 } from '../storage/last-program-name';
 import { LocalStorageTapeStore, type TapeStore } from '../storage/tape-store';
+import { ArrayStore, type ArrayVar } from './arrays';
 import { msxCode } from './charset';
 import { DataTable } from './data';
 import {
@@ -37,7 +38,7 @@ import type { ScreenApi } from './screen-api';
 import { stringifyStmts } from './serializer';
 import type { SoundApi } from './sound-api';
 import { doLoad, doSave } from './tape-ops';
-import { Variables } from './variables';
+import { Variables, variableKey } from './variables';
 
 export interface CreateRuntimeOptions {
   tapeStore?: TapeStore;
@@ -81,6 +82,8 @@ export interface Runtime {
 /** Scheduler-facing view on the runtime. Not exported through the public barrel. */
 export interface InternalRuntime extends Runtime {
   setCurrentLine(line: number | null): void;
+  /** Wist variabelen en arrays: `NEW` en de start van `RUN` (BR-15, BR-16). */
+  resetState(): void;
   getVar(name: string): number | string;
   setVar(name: string, value: number | string): void;
   evalExpr(expr: Expr): number | string;
@@ -106,6 +109,7 @@ export interface InternalRuntime extends Runtime {
 
 export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   const variables = new Variables();
+  const arrays = new ArrayStore();
   const program = new Program();
   const outputCbs = new Set<OutputCallback>();
   let currentLine: number | null = null;
@@ -113,6 +117,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   let inputController: InputController | null = null;
   let screenApi: ScreenApi | null = null;
   const inputs: Inputs = { buffer: null, state: null };
+  const ctx: EvalCtx = { variables, arrays, inputs };
   let soundApi: SoundApi | null = null;
   /** Waar de onderbroken run staat; `null` als `CONT` niet kan. */
   let suspended: RunState | null = null;
@@ -166,9 +171,13 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
     setCurrentLine: (line) => {
       currentLine = line;
     },
+    resetState: () => {
+      variables.clear();
+      arrays.clear();
+    },
     getVar: (name) => variables.get(name),
     setVar: (name, value) => variables.set(name, value),
-    evalExpr: (expr) => evaluate(expr, variables, inputs),
+    evalExpr: (expr) => evaluate(expr, ctx),
     executeInline: (stmt) => executeInline(stmt),
     emitOutput: (text, kind, continuation) => emit(text, kind, continuation),
     emitError: (text) => emit(text, 'err'),
@@ -178,15 +187,18 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
     readInto: (vars) => {
       if (dataTable === null) dataTable = new DataTable(program);
       for (const v of vars) {
+        // Bij een rij-element eerst de indices, dan het item (BR-36).
+        let arr: ArrayVar | null = null;
+        let offset = 0;
+        if (v.indices !== undefined) {
+          arr = arrays.access(variableKey(v.name), v.indices.length);
+          offset = arr.offset(evalIndices(v.indices, ctx));
+        }
         const item = dataTable.next();
         if (item === null) throw outOfData();
-        if (v.isString) {
-          if (typeof item !== 'string') throw typeMismatch();
-          variables.set(v.name, item);
-        } else {
-          if (typeof item !== 'number') throw typeMismatch();
-          variables.set(v.name, item);
-        }
+        if (v.isString ? typeof item !== 'string' : typeof item !== 'number') throw typeMismatch();
+        if (arr !== null) arr.set(offset, item);
+        else variables.set(v.name, item);
       }
     },
     restoreData: (lineNumber) => {
@@ -309,7 +321,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
     // De regel kan nog open staan van een eerdere PRINT (BR-11).
     let column = screenApi?.cursorColumn ?? 0;
     for (const item of items) {
-      const v = evaluate(item.expr, variables, inputs);
+      const v = evaluate(item.expr, ctx);
       const piece = typeof v === 'number' ? formatNumber(v) : v;
       text += piece;
       column += piece.length;
@@ -333,8 +345,19 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   function executeInline(stmt: Stmt): RunResult | null {
     switch (stmt.kind) {
       case 'Assign': {
-        const value = evaluate(stmt.expr, variables, inputs);
+        const value = evaluate(stmt.expr, ctx);
         variables.set(stmt.name, value);
+        return null;
+      }
+      case 'AssignElem': {
+        // Eerst de indices, dan de rechterkant (BR-36).
+        const arr = arrays.access(stmt.key, stmt.indices.length);
+        const offset = arr.offset(evalIndices(stmt.indices, ctx));
+        arr.set(offset, evaluate(stmt.expr, ctx));
+        return null;
+      }
+      case 'Dim': {
+        for (const d of stmt.decls) arrays.dim(d.key, evalIndices(d.bounds, ctx));
         return null;
       }
       case 'Print': {
@@ -342,7 +365,6 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         if (screenApi?.mode === 2) throw illegalFunctionCall();
         return formatPrint(stmt.items);
       }
-      case 'Dim':
       case 'Rem':
       case 'End':
         // No-op in direct mode; End tijdens RUN wordt door scheduler als 'end' afgehandeld.
@@ -363,17 +385,17 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
       }
       case 'New':
         program.clear();
-        variables.clear();
+        internal.resetState();
         lastProgramNameStore.set('');
         return null;
       case 'Save': {
-        const rawName = evaluate(stmt.name, variables, inputs);
+        const rawName = evaluate(stmt.name, ctx);
         const name = doSave(program, rawName, tapeStore, clock);
         lastProgramNameStore.set(name);
         return null;
       }
       case 'Load': {
-        const rawName = evaluate(stmt.name, variables, inputs);
+        const rawName = evaluate(stmt.name, ctx);
         const name = doLoad(rawName, tapeStore, program);
         lastProgramNameStore.set(name);
         return null;
@@ -390,7 +412,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         // control-flow-statements zijn in direct mode uit slice-3-scope.
         throw syntaxError();
       case 'If': {
-        const condVal = evaluate(stmt.cond, variables, inputs);
+        const condVal = evaluate(stmt.cond, ctx);
         if (typeof condVal !== 'number') throw syntaxError();
         const branch = condVal !== 0 ? stmt.thenStmts : stmt.elseStmts;
         if (branch === null) return null;
@@ -424,12 +446,12 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         return null;
       }
       case 'Locate': {
-        const col = evaluate(stmt.col, variables, inputs);
-        const row = evaluate(stmt.row, variables, inputs);
+        const col = evaluate(stmt.col, ctx);
+        const row = evaluate(stmt.row, ctx);
         if (typeof col !== 'number' || typeof row !== 'number') throw typeMismatch();
         // Optioneel 3e arg wordt alleen geëvalueerd (zodat eventuele side-effects niet
         // worden overgeslagen) maar genegeerd — zie BR-23.
-        if (stmt.cursorOn !== null) evaluate(stmt.cursorOn, variables, inputs);
+        if (stmt.cursorOn !== null) evaluate(stmt.cursorOn, ctx);
         requireScreen().locate(Math.floor(col), Math.floor(row));
         return null;
       }
@@ -496,7 +518,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         // BR-29: mode-check + lengte-check (0/8/32) in SpriteState (runtime).
         const scr = requireScreen();
         const n = evalToInt(stmt.n);
-        const value = evaluate(stmt.value, variables, inputs);
+        const value = evaluate(stmt.value, ctx);
         if (typeof value !== 'string') throw typeMismatch();
         const bytes = new Uint8Array(value.length);
         for (let i = 0; i < value.length; i++) bytes[i] = msxCode(value[i] as string);
@@ -529,7 +551,7 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   }
 
   function evalToInt(expr: Expr): number {
-    const v = evaluate(expr, variables, inputs);
+    const v = evaluate(expr, ctx);
     if (typeof v !== 'number') throw typeMismatch();
     return Math.floor(v);
   }
@@ -543,6 +565,13 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
  */
 export function run(line: string): RunResult | null {
   return createRuntime().run(line);
+}
+
+/** Alles wat een uitdrukking kan lezen (ADR-0016). */
+interface EvalCtx {
+  variables: Variables;
+  arrays: ArrayStore;
+  inputs: Inputs;
 }
 
 /** Waar expressies de toetsen lezen (INKEY$, STICK, STRIG). */
@@ -560,31 +589,42 @@ function readJoystick(fn: 'STICK' | 'STRIG', n: number | string, state: KeyState
   return fn === 'STICK' ? state.stick() : state.strig();
 }
 
-function evaluate(expr: Expr, variables: Variables, inputs: Inputs): number | string {
+/** De indices van een rij-element; tekst is een `Type mismatch`. */
+function evalIndices(exprs: readonly Expr[], ctx: EvalCtx): number[] {
+  const out = new Array<number>(exprs.length);
+  for (let i = 0; i < exprs.length; i++) {
+    const v = evaluate(exprs[i] as Expr, ctx);
+    if (typeof v !== 'number') throw typeMismatch();
+    out[i] = v;
+  }
+  return out;
+}
+
+function evaluate(expr: Expr, ctx: EvalCtx): number | string {
   switch (expr.kind) {
     case 'NumLit':
       return expr.value;
     case 'StringLit':
       return expr.value;
     case 'VarRef':
-      return variables.get(expr.name);
+      return ctx.variables.get(expr.name);
+    case 'ArrayRef': {
+      const arr = ctx.arrays.access(expr.key, expr.indices.length);
+      return arr.get(arr.offset(evalIndices(expr.indices, ctx)));
+    }
     case 'UnaryOp':
-      return evalUnary(expr.op, evaluate(expr.operand, variables, inputs));
+      return evalUnary(expr.op, evaluate(expr.operand, ctx));
     case 'BinOp':
-      return evalBinary(
-        expr.op,
-        evaluate(expr.left, variables, inputs),
-        evaluate(expr.right, variables, inputs),
-      );
+      return evalBinary(expr.op, evaluate(expr.left, ctx), evaluate(expr.right, ctx));
     case 'Call':
       return callFunction(
         expr.fn,
-        expr.args.map((a) => evaluate(a, variables, inputs)),
+        expr.args.map((a) => evaluate(a, ctx)),
       );
     case 'Inkey':
-      return inputs.buffer?.pop() ?? '';
+      return ctx.inputs.buffer?.pop() ?? '';
     case 'Joy':
-      return readJoystick(expr.fn, evaluate(expr.arg, variables, inputs), inputs.state);
+      return readJoystick(expr.fn, evaluate(expr.arg, ctx), ctx.inputs.state);
   }
 }
 

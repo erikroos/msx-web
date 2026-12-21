@@ -35,7 +35,7 @@ Eén slice, drie delen, elk met eigen rode tests, handmatige check en commit:
 
 ## Acceptance criteria (uit fase 1, hier afvinken)
 
-- [ ] AC-020.1–.21 (13a)
+- [x] AC-020.1–.21 (13a) — `tests/interpreter/runtime.us-020.spec.ts`, `arrays.spec.ts`, `parser.program.spec.ts`, `serializer.spec.ts`
 - [ ] AC-021.1–.8 (13b)
 - [ ] AC-022.1–.9 (13c)
 
@@ -122,11 +122,15 @@ Tests komen eerst en draaien eerst rood. Een nieuwe test die meteen groen is, wo
 
 ## Werkwijze
 
-<!-- in te vullen bij het bouwen -->
+Per deel: tests eerst en rood, dan code, dan volledige tests, typecheck en Biome, dan de browser, dan een commit.
+
+- **13a:** 27 van de nieuwe tests waren rood. AC-020.14 en de test van AC-020.11 (mutatie) waren al groen: de eerste omdat een element in `FOR`/`INPUT` toen al een `Syntax error` gaf (nu een bewaking), de tweede omdat `DIM` nog niets deed. De mutatiecheck is daarom achteraf gedaan: `RUN` zonder `arrays.clear()` laat AC-020.10 en AC-020.11 falen; de rechterkant vóór de index uitrekenen laat AC-020.20 falen.
+- Verschil met het slice-doc: `ArrayStore` leidt `isString` af uit de sleutel (`A$`) in plaats van het mee te geven, om dubbele state te vermijden. Verwachte uitvoer van AC-020.13 gecorrigeerd: een tekst krijgt geen spatie erachter.
 
 ## Handmatige check
 
-<!-- in te vullen -->
+- **13a** (2026-12-21, ingebouwde browser, dev-server, eigen testlisting `ZZARR` die ik daarna uit de opslag heb gehaald; DEMO en FRESH ongemoeid): een programma met `DIM M(2,3), N$(2)`, geneste lussen en een stringrij. `LIST` toont de `DIM`-regel volledig; `SAVE`, `NEW`, `LOAD` en `LIST` geven hetzelfde programma terug; `RUN` drukt ` 23  12 HI.` af en eindigt met `Subscript out of range in 50`.
+- **Meting 13a** (geen criterium): 1.000.000 elementschrijfacties (`B(I) = I` in twee geneste lussen, 2.000.000 statements) duurden 10,1 s, ongeveer 198.000 statements per seconde. Dat is gelijk aan de 183.000 per seconde die een lus zonder array haalt: de arrays zijn niet de beperking, de pauze elke 1000 statements is dat wel.
 
 ## Spec-review (2026-12-21)
 

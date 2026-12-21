@@ -1,5 +1,5 @@
 import { formatNumber } from './numbers';
-import type { BinaryOp, Expr, Stmt, UnaryOp } from './parser';
+import type { BinaryOp, Expr, InputVar, Stmt, UnaryOp } from './parser';
 
 export function stringifyStmts(stmts: Stmt[]): string {
   return stmts.map(stringifyStmt).join(' : ');
@@ -11,6 +11,8 @@ export function stringifyStmt(stmt: Stmt): string {
       return stringifyPrint(stmt.items);
     case 'Assign':
       return `${stmt.name.toUpperCase()} = ${stringifyExpr(stmt.expr)}`;
+    case 'AssignElem':
+      return `${stmt.name.toUpperCase()}(${stringifyArgs(stmt.indices)}) = ${stringifyExpr(stmt.expr)}`;
     case 'Goto':
       return `GOTO ${stmt.target}`;
     case 'Gosub':
@@ -50,7 +52,7 @@ export function stringifyStmt(stmt: Stmt): string {
     case 'New':
       return 'NEW';
     case 'Dim':
-      return 'DIM';
+      return `DIM ${stmt.decls.map((d) => `${d.name.toUpperCase()}(${stringifyArgs(d.bounds)})`).join(', ')}`;
     case 'Rem':
       return `REM${stmt.text}`;
     case 'Input': {
@@ -62,7 +64,7 @@ export function stringifyStmt(stmt: Stmt): string {
     case 'Data':
       return `DATA ${stmt.items.map(stringifyDataItem).join(',')}`;
     case 'Read':
-      return `READ ${stmt.vars.map((v) => v.name.toUpperCase()).join(',')}`;
+      return `READ ${stmt.vars.map(stringifyTarget).join(',')}`;
     case 'Restore':
       return stmt.lineNumber === null ? 'RESTORE' : `RESTORE ${stmt.lineNumber}`;
     case 'Beep':
@@ -191,6 +193,8 @@ function stringifyExpr(
       return `"${expr.value}"`;
     case 'VarRef':
       return expr.name.toUpperCase();
+    case 'ArrayRef':
+      return `${expr.name.toUpperCase()}(${stringifyArgs(expr.indices)})`;
     case 'UnaryOp': {
       const inner = stringifyExpr(expr.operand, 8, 'right');
       return unaryToken(expr.op) + inner;
@@ -213,7 +217,7 @@ function stringifyExpr(
       return paren ? `(${joined})` : joined;
     }
     case 'Call':
-      return `${expr.fn.toUpperCase()}(${expr.args.map((a) => stringifyExpr(a, 1, 'none')).join(', ')})`;
+      return `${expr.fn.toUpperCase()}(${stringifyArgs(expr.args)})`;
     case 'Joy':
       return `${expr.fn}(${stringifyExpr(expr.arg)})`;
     case 'Inkey':
@@ -234,4 +238,14 @@ function numberLiteral(n: number): string {
   // Hergebruik PRINT-formattering voor consistentie, maar strip de PRINT-padding.
   const t = formatNumber(n);
   return t.trimStart().trimEnd();
+}
+
+/** Argumenten of indices, gescheiden door `, ` (BR-36). */
+function stringifyArgs(args: readonly Expr[]): string {
+  return args.map((a) => stringifyExpr(a, 1, 'none')).join(', ');
+}
+
+function stringifyTarget(v: InputVar): string {
+  const name = v.name.toUpperCase();
+  return v.indices === undefined ? name : `${name}(${stringifyArgs(v.indices)})`;
 }

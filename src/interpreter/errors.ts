@@ -10,6 +10,9 @@ export const ERROR_STRING_TOO_LONG = 'String too long';
 export const ERROR_BREAK = 'Break';
 export const ERROR_OUT_OF_DATA = 'Out of DATA';
 export const ERROR_DEVICE_IO = 'Device I/O error';
+export const ERROR_SUBSCRIPT_OUT_OF_RANGE = 'Subscript out of range';
+export const ERROR_REDIMENSIONED_ARRAY = 'Redimensioned array';
+export const ERROR_OVERFLOW = 'Overflow';
 export const REDO_FROM_START = '?Redo from start';
 
 export class MsxError extends Error {
@@ -35,3 +38,6 @@ export const breakError = (): MsxError => new MsxError(ERROR_BREAK);
 export const cantContinue = (): MsxError => new MsxError("Can't continue");
 export const outOfData = (): MsxError => new MsxError(ERROR_OUT_OF_DATA);
 export const deviceIoError = (): MsxError => new MsxError(ERROR_DEVICE_IO);
+export const subscriptOutOfRange = (): MsxError => new MsxError(ERROR_SUBSCRIPT_OUT_OF_RANGE);
+export const redimensionedArray = (): MsxError => new MsxError(ERROR_REDIMENSIONED_ARRAY);
+export const overflow = (): MsxError => new MsxError(ERROR_OVERFLOW);

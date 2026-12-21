@@ -581,7 +581,7 @@
 - **AC-020.10** — Directe modus: `DIM A(-1)` en `DIM A(1E999)` → `Illegal function call`. `DIM A(999999)` → geen fout; `DIM B(1000000)` → `Out of memory`. Given na `NEW` `DIM A(999999), B(999999), C(999999), D(999999)` (samen 4.000.000, geen fout), dan geeft `DIM E(0)` → `Out of memory`.
 - **AC-020.11** — Given `10 DIM A(3)` / `20 A(1) = 5`, when `RUN` en daarna direct `PRINT A(1)`, then `` ` 5 ` ``. Given daarna nogmaals `RUN`, then geen `Redimensioned array in 10`, en direct daarna `PRINT A(1)` → `` ` 5 ` `` (RUN wist en het programma zet hem opnieuw). Given `NEW` en `PRINT A(1)`, then `` ` 0 ` ``.
 - **AC-020.12** — Given `10 DIM A(3) : A(1) = 4` / `20 STOP` / `30 PRINT A(1)`, when `RUN`, daarna direct `PRINT A(1)` en `CONT`, then `` ` 4 ` `` en `` ` 4 ` `` (STOP/CONT wissen niets).
-- **AC-020.13** — Given `10 DIM A(2), N$(1)` / `20 READ A(0), A(2), N$(1)` / `30 DATA 4, 5, "X"` / `40 PRINT A(0); A(2); N$(1)`, when `RUN`, then `` ` 4  5 X ` ``. Given `READ A(1)` met een tekst in `DATA` → `Type mismatch`.
+- **AC-020.13** — Given `10 DIM A(2), N$(1)` / `20 READ A(0), A(2), N$(1)` / `30 DATA 4, 5, "X"` / `40 PRINT A(0); A(2); N$(1)`, when `RUN`, then `` ` 4  5 X` `` (een tekst krijgt geen spatie erachter). Given `READ A(1)` met een tekst in `DATA` → `Type mismatch`.
 - **AC-020.14** — Given `FOR A(1) = 1 TO 2` of `INPUT A(1)`, then `Syntax error`.
 - **AC-020.15** — Given `DIM A` en `DIM A()` → `Syntax error`. Given `LET A(1) = 2 : PRINT A(1)` → `` ` 2 ` ``.
 - **AC-020.16** — Given `10 A(1) = 2 : A(2) = 9 : PRINT A(A(1))`, when `RUN`, then `` ` 9 ` `` (index die zelf een element is).

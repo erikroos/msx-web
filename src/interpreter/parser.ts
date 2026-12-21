@@ -1,6 +1,7 @@
 import { syntaxError } from './errors';
 import { isFunction } from './functions';
 import type { Token } from './lexer';
+import { variableKey } from './variables';
 
 export type BinaryOp =
   | '+'
@@ -26,6 +27,8 @@ export type Expr =
   | { kind: 'NumLit'; value: number }
   | { kind: 'StringLit'; value: string }
   | { kind: 'VarRef'; name: string; isString: boolean }
+  /** `name` zoals getypt (voor LIST), `key` zonder `%`, `!`, `#` (ADR-0016). */
+  | { kind: 'ArrayRef'; name: string; key: string; isString: boolean; indices: Expr[] }
   | { kind: 'UnaryOp'; op: UnaryOp; operand: Expr }
   | { kind: 'BinOp'; op: BinaryOp; left: Expr; right: Expr }
   | { kind: 'Call'; fn: string; args: Expr[] }
@@ -43,6 +46,15 @@ export interface PrintItem {
 export interface InputVar {
   name: string;
   isString: boolean;
+  /** Alleen bij `READ`: het doel is een rij-element (BR-36). */
+  indices?: Expr[];
+}
+
+export interface DimDecl {
+  name: string;
+  key: string;
+  isString: boolean;
+  bounds: Expr[];
 }
 
 export type DataItem = number | string;
@@ -50,6 +62,14 @@ export type DataItem = number | string;
 export type Stmt =
   | { kind: 'Print'; items: PrintItem[] }
   | { kind: 'Assign'; name: string; isString: boolean; expr: Expr }
+  | {
+      kind: 'AssignElem';
+      name: string;
+      key: string;
+      isString: boolean;
+      indices: Expr[];
+      expr: Expr;
+    }
   | { kind: 'Goto'; target: number }
   | { kind: 'Gosub'; target: number }
   | { kind: 'Return' }
@@ -60,7 +80,7 @@ export type Stmt =
   | { kind: 'List'; from: number | null; to: number | null; mode: ListMode }
   | { kind: 'Run' }
   | { kind: 'New' }
-  | { kind: 'Dim' }
+  | { kind: 'Dim'; decls: DimDecl[] }
   | { kind: 'Rem'; text: string }
   | {
       kind: 'Input';
@@ -428,7 +448,9 @@ export function parse(tokens: Token[]): ParseResult {
       const n = peek();
       if (n.kind !== 'IDENT') throw syntaxError();
       advance();
-      vars.push({ name: n.name, isString: n.name.endsWith('$') });
+      const target: InputVar = { name: n.name, isString: n.name.endsWith('$') };
+      if (isOpen()) target.indices = parseIndices();
+      vars.push(target);
       const sep = peek();
       if (sep.kind === 'OP' && sep.op === ',') {
         advance();
@@ -622,12 +644,34 @@ export function parse(tokens: Token[]): ParseResult {
     const nameTok = peek();
     if (nameTok.kind !== 'IDENT') throw syntaxError();
     advance();
+    const isString = nameTok.name.endsWith('$');
+    const indices = isOpen() ? parseIndices() : null;
     const eq = peek();
     if (eq.kind !== 'OP' || eq.op !== '=') throw syntaxError();
     advance();
     const expr = parseExpr(1);
-    const isString = nameTok.name.endsWith('$');
-    return { kind: 'Assign', name: nameTok.name, isString, expr };
+    if (indices === null) return { kind: 'Assign', name: nameTok.name, isString, expr };
+    const key = variableKey(nameTok.name);
+    return { kind: 'AssignElem', name: nameTok.name, key, isString, indices, expr };
+  }
+
+  function isOpen(): boolean {
+    const t = peek();
+    return t.kind === 'OP' && t.op === '(';
+  }
+
+  /** `( expr [, expr …] )`, minstens één index (BR-36). */
+  function parseIndices(): Expr[] {
+    advance(); // (
+    const indices: Expr[] = [parseExpr(1)];
+    while (peek().kind === 'OP' && (peek() as { op: string }).op === ',') {
+      advance();
+      indices.push(parseExpr(1));
+    }
+    const close = peek();
+    if (close.kind !== 'OP' || close.op !== ')') throw syntaxError();
+    advance();
+    return indices;
   }
 
   function parseGoto(): Stmt {
@@ -780,29 +824,25 @@ export function parse(tokens: Token[]): ParseResult {
 
   function parseDim(): Stmt {
     advance(); // DIM
-    // Parse-only: IDENT [(expr[, expr...])] [, IDENT ...]
+    const decls: DimDecl[] = [];
     while (true) {
       const nameTok = peek();
       if (nameTok.kind !== 'IDENT') throw syntaxError();
       advance();
-      if (peek().kind === 'OP' && (peek() as { op: string }).op === '(') {
-        advance();
-        parseExpr(1);
-        while (peek().kind === 'OP' && (peek() as { op: string }).op === ',') {
-          advance();
-          parseExpr(1);
-        }
-        const close = peek();
-        if (close.kind !== 'OP' || close.op !== ')') throw syntaxError();
-        advance();
-      }
+      if (!isOpen()) throw syntaxError(); // `DIM A` zonder grenzen (BR-36)
+      decls.push({
+        name: nameTok.name,
+        key: variableKey(nameTok.name),
+        isString: nameTok.name.endsWith('$'),
+        bounds: parseIndices(),
+      });
       if (peek().kind === 'OP' && (peek() as { op: string }).op === ',') {
         advance();
         continue;
       }
       break;
     }
-    return { kind: 'Dim' };
+    return { kind: 'Dim', decls };
   }
 
   function parseRem(): Stmt {
@@ -906,11 +946,17 @@ export function parse(tokens: Token[]): ParseResult {
     }
     if (t.kind === 'IDENT') {
       advance();
-      // Arrays (A(...)) niet in scope slice 3; een `(` na IDENT → Syntax error.
-      if (peek().kind === 'OP' && (peek() as { op: string }).op === '(') {
-        throw syntaxError();
+      const isString = t.name.endsWith('$');
+      if (isOpen()) {
+        return {
+          kind: 'ArrayRef',
+          name: t.name,
+          key: variableKey(t.name),
+          isString,
+          indices: parseIndices(),
+        };
       }
-      return { kind: 'VarRef', name: t.name, isString: t.name.endsWith('$') };
+      return { kind: 'VarRef', name: t.name, isString };
     }
     throw syntaxError();
   }

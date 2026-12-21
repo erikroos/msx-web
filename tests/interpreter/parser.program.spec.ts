@@ -117,14 +117,58 @@ describe('parser - programmamodus (slice 3)', () => {
     expect(() => parseSrc('LIST 50-10')).toThrow(/Syntax error/);
   });
 
-  it('DIM A(10) → no-op Dim', () => {
-    const r = parseSrc('10 DIM A(10)');
+  it('DIM A(10), B$(2, N) → Dim met twee rijen (BR-36)', () => {
+    const r = parseSrc('10 DIM A(10), B$(2, N)');
     if (r.kind !== 'ProgramLine') throw new Error('x');
-    expect(r.stmts[0]?.kind).toBe('Dim');
+    const s = r.stmts[0];
+    if (s?.kind !== 'Dim') throw new Error('geen Dim');
+    expect(s.decls.map((d) => [d.name, d.key, d.isString, d.bounds.length])).toEqual([
+      ['A', 'A', false, 1],
+      ['B$', 'B$', true, 2],
+    ]);
   });
 
-  it('A(0) als expressie → Syntax error (arrays uit scope)', () => {
-    expect(() => parseSrc('10 PRINT A(0)')).toThrow(/Syntax error/);
+  it('A%(1) en A(1) delen een sleutel; de naam blijft zoals getypt', () => {
+    const r = parseSrc('10 PRINT A%(1)');
+    if (r.kind !== 'ProgramLine') throw new Error('x');
+    const s = r.stmts[0];
+    if (s?.kind !== 'Print') throw new Error('geen Print');
+    expect(s.items[0]?.expr).toMatchObject({
+      kind: 'ArrayRef',
+      name: 'A%',
+      key: 'A',
+      isString: false,
+    });
+  });
+
+  it('A(0) als expressie → ArrayRef (BR-36)', () => {
+    const r = parseSrc('10 PRINT A(0)');
+    if (r.kind !== 'ProgramLine') throw new Error('x');
+    const s = r.stmts[0];
+    if (s?.kind !== 'Print') throw new Error('geen Print');
+    expect(s.items[0]?.expr.kind).toBe('ArrayRef');
+  });
+
+  it('A(1) = 2 en LET A(1) = 2 → AssignElem', () => {
+    for (const src of ['10 A(1) = 2', '10 LET A(1) = 2']) {
+      const r = parseSrc(src);
+      if (r.kind !== 'ProgramLine') throw new Error('x');
+      expect(r.stmts[0]?.kind).toBe('AssignElem');
+    }
+  });
+
+  it('READ A(1), B → eerste doel heeft indices', () => {
+    const r = parseSrc('10 READ A(1), B');
+    if (r.kind !== 'ProgramLine') throw new Error('x');
+    const s = r.stmts[0];
+    if (s?.kind !== 'Read') throw new Error('geen Read');
+    expect(s.vars.map((v) => v.indices?.length ?? 0)).toEqual([1, 0]);
+  });
+
+  it('DIM A, DIM A(), FOR A(1) en INPUT A(1) → Syntax error', () => {
+    for (const src of ['10 DIM A', '10 DIM A()', '10 FOR A(1) = 1 TO 2', '10 INPUT A(1)']) {
+      expect(() => parseSrc(src), src).toThrow(/Syntax error/);
+    }
   });
 
   it('compact-notatie `10 A = 1 : 20 A = A + 1` → Syntax error', () => {

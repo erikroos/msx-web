@@ -1,5 +1,15 @@
 import { typeMismatch } from './errors';
 
+/**
+ * Sleutel van een variabele of rij: hoofdletters, zonder het suffix `%`, `!` of `#`
+ * (die geven geen apart type, BR-4). `$` blijft staan: `A$` is een andere variabele dan `A`.
+ */
+export function variableKey(name: string): string {
+  const upper = name.toUpperCase();
+  const last = upper.charAt(upper.length - 1);
+  return last === '%' || last === '!' || last === '#' ? upper.slice(0, -1) : upper;
+}
+
 export class Variables {
   private readonly values = new Map<string, number | string>();
 

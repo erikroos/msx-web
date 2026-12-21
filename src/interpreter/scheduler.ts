@@ -97,7 +97,7 @@ export async function runProgram(
   const stepsPerYield = options.stepsPerYield ?? 1000;
   const resume = options.resume;
   // BR-16: RUN begint met lege variabelen, ook bij een leeg programma.
-  if (resume === undefined) runtime.variables.clear();
+  if (resume === undefined) runtime.resetState();
   const lines = program.sortedLines();
   if (lines.length === 0) return null;
   // DATA-pointer reset bij elke RUN (BR-16-analoog, Edge US-005d), niet bij CONT.
@@ -314,6 +314,7 @@ async function executeStmt(
   switch (stmt.kind) {
     case 'Print':
     case 'Assign':
+    case 'AssignElem':
     case 'Dim':
     case 'Rem': {
       const r = runtime.executeInline(stmt);

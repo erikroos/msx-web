@@ -93,7 +93,12 @@ describe('serializer — BR-17 canonical form', () => {
     expect(canonical('print left$("hi", 2)')).toBe('PRINT LEFT$("hi", 2)');
   });
 
-  it('DIM als no-op string', () => {
-    expect(canonical('dim a(10)')).toBe('DIM');
+  it('DIM en elementen volledig (BR-36, AC-020.17)', () => {
+    expect(canonical('dim a(10)')).toBe('DIM A(10)');
+    expect(canonical('dim a(3,n),b$(2),c%(1)')).toBe('DIM A(3, N), B$(2), C%(1)');
+    expect(canonical('a%(i+1,2)=b(1)')).toBe('A%(I + 1, 2) = B(1)');
+    expect(canonical('let n$(0)="x"')).toBe('N$(0) = "x"');
+    expect(canonical('read a(0),b(1,2)')).toBe('READ A(0),B(1, 2)');
+    expect(canonical('print a(a(1))')).toBe('PRINT A(A(1))');
   });
 });
