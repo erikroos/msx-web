@@ -81,6 +81,7 @@ describe('library-panel zoekveld (slice 7 / US-011)', () => {
       'COUNT',
       'GUESS',
       'HELLO',
+      'MSXGPT',
       'RACE',
     ]);
   });
@@ -116,6 +117,7 @@ describe('library-panel zoekveld (slice 7 / US-011)', () => {
       'COUNT',
       'GUESS',
       'HELLO',
+      'MSXGPT',
       'RACE',
     ]);
     expect(document.activeElement).toBe(input);

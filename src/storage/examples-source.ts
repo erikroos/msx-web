@@ -1,6 +1,8 @@
 // Voorbeeld-listings (slice 7 / US-011). Read-only laag naast de TapeStore.
 // Zie ADR-0010 voor de composite-architectuur.
 
+import msxgptSource from './examples/msxgpt.bas?raw';
+
 export interface ExampleProgram {
   name: string;
   source: string;
@@ -157,6 +159,14 @@ const CAVIA: ExampleProgram = {
   licentie: 'public domain',
 };
 
+// MSXGPT (slice 14) — een kleine GPT in BASIC; de listing staat in een eigen .bas-bestand.
+const MSXGPT: ExampleProgram = {
+  name: 'MSXGPT',
+  source: msxgptSource.replace(/\n+$/, ''),
+  bron: 'eigen werk',
+  licentie: 'public domain',
+};
+
 const ENTRIES: readonly ExampleProgram[] = Object.freeze([
   HELLO,
   COUNT,
@@ -164,6 +174,7 @@ const ENTRIES: readonly ExampleProgram[] = Object.freeze([
   RACE,
   BOUNCE,
   CAVIA,
+  MSXGPT,
 ]);
 
 export class BuiltinExamplesSource implements ExampleProgramsSource {

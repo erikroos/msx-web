@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { createRuntime } from '../../src/interpreter/runtime';
 import { BuiltinExamplesSource } from '../../src/storage/examples-source';
+import { InMemoryLastProgramNameStore } from '../../src/storage/last-program-name';
+import { InMemoryTapeStore } from '../../src/storage/tape-store';
 
 describe('BuiltinExamplesSource', () => {
   const src = new BuiltinExamplesSource();
@@ -57,5 +60,43 @@ describe('BuiltinExamplesSource', () => {
         );
       }
     }
+  });
+
+  describe('MSXGPT (slice 14)', () => {
+    const entry = src.get('MSXGPT');
+
+    it('AC-S14.1: staat in de lijst, eigen werk, public domain', () => {
+      expect(src.list().map((e) => e.name)).toContain('MSXGPT');
+      expect(entry?.bron).toBe('eigen werk');
+      expect(entry?.licentie).toBe('public domain');
+    });
+
+    it('AC-S14.1: de bron is gelijk aan wat LIST teruggeeft', () => {
+      const rt = createRuntime({
+        tapeStore: new InMemoryTapeStore(),
+        lastProgramNameStore: new InMemoryLastProgramNameStore(),
+      });
+      const log: string[] = [];
+      rt.onOutput((text) => log.push(text));
+      for (const l of (entry?.source ?? '').split('\n')) rt.run(l);
+      expect(log).toEqual([]);
+      rt.run('LIST');
+      expect(log.join('\n')).toBe(entry?.source);
+    });
+
+    it('AC-S14.1: elke regel is hoogstens 255 tekens en het bestand hoogstens 64 KB', () => {
+      const source = entry?.source ?? '';
+      for (const l of source.split('\n')) expect(l.length).toBeLessThanOrEqual(255);
+      expect(new TextEncoder().encode(source).length).toBeLessThanOrEqual(64 * 1024);
+      expect(source.split('\n').length).toBeGreaterThan(20);
+    });
+
+    it('AC-S14.2: 64 verschillende namen van 2 tot 7 hoofdletters, tussen aanhalingstekens', () => {
+      const dataLines = (entry?.source ?? '').split('\n').filter((l) => /^\d+ DATA /.test(l));
+      const names = dataLines.flatMap((l) => l.replace(/^\d+ DATA /, '').split(','));
+      expect(names).toHaveLength(64);
+      for (const n of names) expect(n, n).toMatch(/^"[A-Z]{2,7}"$/);
+      expect(new Set(names).size).toBe(64);
+    });
   });
 });
