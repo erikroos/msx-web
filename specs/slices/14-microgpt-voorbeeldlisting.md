@@ -1,6 +1,6 @@
 # Slice 14 — MSXGPT: een kleine GPT in BASIC (voorbeeld-listing)
 
-> **Status: in uitvoering** (2026-12-21). Spec-review verwerkt (zie onderaan). Gebruikers-akkoord op dit document en de aannames, inclusief de bandnaam `MSXGPT` (2026-12-21).
+> **Status: gedaan, lokaal gecommit; nog niet gepusht** (2026-12-21). Spec-review verwerkt (zie onderaan). Gebruikers-akkoord op dit document en de aannames, inclusief de bandnaam `MSXGPT` (2026-12-21).
 
 ## Doel
 
@@ -82,18 +82,18 @@ Voordat ik aannames deed, heb ik hetzelfde model eenmalig in TypeScript gebouwd 
 
 Bij afvinken: noem de test(s) en "handmatig" waar het ook in de browser is nagelopen.
 
-- [ ] **AC-S14.1** — `MSXGPT` staat in het datarecorderpaneel onder "Voorbeelden" met `eigen werk · public domain`. `LOAD "CAS:MSXGPT"` en `LIST` tonen alle regels. De bron is geschreven in de vorm die `LIST` teruggeeft (`.02` en niet `0.02`, `1E-08`, spaties rond operatoren) en de test toetst op **tekstgelijkheid** tussen bron en `LIST`. Elke regel is ≤ 255 tekens en het bestand ≤ 64 KB, gemeten in die vorm. *(Uitbreiding van `examples-source.spec.ts`.)*
-- [ ] **AC-S14.2** — De `DATA`-regels bevatten precies 64 verschillende namen, alleen hoofdletters A–Z, 2 tot 7 letters, tussen aanhalingstekens. De listing leest ze in `NM$(0…63)`; na het inlezen is `NM$(63)` de laatste naam uit `DATA` en geen enkele is leeg. *(Test leest de `DATA`-regels uit de listing en laat het inlezen draaien.)*
-- [ ] **AC-S14.3** — Na de initialisatie (`GOSUB 1000`) hebben `P(0) … P(791)` gemiddelde 0 ± 0,01 en standaardafwijking 0,08 ± 0,01, en zijn `MM` en `VV` overal 0. De listing meldt `792 PARAMETERS`.
-- [ ] **AC-S14.4** — *Referentie klopt met eindige differenties.* De TypeScript-referentie (`tests/reference/microgpt.ts`) geeft voor `EMMA`, `MAARTEN` en `ZOE` een gradiënt die per parameter binnen `1E-7` ligt van de centrale differentie (stap `1E-5`).
-- [ ] **AC-S14.5** — *Voorwaarts.* Bij dezelfde parameters geeft `GOSUB 2000` voor `EMMA`, `MAARTEN` en `ZOE` een loss die relatief niet meer dan `1E-9` afwijkt van de referentie.
-- [ ] **AC-S14.6** — *Achterwaarts.* Bij dezelfde parameters wijkt elk van de 792 getallen in `G` voor dezelfde drie namen niet meer dan `1E-9` (absoluut) af van de referentie.
-- [ ] **AC-S14.7** — *Adam.* De driver zet `G(i) = ((i MOD 7) − 3) · 0,01` (vast, niet berekend) en `P` op de gedeelde beginwaarden, en roept `GOSUB 3000` aan met `ST = 1` en daarna `ST = 2`, met `S = 10` en `LR = 0,02` (dus `lr` is 0,02 en 0,018). Daarna zijn alle 792 getallen in `P`, `MM` en `VV` binnen `1E-9` gelijk aan de referentie.
-- [ ] **AC-S14.8** — *Het leert (de ongewijzigde listing).* `RUN` met antwoord `300` op de vraag naar het aantal stappen, `RANDOMIZE 42` uit de listing zelf: de loss-regels tonen dat het gemiddelde over de eerste 10 stappen boven 3,0 ligt en over de laatste 50 stappen onder 2,6. *(De voorstudie gaf 3,14–3,30 en 2,17–2,28; de drempels hebben ruime marge. Na de eerste meting leg ik de werkelijke waarden vast in "Werkwijze".)* Daarnaast, in de handmatige check, bij 1000 stappen de loss over de laatste 50 stappen onder 2,1.
-- [ ] **AC-S14.9** — *Genereren.* Bij vaste parameters (door de driver gezet) en `RANDOMIZE 7` geeft `GOSUB 4000` 20 keer achter elkaar dezelfde namen als de referentie met `createRng(7)` (zelfde trekkingen, zelfde regel voor lege namen). Elke naam bestaat uit 1 tot 8 letters A–Z. Bij de ongewijzigde listing (AC-S14.8) drukt `RUN` na de training exact 20 namen af.
-- [ ] **AC-S14.10** — *Stoppen.* Komt er tijdens de training een toets (letter, cijfer, spatie of Enter, BR-28) in de buffer, dan stopt de training na de lopende stap; de listing toont `GESTOPT NA STAP n  LOSS x.xx` met `n ≥ 1` en gaat genereren. *(De test stuurt de toets op het moment dat de listing de regel `TRAINING` afdrukt, dus ná de `INPUT`; `RUN` en `INPUT` legen de buffer.)* `Esc` tijdens de training geeft `Break in <regel>`; `CONT` gaat verder en de training eindigt normaal. *(De test breekt af met het `AbortSignal` zodra de eerste loss-regel verschijnt, en hervat met `resume`.)*
-- [ ] **AC-S14.11** — *Handmatig:* in de browser draait `MSXGPT` van `RUN` tot de 20 namen, de loss daalt zichtbaar, en de gemeten tijd per stap en voor 1000 stappen staat in dit doc (aanname 8).
-- [ ] **AC-S14.12** — Alle bestaande tests blijven groen; de README noemt `MSXGPT` en het advies om het tabblad op de voorgrond te houden.
+- [x] **AC-S14.1** ✔ (tests/storage/examples-source.spec.ts (tekstgelijkheid bron = LIST; regel ≤ 255, bestand ≤ 64 KB); handmatig: Laad MSXGPT in het paneel) — `MSXGPT` staat in het datarecorderpaneel onder "Voorbeelden" met `eigen werk · public domain`. `LOAD "CAS:MSXGPT"` en `LIST` tonen alle regels. De bron is geschreven in de vorm die `LIST` teruggeeft (`.02` en niet `0.02`, `1E-08`, spaties rond operatoren) en de test toetst op **tekstgelijkheid** tussen bron en `LIST`. Elke regel is ≤ 255 tekens en het bestand ≤ 64 KB, gemeten in die vorm. *(Uitbreiding van `examples-source.spec.ts`.)*
+- [x] **AC-S14.2** ✔ (tests/storage/examples-source.spec.ts (64 unieke namen) en tests/examples/msxgpt.spec.ts (`NM$(0)` = ANNA, `NM$(63)` = MAX, geen lege namen)) — De `DATA`-regels bevatten precies 64 verschillende namen, alleen hoofdletters A–Z, 2 tot 7 letters, tussen aanhalingstekens. De listing leest ze in `NM$(0…63)`; na het inlezen is `NM$(63)` de laatste naam uit `DATA` en geen enkele is leeg. *(Test leest de `DATA`-regels uit de listing en laat het inlezen draaien.)*
+- [x] **AC-S14.3** ✔ (tests/examples/msxgpt.spec.ts, initialisatie) — Na de initialisatie (`GOSUB 1000`) hebben `P(0) … P(791)` gemiddelde 0 ± 0,01 en standaardafwijking 0,08 ± 0,01, en zijn `MM` en `VV` overal 0. De listing meldt `792 PARAMETERS`.
+- [x] **AC-S14.4** ✔ (tests/reference/microgpt.spec.ts (eindige differenties; twee mutaties in de referentie maakten de test rood)) — *Referentie klopt met eindige differenties.* De TypeScript-referentie (`tests/reference/microgpt.ts`) geeft voor `EMMA`, `MAARTEN` en `ZOE` een gradiënt die per parameter binnen `1E-7` ligt van de centrale differentie (stap `1E-5`).
+- [x] **AC-S14.5** ✔ (tests/examples/msxgpt.spec.ts, voorwaarts) — *Voorwaarts.* Bij dezelfde parameters geeft `GOSUB 2000` voor `EMMA`, `MAARTEN` en `ZOE` een loss die relatief niet meer dan `1E-9` afwijkt van de referentie.
+- [x] **AC-S14.6** ✔ (tests/examples/msxgpt.spec.ts, achterwaarts; 12 mutaties op de listing, zie Werkwijze) — *Achterwaarts.* Bij dezelfde parameters wijkt elk van de 792 getallen in `G` voor dezelfde drie namen niet meer dan `1E-9` (absoluut) af van de referentie.
+- [x] **AC-S14.7** ✔ (tests/examples/msxgpt.spec.ts, Adam; mutatie "zonder bias-correctie" rood) — *Adam.* De driver zet `G(i) = ((i MOD 7) − 3) · 0,01` (vast, niet berekend) en `P` op de gedeelde beginwaarden, en roept `GOSUB 3000` aan met `ST = 1` en daarna `ST = 2`, met `S = 10` en `LR = 0,02` (dus `lr` is 0,02 en 0,018). Daarna zijn alle 792 getallen in `P`, `MM` en `VV` binnen `1E-9` gelijk aan de referentie.
+- [x] **AC-S14.8** ✔ (tests/examples/msxgpt.spec.ts (300 stappen); handmatig bij 1000 stappen: laatste 50 stappen 1,80 (< 2,1)) — *Het leert (de ongewijzigde listing).* `RUN` met antwoord `300` op de vraag naar het aantal stappen, `RANDOMIZE 42` uit de listing zelf: de loss-regels tonen dat het gemiddelde over de eerste 10 stappen boven 3,0 ligt en over de laatste 50 stappen onder 2,6. *(De voorstudie gaf 3,14–3,30 en 2,17–2,28; de drempels hebben ruime marge. Na de eerste meting leg ik de werkelijke waarden vast in "Werkwijze".)* Daarnaast, in de handmatige check, bij 1000 stappen de loss over de laatste 50 stappen onder 2,1.
+- [x] **AC-S14.9** ✔ (tests/examples/msxgpt.spec.ts (vergelijking met `sample`, 20 namen); mutaties temperatuur en herloting rood) — *Genereren.* Bij vaste parameters (door de driver gezet) en `RANDOMIZE 7` geeft `GOSUB 4000` 20 keer achter elkaar dezelfde namen als de referentie met `createRng(7)` (zelfde trekkingen, zelfde regel voor lege namen). Elke naam bestaat uit 1 tot 8 letters A–Z. Bij de ongewijzigde listing (AC-S14.8) drukt `RUN` na de training exact 20 namen af.
+- [x] **AC-S14.10** ✔ (tests/examples/msxgpt.spec.ts (toets bij `TRAINING`, toets midden in de run, Esc plus CONT); handmatig in de browser: GESTOPT NA STAP 22, Break in 5270, CONT) — *Stoppen.* Komt er tijdens de training een toets (letter, cijfer, spatie of Enter, BR-28) in de buffer, dan stopt de training na de lopende stap; de listing toont `GESTOPT NA STAP n  LOSS x.xx` (twee decimalen, zonder eindnul: `1.8` voor 1,80; zie aanname 6) met `n ≥ 1` en gaat genereren. *(De test stuurt de toets op het moment dat de listing de regel `TRAINING` afdrukt, dus ná de `INPUT`; `RUN` en `INPUT` legen de buffer.)* `Esc` tijdens de training geeft `Break in <regel>`; `CONT` gaat verder en de training eindigt normaal. *(De test breekt af met het `AbortSignal` zodra de eerste loss-regel verschijnt, en hervat met `resume`.)*
+- [x] **AC-S14.11** ✔ (handmatig, zie Handmatige check (0,18 s per stap, 184 s voor 1000 stappen)) — *Handmatig:* in de browser draait `MSXGPT` van `RUN` tot de 20 namen, de loss daalt zichtbaar, en de gemeten tijd per stap en voor 1000 stappen staat in dit doc (aanname 8).
+- [x] **AC-S14.12** ✔ (volledige suite groen; README noemt MSXGPT en het tabblad) — Alle bestaande tests blijven groen; de README noemt `MSXGPT` en het advies om het tabblad op de voorgrond te houden.
 
 ### Bewust níet in deze slice
 
@@ -122,17 +122,17 @@ Bij afvinken: noem de test(s) en "handmatig" waar het ook in de browser is nagel
 1. **Naam `MSXGPT`** (gekozen door de gebruiker, 2026-12-21). Bandnamen mogen maximaal 6 tekens zijn (`[A-Z0-9_]{1,6}`, `tape-ops.ts`); `MSXGPT` is precies 6 en dus geldig, `MICROGPT` niet.
 2. **Architectuur: zoals in *Het model, eenduidig*.** Het is de gangbare "GPT-2 in het klein" met een gedeelde in- en uitvoermatrix, RMSNorm zonder parameters (twee keer achter elkaar na het optellen van token en positie: een keer als "begin-norm", een keer vóór de aandacht), restverbindingen, ReLU, geen biases, geen laatste norm. De code is helemaal van mij.
 3. **Trainingsdata.** 64 gangbare Nederlandse voornamen (jongens en meisjes) uit eigen hoofd, 2 tot 7 letters. Een naam is geen auteursrechtelijk beschermd werk. Elke stap trekt één naam met `RND` (met teruglegging), geen epochs, geen batch.
-4. **Aantal stappen.** `INPUT S$` en `S = VAL(S$)`; `S < 1` (ook bij leeg antwoord, want `INPUT S` zou bij leeg antwoord `?Redo from start` geven) wordt 1000. Een `INPUT` met `Esc` volgt ADR-0015 (bij `CONT` opnieuw gevraagd).
+4. **Aantal stappen.** `INPUT S$` en `S = VAL(S$)`; `S` wordt afgerond naar beneden (`INT`, zodat `15.5` 15 stappen geeft en de slotregel verschijnt, code review 2026-12-21); `S < 1` (ook bij leeg of niet-numeriek antwoord, want `INPUT S` zou bij leeg antwoord `?Redo from start` geven) wordt 1000. Een `INPUT` met `Esc` volgt ADR-0015 (bij `CONT` opnieuw gevraagd).
 5. **Initialisatie en seed.** Normaalverdeeld met standaardafwijking 0,08: `0,08 · √(−2·LOG(RND(1))) · COS(2·π·RND(1))` met `π = 4·ATN(1)`. De listing begint met `RANDOMIZE 42` in het hoofdblok, zodat twee runs hetzelfde geven en je de uitkomst kunt vergelijken. Haal die regel weg voor een andere training; een `REM` zegt dat. De tests seeden zelf in hun driver.
-6. **Uitvoer.** Scherm 0. Bovenaan titel en `792 PARAMETERS`, dan de regel `TRAINING (TOETS = STOPPEN)`, dan elke 10 stappen één regel `STAP 120/1000   LOSS 2.43`: het gemiddelde van de laatste 10 stappen, afgerond op twee decimalen met `INT`. De regel verschijnt ook na de laatste stap als `S` niet deelbaar is door 10. Bij een toets (ook na minder dan 10 stappen) staat er `GESTOPT NA STAP n   LOSS x.xx` met het gemiddelde over de stappen tot dan toe. Daarna `20 NIEUWE NAMEN:` en de namen, een per regel. De instelbare getallen (`LR`, `TE`) staan met een `REM` in de eerste regels.
+6. **Uitvoer.** Scherm 0. Bovenaan titel en `792 PARAMETERS`, dan de regel `TRAINING (TOETS = STOPPEN)`, dan elke 10 stappen één regel `STAP 120/1000  LOSS 2.43` (twee spaties): het gemiddelde van de laatste 10 stappen, afgerond op twee decimalen met `INT`; `STR$` toont geen eindnul, dus `1.8` en niet `1.80` (de meting in de browser liet dit zien; eerst in de spec, daarna de tests lezen `[\d.]+`). De regel verschijnt ook na de laatste stap als `S` niet deelbaar is door 10. Bij een toets (ook na minder dan 10 stappen) staat er `GESTOPT NA STAP n   LOSS x.xx` met het gemiddelde van de stappen sinds de vorige loss-regel (dus van minder dan 10 stappen, en bij één stap de loss van één naam; code review 2026-12-21 maakte dit eenduidig). Daarna `20 NIEUWE NAMEN:` en de namen, een per regel. De instelbare getallen (`LR`, `TE`) staan met een `REM` in de eerste regels.
 7. **Eén voorwaartse subroutine** (blok 5000) voor trainen en genereren, met de sleutel-/waardecache per positie; geen tweede kopie voor het genereren.
 8. **Tempo en de scheduler.** De scheduler blijft ongewijzigd. De eerste bouwstap meet het aantal statements en de tijd van één trainstap (in Node met een hoge `stepsPerYield`, en in de browser). Regel: kost een stap in de browser **meer dan 1 seconde** (1000 stappen dus meer dan een kwartier), dan bouw ik niet door maar leg ik het voor met opties (kleiner model, minder stappen of een scheduler-besluit met ADR). Bij 1 seconde of minder staat de gemeten tijd in "Handmatige check".
 9. **Numeriek.** Softmax trekt eerst het maximum af (geen `Overflow` in `EXP`). Een kans kleiner dan 1E-30 telt als 1E-30 in de loss, in BASIC en in de referentie; de tests raken die grens niet.
 10. **Referentie en vergelijking.** De referentie staat alleen in de tests (`tests/reference/microgpt.ts`, gewone `number`-rekenkunde). De namen komen uit de listing (enige bron). De parameters komen ook uit de listing: de test laat `P` uitprinten (792 `PRINT`-regels) en leest ze terug. Dat teruglezen is niet exact: `PRINT` rondt onder 1E-4 af op 15 cijfers (relatieve fout hoogstens 5E-15; reviewer bevestigde dit op 200.000 getallen). De test leest dus met `Number(…)` (accepteert `.5`, `-.5`, `1E-05`) en **geeft dezelfde teruggelezen getallen aan de referentie**, zodat beide met dezelfde `P` rekenen; de tolerances van 1E-9 zijn ruim genoeg voor dat teruglezen.
 11. **Waar de listing staat.** `src/storage/examples/msxgpt.bas`, geladen met `import … from './examples/msxgpt.bas?raw'` (Vite; `vite/client` staat al in `tsconfig`; werkt onder Vitest en `tsc`, door de reviewer geprobeerd). Reden: een bestand van ca. 250 regels leest en reviewt beter als `.bas`. De andere voorbeelden blijven in `examples-source.ts`. Het bestand staat in `LIST`-vorm (AC-S14.1).
-12. **Bron en licentie.** `bron: eigen werk`, `licentie: public domain` (AC-011.5). Verwant aan bekende "micro-GPT"-demonstraties (RMSNorm, Adam, namen als data); ik heb geen code van die bronnen gezien of overgenomen.
+12. **Bron en licentie.** `bron: eigen werk`, `licentie: public domain` (AC-011.5). Verwant aan bekende "micro-GPT"-demonstraties (RMSNorm, Adam, namen als data); ik heb geen code van die bronnen gezien of overgenomen. De code review merkte op dat veel getallen (std 0,08, β1 0,85, β2 0,99, temperatuur 0,5, lineair aflopende leersnelheid, 1000 stappen, 20 namen) samenvallen met wat in zulke demonstraties gangbaar is. Getallen en algoritmen (Box–Muller, RMSNorm, Adam) zijn algemeen en niet beschermd; de README noemt het idee daarom als inspiratie.
 13. **Opbouw van de listing met vaste regelbereiken en namen**, omdat de tests er subroutines uit aanroepen (tabel in *Technische stappen*). Die regelnummers en variabelen zijn een afspraak tussen listing en tests.
-14. **Lengte.** Doel 200 tot 300 regels; de langste regels zijn de `DATA`-regels.
+14. **Lengte.** Doel was 200 tot 300 regels; het werden 143 regels (langste regel 189 tekens). Dat is geen probleem: de regels zijn dichter bij elkaar gepakt dan geschat.
 15. **Achtergrondtabblad.** Dat browsers timers in een verborgen tabblad vertragen, is bekend gedrag dat ik hier niet gemeten heb. Ik meld het in de README en in een `REM`, zonder het te beloven of te verhelpen.
 
 ## Technische stappen
@@ -173,13 +173,13 @@ Tests komen eerst en draaien eerst rood. Zij gebruiken de bestaande runtime (`cr
 ## Done wanneer
 
 - [x] Spec-review door een tweede agent op dit slice-doc, uitkomst hieronder vastgelegd.
-- [ ] Gebruikers-akkoord op dit document en de aannames.
-- [ ] Alle tests groen en Biome schoon.
-- [ ] Alle acceptance criteria hierboven afgevinkt.
-- [ ] Handmatige check gedaan, vóór de slice groen gemeld wordt (met tijd per stap).
-- [ ] Code review gedaan (spec in de hand); fixes eerst in de spec, dan in de code.
-- [ ] README bijgewerkt.
-- [ ] Commits met slice-nummer en criteria.
+- [x] Gebruikers-akkoord op dit document en de aannames ("Akkoord, bouwen", 2026-12-21).
+- [x] Alle tests groen en Biome schoon.
+- [x] Alle acceptance criteria hierboven afgevinkt.
+- [x] Handmatige check gedaan, vóór de slice groen gemeld wordt (met tijd per stap).
+- [x] Code review gedaan (spec in de hand); fixes eerst in de spec, dan in de code.
+- [x] README bijgewerkt.
+- [x] Commits met slice-nummer en criteria.
 
 ## Spec-review (2026-12-21)
 
@@ -205,12 +205,47 @@ Fresh subagent, met de spec en de code in de hand, op het concept (`707a7fb`). Z
 
 ## Werkwijze
 
-<!-- in te vullen bij het bouwen -->
+Volgorde zoals in de technische stappen: spec, referentie met eindige-differentietest, skeleton-listing met alle tests rood (9 inhoudelijke tests rood om de goede redenen: lengte 12 in plaats van 1585, geen `792 PARAMETERS`, geen `GESTOPT`-regel), daarna de listing gevuld.
+
+- **Gemeten per trainstap (aanname 8):** ca. 33.000 à 34.000 statements (mijn telling via scheduler-yields: 34, reviewer 33,2; de voorstudie schatte 45–60k). Node: 1000 stappen in ca. 8 s. **Browser: 0,18 s per stap**, ruim onder de grens van 1 s; de scheduler is niet aangeraakt.
+- **Afwijking van de schatting:** de listing is 143 regels, niet 200–300 (aanname 14 bijgewerkt).
+- **Naam van een variabele:** `S` is het aantal stappen in het hoofdblok; in de subroutines heet de losse som `SU`. Dat kwam uit een echte fout (de loss-regel toonde de noemer 7,43 in plaats van 10), gevonden bij de eerste meting.
+- **Testharnas:** de driver sluit af met `199 END` (anders loopt hij door in regel 200) en de runtime krijgt een `ScreenState`, want de listing begint met `SCREEN 0`.
+- **Bibliotheekpaneel-tests** (`library-panel.search.spec.ts`) kregen `MSXGPT` in hun verwachte lijst, zoals eerder bij slice 11.
+- **Lossformaat:** `STR$` toont geen eindnul, dus `LOSS 1.8` in plaats van `1.80` (aanname 6 bijgewerkt; de tests lezen `[\d.]+`).
+- **Mutatiecontroles op de listing (door mij):** elk van deze maakte de tests rood: ReLU-afgeleide omgedraaid, ε uit RMSNorm weg, `1/√8` uit voorwaarts of achterwaarts weg, causaal masker weg, `1/T` weg, Adam zonder bias-correctie, RMSNorm-term in de terugweg weg, residu weg, `Wv`-bijdrage weg, gradiënt van `wpe` vergeten, temperatuur vergeten, softmax zonder maximum. Een mutatie die niet rood werd (het masker alleen in de eerste voorwaartse lus) bleek equivalent; de variant met het masker in alle voorwaartse lussen werd wel rood.
 
 ## Handmatige check
 
-<!-- in te vullen -->
+Gedaan in de ingebouwde browser (Vite-dev-server op localhost, eigen server gestopt en tijdelijke `launch.json` verwijderd). Geen gebruikersdata aangeraakt: er is niets opgeslagen en DEMO en FRESH zijn niet geopend.
+
+| Wat | Resultaat |
+|---|---|
+| `MSXGPT` laden uit "Voorbeelden", `RUN`, antwoord 60 | de training loopt, 20 namen aan het eind |
+| 200 stappen | 36 s in totaal, dus 0,18 s per stap; loss 3,19 (stap 10) naar ca. 2,35 |
+| **1000 stappen** | **184,5 s**; loss 3,19 naar **1,80** (gemiddelde van de laatste 5 regels, dus de laatste 50 stappen; AC-S14.8 eist < 2,1) |
+| Toets tijdens de training | `GESTOPT NA STAP 22  LOSS 2.84`, daarna `20 NIEUWE NAMEN:` |
+| `Esc` | `Break in 5270` |
+| `CONT` | de training gaat verder (stap 30 gezien) en eindigt normaal; een toets daarna stopte bij stap 39 |
+| Voorbeeld van de namen na 1000 stappen | SOPHE, THIA, RULLLL (de rest scrolde van het scherm; de test telt alle 20) |
+
+Niet gemeten: een achtergrondtabblad (aanname 15), andere browsers (`EXP`/`LOG`/`COS` hangen van de JS-engine af, dus dezelfde seed geeft niet gegarandeerd dezelfde namen in elke browser).
 
 ## Code review
 
-<!-- in te vullen na de review -->
+Verse subagent (geen fork), met de spec, de tests en de README in de hand. Het rapport is een claim; ik heb de mutatiepunten zelf opnieuw gedraaid (zie hieronder). Geen blokkerende bevindingen; het model zelf kwam overeen met "Het model, eenduidig".
+
+| # | Bevinding | Ernst | Afhandeling |
+|---|-----------|-------|-------------|
+| 1 | De stop-test bewees niet dat de training stopt: met regel 80 vervangen door `REM` bleef alles groen | belangrijk | Bevestigd in de opzet (de test eiste alleen dat er ergens een `GESTOPT`-regel stond). Test eist nu precies één `GESTOPT`-regel, plus een nieuwe test met een toets midden in de run (stap 11, één loss-regel). Mutatie nu rood |
+| 2 | README liep vooruit op de gates en noemde "ruim drie minuten", niet gemeten; achtergrondtabblad als feit | belangrijk | Status in de README pas aangepast na de gates; tijd gemeten (184 s, "ongeveer drie minuten"); achtergrondtabblad nu "kunnen vertragen, niet gemeten" |
+| 3 | `S < 1`/leeg/tekst en de slotregel bij `S` niet deelbaar door 10 hadden geen test | belangrijk | Nieuwe test (S=15 geeft `10/15` en `15/15`; leeg, `abc`, `0` geven 1000). Mutaties `OR ST = S` en `IF S < 1` nu rood. De `1E-30`-clamp blijft bewust ongetest (aanname 9) |
+| 4 | `15.5` geeft `STAP 10/15.5` en geen slotregel | klein | Eerst de spec (aanname 4), test rood, dan `S = INT(VAL(S$))` |
+| 5 | GESTOPT-getal is het gemiddelde sinds de vorige loss-regel, de spec zei "tot dan toe" | klein | Spec gepreciseerd (aanname 6); code ongewijzigd |
+| 6 | Dode state: `HP(127)` dubbel met `HH`; `TK(9)` een te groot; `MM`/`VV`-nullen na `DIM` overbodig | klein | `HP` weg (masker uit `HH`), `TK(8)`. De nullen in blok 1000 laten staan: ze maken de initialisatie opnieuw aanroepbaar zonder `DIM` |
+| 7 | Spec noemt drie spaties en 200–300 regels, de listing heeft twee spaties en 143 regels | klein | Spec bijgewerkt (aanname 6 en 14) |
+| 8 | Veel getallen vallen samen met bekende micro-GPT-demonstraties | klein | Algemene getallen en algoritmen; de README noemt het idee als inspiratie, aanname 12 uitgebreid. `bron` blijft `eigen werk` |
+| 9 | `EXP`/`LOG`/`COS` verschillen per engine | klein | Al in "Niet gemeten" vermeld |
+| 10 | README: "lijken er wel op" te mooi | klein | "soms herkenbaar, vaak onzin" |
+
+Wat de reviewer zelf bevestigde: dubbele RMSNorm met ε in de wortel, residu uit `a`, causaal masker, `1/√8`, `1/T`, Adam met bias-correctie, generatieregel en herloting, geen overschreven variabelen, `RUN`/`INPUT` leegt de toetsbuffer, 7-letternamen binnen `TK`, de DATA-test en de tekstgelijkheid-test zijn echt.

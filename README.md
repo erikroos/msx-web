@@ -28,6 +28,14 @@ van `recepten-app`.
 - **Datarecorder:** `SAVE`/`LOAD` (ook `CSAVE`/`CLOAD`) in de opslag van de
   browser, `.BAS` uploaden en downloaden, zoeken, en voorbeeld-listings
   (onder andere een cavia-race).
+- **`MSXGPT`:** een voorbeeld-listing met een kleine GPT (792 parameters, met
+  handgeschreven backpropagation en Adam) die in de browser traint op 64
+  Nederlandse voornamen en daarna nieuwe namen verzint. Het idee is
+  geïnspireerd op bekende "micro-GPT"-demonstraties; de listing is eigen werk.
+  Duizend stappen duren ongeveer drie minuten (gemeten op één machine; elke
+  toets stopt de training eerder). Houd het tabblad in beeld: browsers kunnen
+  een tabblad op de achtergrond vertragen, dat is hier niet gemeten. De namen
+  zijn soms herkenbaar, vaak onzin.
 
 `Esc` of de knop `[STOP]` onderbreekt een programma; `CONT` gaat verder.
 
@@ -70,9 +78,8 @@ De volledige afbakening staat in [`specs/00-product.md`](specs/00-product.md).
 
 ## Status
 
-Slices 1–9, 11, 12 en 13 zijn gebouwd (laatste: arrays, wiskundefuncties en
-`RANDOMIZE`, 2026-12-21). Slice 10 is opgegaan in slice 12. Slice 14, een kleine
-GPT in BASIC als voorbeeld-listing, staat gepland.
+Slices 1–9 en 11–14 zijn gebouwd (laatste: `MSXGPT`, een kleine GPT in BASIC,
+2026-12-21). Slice 10 is opgegaan in slice 12.
 
 ## Project-aanpak
 
