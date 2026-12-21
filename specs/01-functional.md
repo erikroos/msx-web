@@ -1,7 +1,7 @@
 # Functionele spec — msx-web
 
 > **Fase 1.** Gate = elk acceptance-criterium is als test te schrijven, met concrete invoer; edge cases en grenzen benoemd.
-> **Status:** geaccepteerd (2026-12-07). Bevindingen uit spec-review 2026-12-07 verwerkt (zie onderaan). Uitbreiding slice 12 (US-016–019, BR-32–35; BR-13, BR-21 en BR-28 gewijzigd; AC-002.8–9, AC-003.10–11, AC-012.9, AC-013.4–5): geaccepteerd (2026-12-20). Tijdens het bouwen toegevoegd: AC-004.8; na de code review AC-002.10, AC-003.12, AC-012.10–11 (2026-12-20). Uitbreiding slice 13 (US-020–022, BR-36–38; BR-3, BR-15, BR-16 en BR-18 aangevuld; Bijlage A en B): concept (2026-12-21), wacht op akkoord.
+> **Status:** geaccepteerd (2026-12-07). Bevindingen uit spec-review 2026-12-07 verwerkt (zie onderaan). Uitbreiding slice 12 (US-016–019, BR-32–35; BR-13, BR-21 en BR-28 gewijzigd; AC-002.8–9, AC-003.10–11, AC-012.9, AC-013.4–5): geaccepteerd (2026-12-20). Tijdens het bouwen toegevoegd: AC-004.8; na de code review AC-002.10, AC-003.12, AC-012.10–11 (2026-12-20). Uitbreiding slice 13 (US-020–022, BR-36–38; BR-3a, BR-8, BR-10, BR-15, BR-16 en BR-18 aangevuld; Bijlage A en B): concept (2026-12-21), wacht op akkoord.
 
 **Notatie in deze spec:**
 
@@ -72,7 +72,7 @@
 - **BR-2 Regel-invoer.** `N tekst` → vervang/voeg toe. `N` + Enter zonder tekst → verwijder (geen fout als niet bestond). Geen regelnummer → direct mode: uitvoeren.
 - **BR-3 Variabelenaamgeving.** Letter, gevolgd door 0–39 letters/cijfers, optioneel `%`, `!`, `#` of `$` als suffix. Case-insensitief. Reserved words (bijlage A) zijn geen geldige variabelenamen → `Syntax error`. **Statische** validatie één keer in de parser; runtime valideert niet opnieuw. **Dynamische** validatie (waarden die pas na expressie-evaluatie bekend zijn) is een expliciete uitzondering: zie BR-12 (`localStorage`-quota) en BR-29 (SPRITE$-stringlengte). Deze runtime-checks staan los van BR-3.
 - **BR-4 Type-conversie.** Toekennen van number aan string of andersom → `Type mismatch`. Vergelijking tussen number en string → `Type mismatch`. Alleen `$` maakt een string-variabele; `%`, `!`, `#` wijzigen type noch gedrag.
-- **BR-3a Assignment-statement.** `[LET] var = expr`. `LET` is optioneel; parser accepteert `A = 10` en `LET A = 10` identiek. Links van `=` moet een variabele staan; rechts een expressie van het matchende type (BR-4). Een `=` elders in een expressie is altijd de vergelijkings-operator uit BR-5, nooit een toekenning.
+- **BR-3a Assignment-statement.** `[LET] var = expr`. `LET` is optioneel; parser accepteert `A = 10` en `LET A = 10` identiek. Links van `=` moet een variabele of een array-element (BR-36) staan; rechts een expressie van het matchende type (BR-4). Een `=` elders in een expressie is altijd de vergelijkings-operator uit BR-5, nooit een toekenning.
 - **BR-5 Expressie-evaluatie.** Operator-prioriteit (hoog → laag), met associativiteit per niveau:
   1. `( … )` — groepering.
   2. `^` (machtsverheffen) — **rechts-associatief** (MSX-conventie: `2^3^2 = 2^(3^2) = 512`, niet 64).
@@ -88,9 +88,9 @@
   Logische operatoren werken bitwise (MSX-conventie): `FALSE = 0`, `TRUE = -1`. Operanden voor bitwise worden eerst naar signed 16-bit integer afgerond (`-32768..32767`); een float wordt dus eerst gerond, een getal buiten range truncated. Vergelijkingen leveren `0` of `-1`.
 - **BR-6 Delen door nul.** `/`, `\` en `MOD` met noemer 0 → `Division by 0`. In programmamodus: met `in <regelnummer>` erachter.
 - **BR-7 Foutmelding-formaat.** Runtime-fout in programmamodus: exact `<Foutmelding> in <regelnummer>` op een nieuwe regel. In direct mode: exact `<Foutmelding>` zonder `in …`. **Uitzondering:** `?Redo from start` (INPUT-herinvoer) krijgt géén `in <regelnummer>`-suffix en wordt in beide modes exact zo getoond; zie bijlage B.
-- **BR-8 FOR-NEXT.** `FOR V = A TO B [STEP S]`: V wordt A; na elke `NEXT` wordt V met S verhoogd (default 1); lus eindigt als `V > B` (S > 0) of `V < B` (S < 0); het statement direct na de `NEXT` wordt uitgevoerd. `STEP 0` → oneindige lus (gebruiker moet breken via Esc of `[STOP]`). `NEXT` zonder matching `FOR` → `NEXT without FOR`.
+- **BR-8 FOR-NEXT.** `FOR V = A TO B [STEP S]`: V wordt A; na elke `NEXT` wordt V met S verhoogd (default 1); lus eindigt als `V > B` (S > 0) of `V < B` (S < 0); het statement direct na de `NEXT` wordt uitgevoerd. `V` is een gewone variabele, geen array-element (BR-36). `STEP 0` → oneindige lus (gebruiker moet breken via Esc of `[STOP]`). `NEXT` zonder matching `FOR` → `NEXT without FOR`.
 - **BR-9 GOSUB.** `GOSUB regelnr` stapelt de huidige positie en springt. `RETURN` haalt van de stack. `RETURN` zonder voorgaande `GOSUB` → `RETURN without GOSUB`. `GOSUB` naar niet-bestaand regelnummer → `Undefined line number`.
-- **BR-10 DATA/READ/RESTORE.** DATA-items staan in regelvolgorde in één gedeelde lijst. `READ V` neemt het volgende item; type-mismatch → `Type mismatch`. `RESTORE` zet pointer op begin; `RESTORE N` op eerste DATA ≥ regel N; `RESTORE N` waar geen DATA ≥ N bestaat → pointer na einde (volgende `READ` → `Out of DATA`). Meer `READ`s dan items → `Out of DATA`.
+- **BR-10 DATA/READ/RESTORE.** DATA-items staan in regelvolgorde in één gedeelde lijst. `READ V` neemt het volgende item (`V` mag een array-element zijn, BR-36); type-mismatch → `Type mismatch`. `RESTORE` zet pointer op begin; `RESTORE N` op eerste DATA ≥ regel N; `RESTORE N` waar geen DATA ≥ N bestaat → pointer na einde (volgende `READ` → `Out of DATA`). Meer `READ`s dan items → `Out of DATA`.
 - **BR-11 PRINT-gedrag.**
   - `PRINT` zonder expressielijst → cursor naar nieuwe regel (één lege regel).
   - `PRINT expr` → print het resultaat gevolgd door een newline.
@@ -150,21 +150,25 @@
 - **BR-35 MSX-tekens (slice 12).** Codes 32–126 zijn ASCII; 128–255 volgen de tekenset MSX International (ADR-0014); 0–31 en 127 blijven zoals ze waren. `CHR$`, `ASC` en de bytes van `SPRITE$` gaan via deze tabel. Een teken buiten de tabel geeft bij `ASC` 63. Tekstvergelijking volgt Unicode-volgorde.
 - **BR-36 Arrays (slice 13).**
   - **Naam.** Zoals BR-3, met dezelfde suffixen. `A(…)` en `A` zijn verschillende variabelen; `A$(…)` is een stringrij, `A(…)`, `A%(…)`, `A!(…)` en `A#(…)` zijn dezelfde getallenrij. Het type van een element volgt de naam (BR-4).
-  - **`DIM`.** `DIM naam(b1[, b2 …])[, naam(…) …]`. Elke grens is een getalexpressie die uitgevoerd wordt als `DIM` draait; de indices lopen van 0 t/m grens. Grens naar beneden afgerond (zoals `INT`). Grens < 0 → `Illegal function call`. Meer dan 1.000.000 elementen in één rij → `Out of memory`. Beginwaarde 0 of `""`. Het aantal dimensies heeft zelf geen grens.
-  - **Gebruik.** `naam(i[, j …])` mag overal waar een variabele mag, behalve als `FOR`-teller en in `INPUT`; links van `=` in een toekenning en als doel van `READ`. Indices zijn getalexpressies (tekst → `Type mismatch`), naar beneden afgerond, van links naar rechts uitgerekend.
-  - **Fouten.** Index buiten `0…grens`, of een ander aantal indices dan bij `DIM` → `Subscript out of range`. `DIM` op een rij die al bestaat (ook een automatisch aangemaakte) → `Redimensioned array`.
+  - **Afronden.** Grenzen en indices worden afgerond naar het dichtstbijzijnde gehele getal, x,5 naar boven (zoals `Math.round`). Dat is anders dan `INT`: `(1 - .9) * 10` (0,9999999999999998) is index 1.
+  - **`DIM`.** `DIM naam(b1[, b2 …])[, naam(…) …]`; de haakjes met minstens één grens zijn verplicht (`DIM A` en `DIM A()` → `Syntax error`). Elke grens is een getalexpressie die uitgevoerd wordt als `DIM` draait; de indices lopen van 0 t/m grens. Grens < 0 of niet eindig → `Illegal function call`. Meer dan 1.000.000 elementen in één rij, of samen meer dan 4.000.000 in alle rijen → `Out of memory`. Beginwaarde 0 of `""`. Het aantal dimensies heeft zelf geen grens. De rijen van één `DIM` ontstaan van links naar rechts; mislukt een latere, dan blijven de eerdere bestaan.
+  - **Gebruik.** `naam(i[, j …])` mag overal waar een variabele mag, behalve als `FOR`-teller en in `INPUT`: in uitdrukkingen, links van `=` (ook na `LET`) en als doel van `READ`. Indices zijn getalexpressies (tekst → `Type mismatch`).
+  - **Volgorde.** Bij een toekenning eerst de indices van het doel (van links naar rechts), dan de rechterkant; een fout in de index komt dus vóór een fout rechts. Bij `READ` per doel: eerst de indices, dan het volgende `DATA`-item; in `READ I, A(I)` geldt de nieuwe `I`.
+  - **Fouten.** Index niet eindig, buiten `0…grens`, of een ander aantal indices dan bij `DIM` → `Subscript out of range`. `DIM` op een rij die al bestaat (ook een automatisch aangemaakte) → `Redimensioned array`.
   - **Automatisch aanmaken.** Eerste gebruik zonder `DIM` maakt de rij aan met grens 10 in elke dimensie, voor het aantal indices dat gebruikt wordt.
-  - **Levensduur.** Arrays leven zolang variabelen leven (BR-15, BR-16): ze blijven na het einde van een programma en na `STOP`/`CONT`, en worden gewist door `NEW` en door de start van `RUN`.
-  - **`LIST`/`SAVE`.** Geven `DIM`-regels en element-verwijzingen volledig terug (BR-17).
+  - **Levensduur.** Arrays leven zolang variabelen leven (BR-15, BR-16): ze blijven na het einde van een programma en na `STOP`/`CONT`, en worden gewist door `NEW` en door de start van `RUN`. `LOAD` raakt arrays niet aan, net zo min als variabelen (bestaand gedrag).
+  - **`LIST`/`SAVE`.** Geven `DIM`-regels en element-verwijzingen volledig terug, met de naam en het suffix zoals getypt (in hoofdletters), indices en `DIM`-lijst gescheiden door `, ` (BR-17).
 - **BR-37 Wiskundefuncties (slice 13).** Hoeken in radialen; rekenen in 64-bits getallen (BR-5, afwijking van MSX-enkelvoudige precisie, zoals BR-11).
   - `EXP(x)` = e^x. Als de uitkomst niet eindig is (x groter dan ca. 709,78) → `Overflow`. Onderloop (x zeer negatief) geeft 0.
   - `LOG(x)` = natuurlijke logaritme; `x ≤ 0` → `Illegal function call`.
   - `SIN(x)`, `COS(x)`, `TAN(x)`, `ATN(x)` (arctangens, uitkomst in −π/2…π/2). `TAN` geeft nabij π/2 een groot getal, geen fout.
+  - Een argument dat niet eindig is (`NaN`, ±`Infinity`, bijvoorbeeld uit `1E999`) → `Illegal function call`, voor alle zes.
   - Een tekenreeks als argument → `Type mismatch`; een ander aantal argumenten → `Illegal function call` (zoals de andere functies).
   - De wiskundefuncties van de browser zijn niet overal bit-voor-bit gelijk; de laatste cijfers kunnen tussen browsers verschillen.
 - **BR-38 Willekeurige getallen met seed (slice 13).**
-  - `RANDOMIZE n` (getalexpressie verplicht) zet de generator in een vaste beginstand die uit `n` volgt. `RND(x)` met `x < 0` doet hetzelfde met `x` en geeft dan het eerste getal van die reeks.
+  - `RANDOMIZE n` (getalexpressie verplicht) zet de generator in een vaste beginstand die uit `n` volgt. `RND(x)` met `x < 0` doet hetzelfde met `x` en geeft dan het eerste getal van die reeks. `n` of `x` die niet eindig is → `Illegal function call`; `-0` telt als 0.
   - Dezelfde seed geeft in dezelfde versie van de app dezelfde reeks; andere seeds geven andere reeksen. De reeks is **niet** dezelfde als op een echte MSX.
+  - De getallen liggen strikt tussen 0 en 1 (nooit precies 0), zodat `LOG(RND(1))` geen fout geeft.
   - Zonder `RANDOMIZE` of negatieve `RND` begint de generator bij het laden van de pagina met een willekeurige stand (gedrag van vóór slice 13).
   - `NEW`, `RUN` en `CONT` laten de generator ongemoeid. `RND(0)` geeft, anders dan op een MSX, gewoon het volgende getal.
 
@@ -561,27 +565,31 @@
 
 ### US-020 — Arrays
 
-**Als** programmeur **wil ik** rijen en tabellen van getallen en tekst kunnen gebruiken **zodat** ik programma's kan schrijven die meer dan een handvol variabelen bijhouden. *(Slice 13, BR-36.)*
+**Als** programmeur **wil ik** rijen en tabellen van getallen en tekst kunnen gebruiken **zodat** ik programma's kan schrijven die meer dan een handvol variabelen bijhouden. *(Slice 13, BR-36.)* Tenzij anders staat, draait een voorbeeld als programma (`RUN`); fouten dragen dan het `in <regel>`-suffix (BR-7).
 
 **Acceptance criteria**
 
 - **AC-020.1** — Given `10 DIM A(3)` / `20 A(3) = 7` / `30 PRINT A(3); A(0)`, when `RUN`, then `` ` 7  0 ` ``.
-- **AC-020.2** — Given `10 DIM M(2,3)` / `20 M(2,3) = 5 : M(1,1) = 9` / `30 PRINT M(2,3); M(1,1); M(0,0); M(1,2)`, when `RUN`, then `` ` 5  9  0  0 ``.
+- **AC-020.2** — Given `10 DIM M(2,3)` / `20 M(2,3) = 5 : M(1,1) = 9` / `30 PRINT M(2,3); M(1,1); M(0,0); M(1,2)`, when `RUN`, then `` ` 5  9  0  0 ` ``.
 - **AC-020.3** — Given `10 DIM N$(2)` / `20 N$(1) = "HI"` / `30 PRINT N$(1); N$(0); "."`, when `RUN`, then `HI.`.
-- **AC-020.4** — Given `10 A = 5 : DIM A(2)` / `20 PRINT A; A(0)`, when `RUN`, then `` ` 5  0 `` (de rij en de gewone variabele zijn verschillend).
-- **AC-020.5** — Given `10 A(10) = 1 : PRINT A(10)`, when `RUN`, then `` ` 1 `` (automatisch aangemaakt met grens 10). Given `10 A(11) = 1`, then `Subscript out of range in 10`. Given `10 B(10,10) = 2 : PRINT B(10,10)`, then `` ` 2 ``.
-- **AC-020.6** — Given `10 DIM A(3)` / `20 A(4) = 1`, then `Subscript out of range in 20`; idem voor `PRINT A(-1)` en voor `PRINT A(1,1)` (ander aantal indices).
+- **AC-020.4** — Given `10 A = 5 : DIM A(2)` / `20 PRINT A; A(0)`, when `RUN`, then `` ` 5  0 ` `` (de rij en de gewone variabele zijn verschillend).
+- **AC-020.5** — Given `10 A(10) = 1 : PRINT A(10)`, when `RUN`, then `` ` 1 ` `` (automatisch aangemaakt met grens 10). Given `10 A(11) = 1`, then `Subscript out of range in 10`. Given `10 B(10,10) = 2 : PRINT B(10,10)`, then `` ` 2 ` ``.
+- **AC-020.6** — Given `10 DIM A(3)` / `20 A(4) = 1`, then `Subscript out of range in 20`; idem voor `PRINT A(-1)`, `PRINT A(1,1)` (ander aantal indices) en `PRINT A(1E999)` (niet eindig).
 - **AC-020.7** — Given `10 DIM A(3)` / `20 DIM A(5)`, then `Redimensioned array in 20`; idem als `A` eerst automatisch is aangemaakt (`10 A(1) = 1 : DIM A(5)`).
-- **AC-020.8** — Given `10 N = 4 : DIM A(N * 2)` / `20 A(8) = 1` / `30 A(9) = 1`, then `Subscript out of range in 30`. Given `10 DIM A(3.9)` / `20 A(3) = 1`, then geen fout (grens naar beneden afgerond).
-- **AC-020.9** — Given `DIM A(3)`, then `PRINT A("X")` → `Type mismatch`, `A(1) = "X"` → `Type mismatch`, en `PRINT A(1.9)` geeft hetzelfde als `PRINT A(1)`.
-- **AC-020.10** — Given `DIM A(-1)` → `Illegal function call`. Given `DIM A(999999)` → geen fout; `DIM B(1000000)` → `Out of memory`.
-- **AC-020.11** — Given `10 DIM A(3)` / `20 A(1) = 5`, when `RUN` en daarna direct `PRINT A(1)`, then `` ` 5 ``. Given daarna nogmaals `RUN`, then geen `Redimensioned array in 10` en direct daarna `PRINT A(1)` → `` ` 5 `` (RUN wist en het programma zet hem opnieuw). Given `NEW` en `PRINT A(1)`, then `` ` 0 ``.
-- **AC-020.12** — Given `10 DIM A(3) : A(1) = 4` / `20 STOP` / `30 PRINT A(1)`, when `RUN`, daarna direct `PRINT A(1)` en `CONT`, then `` ` 4 `` en `` ` 4 `` (STOP/CONT wissen niets).
-- **AC-020.13** — Given `10 DIM A(2), N$(1)` / `20 READ A(0), A(2), N$(1)` / `30 DATA 4, 5, "X"` / `40 PRINT A(0); A(2); N$(1)`, when `RUN`, then `` ` 4  5 X ``. Given `READ A(1)` met een tekst in `DATA` → `Type mismatch`.
+- **AC-020.8** — Given `10 N = 4 : DIM A(N * 2)` / `20 A(8) = 1` / `30 A(9) = 1`, then `Subscript out of range in 30`. Given `DIM A(3.4)`, then is `A(3) = 1` goed en `A(4) = 1` een fout; given `DIM A(3.5)`, dan is `A(4) = 1` goed en `A(5) = 1` een fout (afronden, BR-36).
+- **AC-020.9** — Directe modus, given `DIM A(3)`: `PRINT A("X")` → `Type mismatch`; `A(1) = "X"` → `Type mismatch`. Given `A(2) = 5 : A(1) = 7`: `PRINT A(1.5)` → `` ` 5 ` ``, `PRINT A(1.4)` → `` ` 7 ` `` en `PRINT A((1 - .9) * 10)` → `` ` 7 ` ``.
+- **AC-020.10** — Directe modus: `DIM A(-1)` en `DIM A(1E999)` → `Illegal function call`. `DIM A(999999)` → geen fout; `DIM B(1000000)` → `Out of memory`. Given na `NEW` `DIM A(999999), B(999999), C(999999), D(999999)` (samen 4.000.000, geen fout), dan geeft `DIM E(0)` → `Out of memory`.
+- **AC-020.11** — Given `10 DIM A(3)` / `20 A(1) = 5`, when `RUN` en daarna direct `PRINT A(1)`, then `` ` 5 ` ``. Given daarna nogmaals `RUN`, then geen `Redimensioned array in 10`, en direct daarna `PRINT A(1)` → `` ` 5 ` `` (RUN wist en het programma zet hem opnieuw). Given `NEW` en `PRINT A(1)`, then `` ` 0 ` ``.
+- **AC-020.12** — Given `10 DIM A(3) : A(1) = 4` / `20 STOP` / `30 PRINT A(1)`, when `RUN`, daarna direct `PRINT A(1)` en `CONT`, then `` ` 4 ` `` en `` ` 4 ` `` (STOP/CONT wissen niets).
+- **AC-020.13** — Given `10 DIM A(2), N$(1)` / `20 READ A(0), A(2), N$(1)` / `30 DATA 4, 5, "X"` / `40 PRINT A(0); A(2); N$(1)`, when `RUN`, then `` ` 4  5 X ` ``. Given `READ A(1)` met een tekst in `DATA` → `Type mismatch`.
 - **AC-020.14** — Given `FOR A(1) = 1 TO 2` of `INPUT A(1)`, then `Syntax error`.
-- **AC-020.15** — Given `10 A(1) = 2 : A(2) = 9 : PRINT A(A(1))`, when `RUN`, then `` ` 9 `` (index die zelf een element is).
-- **AC-020.16** — Given de regels `10 dim a(3,n),b$(2)` en `20 a(i+1,2)=b(1)`, when `LIST`, then `10 DIM A(3, N), B$(2)` en `20 A(I + 1, 2) = B(1)` (indices en `DIM`-lijst gescheiden door `, `, zoals functie-argumenten). Given dat programma `SAVE`, `NEW`, `LOAD`, then `LIST` geeft dezelfde regels. *(Herstelt ook de oude fout dat `LIST` en `SAVE` een `DIM`-regel als kale `DIM` schreven.)*
-- **AC-020.17** — Given direct `DIM A(3)` en daarna `A(2) = 4` en `PRINT A(2)`, then `` ` 4 `` (arrays werken ook in directe modus).
+- **AC-020.15** — Given `DIM A` en `DIM A()` → `Syntax error`. Given `LET A(1) = 2 : PRINT A(1)` → `` ` 2 ` ``.
+- **AC-020.16** — Given `10 A(1) = 2 : A(2) = 9 : PRINT A(A(1))`, when `RUN`, then `` ` 9 ` `` (index die zelf een element is).
+- **AC-020.17** — Given de regels `10 dim a(3,n),b$(2),c%(1)`, `20 a%(i+1,2)=b(1)` en `30 read a(0),b(1,2)`, when `LIST`, then `10 DIM A(3, N), B$(2), C%(1)`, `20 A%(I + 1, 2) = B(1)` en `30 READ A(0),B(1, 2)`. Given dat programma `SAVE`, `NEW`, `LOAD`, then geeft `LIST` dezelfde regels. *(Herstelt ook de oude fout dat `LIST` en `SAVE` een `DIM`-regel als kale `DIM` schreven.)*
+- **AC-020.18** — Given direct `DIM A(3)` en daarna `A(2) = 4` en `PRINT A(2)`, then `` ` 4 ` `` (arrays werken ook in directe modus).
+- **AC-020.19** — Given `10 DIM A(3)` / `20 FOR I = 0 TO 3 : A(I) = I * I : NEXT` / `30 FOR J = 0 TO A(2) : S = S + 1 : NEXT` / `40 IF A(3) > 8 THEN A(0) = 7 ELSE A(0) = 8` / `50 PRINT A(3); A(2); S; A(0)`, when `RUN`, then `` ` 9  4  5  7 ` ``.
+- **AC-020.20** — Given `10 DIM A(3)` / `20 A(9) = 1 / 0`, then `Subscript out of range in 20` (de index vóór de rechterkant). Given `10 DIM A(3)` / `20 READ I, A(I)` / `30 PRINT A(2)` / `40 DATA 2, 5`, then `` ` 5 ` ``.
+- **AC-020.21** — Given `10 DIM A(3), B(-1)`, then `Illegal function call in 10`; direct daarna `A(1) = 4 : PRINT A(1)` → `` ` 4 ` `` en `DIM A(5)` → `Redimensioned array` (de eerste rij bleef bestaan).
 
 ### US-021 — Wiskundefuncties
 
@@ -589,13 +597,14 @@
 
 **Acceptance criteria**
 
-- **AC-021.1** — `PRINT EXP(0)` → `` ` 1 ``; `PRINT LOG(1)` → `` ` 0 ``; `PRINT ABS(EXP(1) - 2.718281828459045) < 1E-12` → `-1 `; `PRINT ABS(LOG(EXP(2)) - 2) < 1E-12` → `-1 `.
-- **AC-021.2** — `PRINT EXP(710)` → `Overflow`; `PRINT EXP(-1000)` → `` ` 0 ``; `PRINT EXP(709)` geeft een eindig getal.
+- **AC-021.1** — `PRINT EXP(0)` → `` ` 1 ` ``; `PRINT LOG(1)` → `` ` 0 ` ``; `PRINT ABS(EXP(1) - 2.718281828459045) < 1E-12` → `` `-1 ` ``; `PRINT ABS(LOG(EXP(2)) - 2) < 1E-12` → `` `-1 ` ``.
+- **AC-021.2** — `PRINT EXP(710)` → `Overflow`; `PRINT EXP(-1000)` → `` ` 0 ` ``; `PRINT EXP(709) > 1E300` → `` `-1 ` ``.
 - **AC-021.3** — `PRINT LOG(0)` en `PRINT LOG(-1)` → `Illegal function call`.
-- **AC-021.4** — `PRINT SIN(0)` → `` ` 0 ``; `PRINT COS(0)` → `` ` 1 ``; `PRINT ABS(SIN(1.5707963267948966) - 1) < 1E-12` → `-1 `; `PRINT ABS(ATN(1) * 4 - 3.141592653589793) < 1E-12` → `-1 `; `PRINT ABS(TAN(0.7853981633974483) - 1) < 1E-12` → `-1 `.
+- **AC-021.4** — `PRINT SIN(0)` → `` ` 0 ` ``; `PRINT COS(0)` → `` ` 1 ` ``; `PRINT ABS(SIN(1.5707963267948966) - 1) < 1E-12` → `` `-1 ` ``; `PRINT ABS(ATN(1) * 4 - 3.141592653589793) < 1E-12` → `` `-1 ` ``; `PRINT ABS(TAN(0.7853981633974483) - 1) < 1E-12` → `` `-1 ` ``.
 - **AC-021.5** — `PRINT EXP("A")` → `Type mismatch`; `PRINT EXP(1, 2)` → `Illegal function call`.
 - **AC-021.6** — `EXP = 3` en `LOG = 3` → `Syntax error` (gereserveerde woorden, BR-3).
 - **AC-021.7** — Given `10 print exp(log(2)) + sin(1) * cos(1) - tan(1) / atn(1)`, when `LIST`, then `10 PRINT EXP(LOG(2)) + SIN(1) * COS(1) - TAN(1) / ATN(1)`.
+- **AC-021.8** — `PRINT SIN(1E999)`, `PRINT COS(1E999)`, `PRINT TAN(1E999)`, `PRINT ATN(1E999)`, `PRINT LOG(1E999)` en `PRINT EXP(1E999)` → elk `Illegal function call`.
 
 ### US-022 — Willekeurige getallen met seed
 
@@ -603,13 +612,15 @@
 
 **Acceptance criteria**
 
-- **AC-022.1** — Given `RANDOMIZE 7 : A = RND(1) : RANDOMIZE 7 : B = RND(1) : PRINT A = B`, then `-1 `.
-- **AC-022.2** — Given `RANDOMIZE 1 : A = RND(1) : RANDOMIZE 2 : B = RND(1) : PRINT A <> B`, then `-1 `.
-- **AC-022.3** — Given een programma dat na `RANDOMIZE 7` vijf keer `RND(1)` afdrukt, when het twee keer na een nieuwe `RANDOMIZE 7` draait, then is de uitvoer identiek, elk getal ligt in `[0, 1)` en de vijf getallen zijn niet allemaal gelijk.
-- **AC-022.4** — Given `A = RND(-3) : B = RND(-3) : PRINT A = B`, then `-1 `. Given `X = RND(-3) : Y = RND(1) : X2 = RND(-3) : Y2 = RND(1) : PRINT Y = Y2`, then `-1 `. Given `RND(-3) <> RND(-4)`, then `-1 `.
-- **AC-022.5** — Given `RANDOMIZE 7` in directe modus, when daarna een programma `10 PRINT RND(1)` draait, en nogmaals `RANDOMIZE 7` en `RUN`, then is de uitvoer gelijk (`RUN` zet de generator niet terug, `NEW` ook niet).
-- **AC-022.6** — `RANDOMIZE` zonder argument → `Syntax error`; `RANDOMIZE "A"` → `Type mismatch`; `RANDOMIZE 1.5` en `RANDOMIZE -2` zijn geldig.
-- **AC-022.7** — Given drie keer `PRINT RND(1)` zonder `RANDOMIZE`, then blijft AC-010.19 gelden. Given `RANDOMIZE 7`, then `RND(0)` geeft het volgende getal en geen fout.
+- **AC-022.1** — Given `RANDOMIZE 7 : A = RND(1) : RANDOMIZE 7 : B = RND(1) : PRINT A = B`, then `` `-1 ` ``.
+- **AC-022.2** — Given `RANDOMIZE 1 : A = RND(1) : RANDOMIZE 2 : B = RND(1) : PRINT A <> B`, then `` `-1 ` ``.
+- **AC-022.3** — Given `10 FOR I = 1 TO 5 : PRINT RND(1) : NEXT`, when twee keer `RANDOMIZE 7` en `RUN` achter elkaar, then is de uitvoer van beide keren identiek, ligt elk getal strikt tussen 0 en 1 en zijn de vijf getallen niet allemaal gelijk.
+- **AC-022.4** — Given `A = RND(-3) : B = RND(-3) : PRINT A = B`, then `` `-1 ` ``. Given `X = RND(-3) : Y = RND(1) : X2 = RND(-3) : Y2 = RND(1) : PRINT Y = Y2`, then `` `-1 ` ``. Given `PRINT RND(-3) <> RND(-4)`, then `` `-1 ` ``.
+- **AC-022.5** — Given `RANDOMIZE 7 : PRINT RND(1) : PRINT RND(1)` (twee verschillende getallen; noem ze A en B) en daarna `10 PRINT RND(1)`, when `RANDOMIZE 7`, `RUN` en nogmaals `RUN`, then drukt de eerste `RUN` A af en de tweede B (`RUN` zet de generator niet terug).
+- **AC-022.6** — Met A en B als bij AC-022.5; given `10 PRINT RND(1)`, when `RANDOMIZE 7`, `RUN`, `NEW`, `10 PRINT RND(1)` en `RUN`, then drukt de tweede `RUN` B af (`NEW` zet de generator niet terug).
+- **AC-022.7** — Met A en B als bij AC-022.5; given `10 PRINT RND(1)` / `20 STOP` / `30 PRINT RND(1)`, when `RANDOMIZE 7`, `RUN` en `CONT`, then staan A en B op het scherm, in die volgorde (`CONT` zet de generator niet terug).
+- **AC-022.8** — `RANDOMIZE` zonder argument → `Syntax error`; `RANDOMIZE "A"` → `Type mismatch`; `RANDOMIZE 1E999` → `Illegal function call`; `RANDOMIZE 1.5` en `RANDOMIZE -2` zijn geldig. Given `RANDOMIZE 0 : A = RND(1) : RANDOMIZE -0 : B = RND(1) : PRINT A = B`, then `` `-1 ` ``.
+- **AC-022.9** — Given `RANDOMIZE 7 : A = RND(1) : RANDOMIZE 7 : B = RND(0) : PRINT A = B`, then `` `-1 ` `` (`RND(0)` is het volgende getal, geen fout). Given drie keer `PRINT RND(1)` zonder `RANDOMIZE`, then blijft AC-010.19 gelden.
 
 ## Edge cases over stories heen
 

@@ -101,8 +101,8 @@ type SpritePattern = Uint8Array;  // 0, 8 of 32 bytes; 0 = gewist (BR-29)
 | Veld | Type | Grens | Herkomst |
 |------|------|-------|----------|
 | `variables` | `Map<string, number \| string>` | geen max; wist bij `NEW` en bij start van `RUN`, niet bij `CONT` | `[BR-15, BR-16, BR-34]` |
-| `arrays` | `Map<string, ArrayVar>`; `ArrayVar = { dims: number[]; data: (number \| string)[] }`, plat opgeslagen | max 1.000.000 elementen per rij; wist samen met `variables` | `[BR-36, ADR-0016]` |
-| `rng` | toestand van de generator (32 bit) | blijft bij `NEW`/`RUN`/`CONT`; alleen `RANDOMIZE` en negatieve `RND` zetten hem | `[BR-38, ADR-0016]` |
+| `arrays` | `Map<string, ArrayVar>`; `ArrayVar = { dims: number[]; data: Float64Array \| string[] }`, plat opgeslagen | max 1.000.000 elementen per rij en 4.000.000 samen; wist samen met `variables` via één `resetState()` | `[BR-36, ADR-0016]` |
+| `rng` | toestand van de generator (32 bit), injecteerbaar via `createRuntime({ rng })` | blijft bij `NEW`/`RUN`/`CONT`; alleen `RANDOMIZE` en negatieve `RND` zetten hem | `[BR-38, ADR-0016]` |
 | `dataPointer` | `number` (index in DATA-lijst) | reset bij `NEW`/`RUN`/`RESTORE` | `[BR-10, BR-15, BR-16]` |
 | `forStack` | array van FOR-frames | max 16 | `[FOR-stack, BR-8]` |
 | `gosubStack` | array van return-posities | max 16 | `[GOSUB-stack, BR-9]` |
