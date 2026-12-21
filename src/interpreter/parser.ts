@@ -32,6 +32,8 @@ export type Expr =
   | { kind: 'UnaryOp'; op: UnaryOp; operand: Expr }
   | { kind: 'BinOp'; op: BinaryOp; left: Expr; right: Expr }
   | { kind: 'Call'; fn: string; args: Expr[] }
+  /** `RND` is niet zuiver: het gebruikt de generator van de runtime (ADR-0016). */
+  | { kind: 'Rnd'; args: Expr[] }
   | { kind: 'Inkey' }
   | { kind: 'Joy'; fn: 'STICK' | 'STRIG'; arg: Expr };
 
@@ -94,6 +96,7 @@ export type Stmt =
   | { kind: 'Restore'; lineNumber: number | null }
   | { kind: 'Cls' }
   | { kind: 'Beep' }
+  | { kind: 'Randomize'; seed: Expr }
   | { kind: 'Stop' }
   | { kind: 'Cont' }
   | { kind: 'Locate'; col: Expr; row: Expr; cursorOn: Expr | null }
@@ -275,6 +278,9 @@ export function parse(tokens: Token[]): ParseResult {
           return { kind: 'New' };
         case 'DIM':
           return parseDim();
+        case 'RANDOMIZE':
+          advance();
+          return { kind: 'Randomize', seed: parseExpr(1) };
         case 'REM':
           return parseRem();
         case 'INPUT':
@@ -928,7 +934,7 @@ export function parse(tokens: Token[]): ParseResult {
       advance();
       return { kind: 'Joy', fn, arg };
     }
-    if (t.kind === 'KW' && isFunction(t.name)) {
+    if (t.kind === 'KW' && (t.name === 'RND' || isFunction(t.name))) {
       const fn = t.name;
       advance();
       const open = peek();
@@ -942,7 +948,7 @@ export function parse(tokens: Token[]): ParseResult {
       const close = peek();
       if (close.kind !== 'OP' || close.op !== ')') throw syntaxError();
       advance();
-      return { kind: 'Call', fn, args };
+      return fn === 'RND' ? { kind: 'Rnd', args } : { kind: 'Call', fn, args };
     }
     if (t.kind === 'IDENT') {
       advance();

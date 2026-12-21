@@ -95,11 +95,6 @@ const FUNCTIONS: Record<string, Fn> = {
     argTypes: ['num'],
     call: ([x]) => Math.atan(finiteNum(x as number | string)),
   },
-  RND: {
-    returns: 'num',
-    argTypes: ['num'],
-    call: () => Math.random(),
-  },
   LEN: {
     returns: 'num',
     argTypes: ['str'],

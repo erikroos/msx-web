@@ -69,6 +69,8 @@ export function stringifyStmt(stmt: Stmt): string {
       return stmt.lineNumber === null ? 'RESTORE' : `RESTORE ${stmt.lineNumber}`;
     case 'Beep':
       return 'BEEP';
+    case 'Randomize':
+      return `RANDOMIZE ${stringifyExpr(stmt.seed)}`;
     case 'Stop':
       return 'STOP';
     case 'Cont':
@@ -218,6 +220,8 @@ function stringifyExpr(
     }
     case 'Call':
       return `${expr.fn.toUpperCase()}(${stringifyArgs(expr.args)})`;
+    case 'Rnd':
+      return `RND(${stringifyArgs(expr.args)})`;
     case 'Joy':
       return `${expr.fn}(${stringifyExpr(expr.arg)})`;
     case 'Inkey':

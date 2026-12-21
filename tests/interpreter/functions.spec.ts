@@ -26,18 +26,7 @@ describe('functions (BR-18 + strings)', () => {
     expect(() => call('SQR', [-1])).toThrow(/Illegal function call/);
   });
 
-  it('RND(1) -> getal in [0, 1)', () => {
-    for (let i = 0; i < 20; i++) {
-      const v = call('RND', [1]) as number;
-      expect(v).toBeGreaterThanOrEqual(0);
-      expect(v).toBeLessThan(1);
-    }
-  });
-  it('RND(1) heeft distinctness over 10 trekkingen', () => {
-    const vals = new Set();
-    for (let i = 0; i < 10; i++) vals.add(call('RND', [1]));
-    expect(vals.size).toBeGreaterThanOrEqual(2);
-  });
+  // RND is geen zuivere functie meer: zie rng.spec.ts en runtime.us-022.spec.ts (ADR-0016).
 
   // Wiskundefuncties (BR-37)
   it('EXP, LOG, SIN, COS, TAN, ATN: waarden', () => {

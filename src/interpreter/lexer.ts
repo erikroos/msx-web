@@ -51,6 +51,7 @@ const KEYWORDS: ReadonlySet<string> = new Set([
   'RND',
   'SGN',
   'SQR',
+  'RANDOMIZE',
   'EXP',
   'LOG',
   'SIN',

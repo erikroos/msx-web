@@ -33,6 +33,7 @@ import {
   parse,
 } from './parser';
 import { Program } from './program';
+import { type Rng, createRng } from './rng';
 import { type RunState, type SchedulerOptions, runProgram as runProgramAsync } from './scheduler';
 import type { ScreenApi } from './screen-api';
 import { stringifyStmts } from './serializer';
@@ -44,6 +45,8 @@ export interface CreateRuntimeOptions {
   tapeStore?: TapeStore;
   clock?: () => Date;
   lastProgramNameStore?: LastProgramNameStore;
+  /** De generator voor `RND`; tests geven een vaste mee (ADR-0016). */
+  rng?: Rng;
 }
 
 export type RunResult =
@@ -117,7 +120,8 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
   let inputController: InputController | null = null;
   let screenApi: ScreenApi | null = null;
   const inputs: Inputs = { buffer: null, state: null };
-  const ctx: EvalCtx = { variables, arrays, inputs };
+  const rng = options?.rng ?? createRng();
+  const ctx: EvalCtx = { variables, arrays, inputs, rng };
   let soundApi: SoundApi | null = null;
   /** Waar de onderbroken run staat; `null` als `CONT` niet kan. */
   let suspended: RunState | null = null;
@@ -356,6 +360,10 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         arr.set(offset, evaluate(stmt.expr, ctx));
         return null;
       }
+      case 'Randomize': {
+        seedRng(rng, evaluate(stmt.seed, ctx));
+        return null;
+      }
       case 'Dim': {
         for (const d of stmt.decls) arrays.dim(d.key, evalIndices(d.bounds, ctx));
         return null;
@@ -572,6 +580,7 @@ interface EvalCtx {
   variables: Variables;
   arrays: ArrayStore;
   inputs: Inputs;
+  rng: Rng;
 }
 
 /** Waar expressies de toetsen lezen (INKEY$, STICK, STRIG). */
@@ -587,6 +596,13 @@ function readJoystick(fn: 'STICK' | 'STRIG', n: number | string, state: KeyState
   if (device < 0 || device > (fn === 'STICK' ? 2 : 4)) throw illegalFunctionCall();
   if (device !== 0 || state === null) return 0;
   return fn === 'STICK' ? state.stick() : state.strig();
+}
+
+/** `RANDOMIZE` en `RND(x)` met `x < 0`: de seed moet een eindig getal zijn (BR-38). */
+function seedRng(rng: Rng, x: number | string): void {
+  if (typeof x !== 'number') throw typeMismatch();
+  if (!Number.isFinite(x)) throw illegalFunctionCall();
+  rng.seed(x);
 }
 
 /** De indices van een rij-element; tekst is een `Type mismatch`. */
@@ -616,6 +632,13 @@ function evaluate(expr: Expr, ctx: EvalCtx): number | string {
       return evalUnary(expr.op, evaluate(expr.operand, ctx));
     case 'BinOp':
       return evalBinary(expr.op, evaluate(expr.left, ctx), evaluate(expr.right, ctx));
+    case 'Rnd': {
+      if (expr.args.length !== 1) throw illegalFunctionCall();
+      const x = evaluate(expr.args[0] as Expr, ctx);
+      if (typeof x !== 'number') throw typeMismatch();
+      if (x < 0) seedRng(ctx.rng, x);
+      return ctx.rng.next();
+    }
     case 'Call':
       return callFunction(
         expr.fn,

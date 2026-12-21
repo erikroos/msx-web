@@ -1,7 +1,7 @@
 // AC-014.3 — RACE-listing draait tot END en zet winnaar (W).
-// Math.random wordt gestubbed op 0.99 zodat INT(RND(1)*2) altijd 1 is (snel).
+// De generator geeft steeds 0.99 zodat INT(RND(1)*2) altijd 1 is (snel); ingespoten via createRuntime({ rng }).
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { KeyBuffer } from '../../src/interpreter/key-buffer';
 import type { Program } from '../../src/interpreter/program';
 import { createRuntime } from '../../src/interpreter/runtime';
@@ -11,8 +11,7 @@ import { BuiltinExamplesSource } from '../../src/storage/examples-source';
 
 describe('RACE (US-014)', () => {
   it('AC-014.3 — RACE parset, draait en eindigt met winnaar (W=1 of 2)', async () => {
-    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.99);
-    try {
+    {
       const examples = new BuiltinExamplesSource();
       const race = examples.get('RACE');
       if (!race) throw new Error('RACE missing');
@@ -20,7 +19,7 @@ describe('RACE (US-014)', () => {
       const bm = new BitmapState();
       const screen = new ScreenState(bm);
       const keyBuffer = new KeyBuffer();
-      const rt = createRuntime();
+      const rt = createRuntime({ rng: { next: () => 0.99, seed: () => {} } });
       rt.setScreenApi(screen);
       rt.setKeyBuffer(keyBuffer);
 
@@ -50,8 +49,6 @@ describe('RACE (US-014)', () => {
       expect(w === 1 || w === 2).toBe(true);
       // Er moet een "WINS" in de output zitten.
       expect(outputs.join('')).toContain('WINS');
-    } finally {
-      randomSpy.mockRestore();
     }
   }, 20_000);
 });

@@ -37,7 +37,7 @@ Eén slice, drie delen, elk met eigen rode tests, handmatige check en commit:
 
 - [x] AC-020.1–.21 (13a) — `tests/interpreter/runtime.us-020.spec.ts`, `arrays.spec.ts`, `parser.program.spec.ts`, `serializer.spec.ts`
 - [x] AC-021.1–.8 (13b) — `tests/interpreter/runtime.us-021.spec.ts`, `functions.spec.ts`
-- [ ] AC-022.1–.9 (13c)
+- [x] AC-022.1–.9 (13c) — `tests/interpreter/runtime.us-022.spec.ts`, `rng.spec.ts`
 
 ### Bewust níet in deze slice
 
@@ -126,12 +126,14 @@ Per deel: tests eerst en rood, dan code, dan volledige tests, typecheck en Biome
 
 - **13a:** 27 van de nieuwe tests waren rood. AC-020.14 en de test van AC-020.11 (mutatie) waren al groen: de eerste omdat een element in `FOR`/`INPUT` toen al een `Syntax error` gaf (nu een bewaking), de tweede omdat `DIM` nog niets deed. De mutatiecheck is daarom achteraf gedaan: `RUN` zonder `arrays.clear()` laat AC-020.10 en AC-020.11 falen; de rechterkant vóór de index uitrekenen laat AC-020.20 falen.
 - **13b:** 9 van de 13 nieuwe tests waren rood; AC-021.7 en een deel van de fouttests slaagden al, omdat een onbekende `EXP(…)` nu als rij-element werd gelezen. Daarom een extra test dat de zes namen als functie worden geparsed (`Call`), niet als `ArrayRef`.
+- **13c:** 10 van de 11 nieuwe runtime-tests waren rood (de 11e, `RND` met tekst, slaagde al). Mutatiecheck: laat `resetState()` de generator terugzetten en AC-022.5, .6 en .7 falen. `runtime.race.spec.ts` stubde `Math.random`; dat is nu `createRuntime({ rng })`, en de `RND`-tests in `functions.spec.ts` zijn naar `rng.spec.ts` en `runtime.us-022.spec.ts` verhuisd, zoals het slice-doc zei.
 - Verschil met het slice-doc: `ArrayStore` leidt `isString` af uit de sleutel (`A$`) in plaats van het mee te geven, om dubbele state te vermijden. Verwachte uitvoer van AC-020.13 gecorrigeerd: een tekst krijgt geen spatie erachter.
 
 ## Handmatige check
 
 - **13a** (2026-12-21, ingebouwde browser, dev-server, eigen testlisting `ZZARR` die ik daarna uit de opslag heb gehaald; DEMO en FRESH ongemoeid): een programma met `DIM M(2,3), N$(2)`, geneste lussen en een stringrij. `LIST` toont de `DIM`-regel volledig; `SAVE`, `NEW`, `LOAD` en `LIST` geven hetzelfde programma terug; `RUN` drukt ` 23  12 HI.` af en eindigt met `Subscript out of range in 50`.
 - **13b** (2026-12-21, ingebouwde browser): `PRINT EXP(710)` → `Overflow`; `EXP(1)`, `LOG(10)`, `SIN(1)`, `COS(1)`, `TAN(1)`, `ATN(1)` geven de bekende waarden (`2.718281828459045`, `2.302585092994046`, …); `LOG(0)` en `SIN(1E999)` → `Illegal function call`; een sinusgolf van 256 punten met `PSET` in `SCREEN 2` staat op het scherm.
+- **13c** (2026-12-21, ingebouwde browser): zonder seed geven twee `RUN`'s van `PRINT INT(RND(1) * 1000)` andere getallen (511, 150, 961 en 189, 572, 115); na `RANDOMIZE 7` geeft elke `RUN` 969, 458, 378; `RANDOMIZE 8` geeft 733, 895, 657. RACE (gebruikt `RND`) draait in `SCREEN 2` en Esc geeft `Break in 140`.
 - **Meting 13a** (geen criterium): 1.000.000 elementschrijfacties (`B(I) = I` in twee geneste lussen, 2.000.000 statements) duurden 10,1 s, ongeveer 198.000 statements per seconde. Dat is gelijk aan de 183.000 per seconde die een lus zonder array haalt: de arrays zijn niet de beperking, de pauze elke 1000 statements is dat wel.
 
 ## Spec-review (2026-12-21)

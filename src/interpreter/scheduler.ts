@@ -315,6 +315,7 @@ async function executeStmt(
     case 'Print':
     case 'Assign':
     case 'AssignElem':
+    case 'Randomize':
     case 'Dim':
     case 'Rem': {
       const r = runtime.executeInline(stmt);
