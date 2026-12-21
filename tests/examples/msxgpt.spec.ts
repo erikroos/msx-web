@@ -203,9 +203,48 @@ describe('MSXGPT — de ongewijzigde listing', () => {
       if (t.includes('TRAINING')) keys.push('X');
     });
     await start(rt);
-    expect(out.some((t) => /GESTOPT NA STAP\s+1\s+LOSS\s+[\d.]+/.test(t))).toBe(true);
+    const stops = out.filter((t) => t.includes('GESTOPT'));
+    expect(stops).toHaveLength(1);
+    expect(stops[0]).toMatch(/^GESTOPT NA STAP\s+1\s+LOSS\s+[\d.]+$/);
     expect(lossLines(out)).toHaveLength(0);
     expect(namesAfterTraining(out)).toHaveLength(20);
+  }, 60_000);
+
+  it('AC-S14.10: een toets midden in de training stopt na de lopende stap (code review)', async () => {
+    const { rt, out, keys } = wholeListing(['300']);
+    let pressed = false;
+    rt.onOutput((t) => {
+      if (!pressed && /^STAP\s+10\/300\b/.test(t.trim())) {
+        pressed = true;
+        keys.push('X');
+      }
+    });
+    await start(rt);
+    const stops = out.filter((t) => t.includes('GESTOPT'));
+    expect(stops).toHaveLength(1);
+    expect(stops[0]).toMatch(/^GESTOPT NA STAP\s+11\s+LOSS\s+[\d.]+$/);
+    expect(lossLines(out).map((l) => l.step)).toEqual([10]);
+    expect(namesAfterTraining(out)).toHaveLength(20);
+  }, 60_000);
+
+  it('aanname 4/6: S=15 geeft een slotregel; 15.5 telt als 15; leeg of tekst geeft 1000', async () => {
+    for (const answer of ['15', '15.5']) {
+      const { rt, out } = wholeListing([answer]);
+      await start(rt);
+      expect(lossLines(out).map((l) => [l.step, l.total])).toEqual([
+        [10, 15],
+        [15, 15],
+      ]);
+    }
+    for (const answer of ['', 'abc', '0']) {
+      const { rt, out } = wholeListing([answer]);
+      const stop = new AbortController();
+      rt.onOutput((t) => {
+        if (/^STAP\s+10\//.test(t.trim())) stop.abort();
+      });
+      await start(rt, stop.signal);
+      expect(lossLines(out)[0]).toMatchObject({ step: 10, total: 1000 });
+    }
   }, 60_000);
 
   it('AC-S14.10: Esc geeft Break en CONT gaat verder', async () => {

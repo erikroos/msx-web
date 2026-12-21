@@ -5,7 +5,7 @@
 30 REM HAAL DE SEED (RANDOMIZE 42) WEG VOOR EEN ANDERE TRAINING DAN DE VASTE
 35 GOSUB 200 : RANDOMIZE 42 : GOSUB 1000
 40 SCREEN 0 : PRINT "MSXGPT: EEN KLEINE GPT IN BASIC" : PRINT NP;"PARAMETERS"
-45 INPUT "AANTAL STAPPEN (1000)";S$ : S = VAL(S$) : IF S < 1 THEN S = 1000
+45 INPUT "AANTAL STAPPEN (1000)";S$ : S = INT(VAL(S$)) : IF S < 1 THEN S = 1000
 50 PRINT "TRAINING (TOETS = STOPPEN)"
 55 SL = 0 : NS = 0 : SF = 0
 60 FOR ST = 1 TO S
@@ -20,9 +20,9 @@
 105 PRINT "20 NIEUWE NAMEN:" : FOR NN = 1 TO 20 : GOSUB 4000 : PRINT R$ : NEXT : END
 200 REM CONSTANTEN EN ARRAYS (EEN KEER AANROEPEN)
 210 NP = 792 : EP = 1E-05 : SC = 1 / SQR(8) : B1 = .85 : B2 = .99 : EA = 1E-08 : PI2 = 8 * ATN(1)
-220 DIM P(791), G(791), MM(791), VV(791), NM$(63), TK(9)
+220 DIM P(791), G(791), MM(791), VV(791), NM$(63), TK(8)
 230 DIM X0(63), A(63), AN(63), Q(63), KK(63), VL(63), CX(63), B(63), BN(63), C(63)
-240 DIM HP(127), HH(127), PR(63), PL(215), LG(26)
+240 DIM HH(127), PR(63), PL(215), LG(26)
 250 DIM R0(7), R1(7), R2(7), DC(7), DB(7), DA(7), DN(7), DX(7), DP(7), DQ(7), DAN(7)
 260 DIM DK(63), DVV(63), DH(15)
 270 RETURN
@@ -58,7 +58,7 @@
 2230 FOR J = 0 TO 15 : DH(J) = 0 : NEXT
 2240 FOR I = 0 TO 7 : W = 664 + I * 16 : D = DC(I) : FOR J = 0 TO 15 : G(W + J) = G(W + J) + D * HH(T * 16 + J) : DH(J) = DH(J) + P(W + J) * D : NEXT : NEXT
 2250 FOR J = 0 TO 7 : DN(J) = 0 : NEXT
-2260 FOR I = 0 TO 15 : D = -DH(I) * (HP(T * 16 + I) > 0) : W = 536 + I * 8 : FOR J = 0 TO 7 : G(W + J) = G(W + J) + D * BN(TB + J) : DN(J) = DN(J) + P(W + J) * D : NEXT : NEXT
+2260 FOR I = 0 TO 15 : D = -DH(I) * (HH(T * 16 + I) > 0) : W = 536 + I * 8 : FOR J = 0 TO 7 : G(W + J) = G(W + J) + D * BN(TB + J) : DN(J) = DN(J) + P(W + J) * D : NEXT : NEXT
 2270 REM RMSNORM VAN B TERUG; DB = DC + DAT
 2280 SU = 0 : FOR I = 0 TO 7 : SU = SU + DN(I) * B(TB + I) : NEXT : R = R2(T) : K = R * R * R * SU / 8
 2290 FOR I = 0 TO 7 : DB(I) = DC(I) + R * DN(I) - K * B(TB + I) : NEXT
@@ -125,7 +125,7 @@
 5240 R2(T) = 1 / SQR(SS / 8 + EP)
 5250 FOR I = 0 TO 7 : BN(TB + I) = B(TB + I) * R2(T) : NEXT
 5260 REM MLP: H = RELU(W1 * BN), C = B + W2 * H
-5270 FOR I = 0 TO 15 : SU = 0 : W = 536 + I * 8 : FOR J = 0 TO 7 : SU = SU + P(W + J) * BN(TB + J) : NEXT : HP(T * 16 + I) = SU : HH(T * 16 + I) = -SU * (SU > 0) : NEXT
+5270 FOR I = 0 TO 15 : SU = 0 : W = 536 + I * 8 : FOR J = 0 TO 7 : SU = SU + P(W + J) * BN(TB + J) : NEXT : HH(T * 16 + I) = -SU * (SU > 0) : NEXT
 5280 FOR I = 0 TO 7 : SU = B(TB + I) : W = 664 + I * 16 : FOR J = 0 TO 15 : SU = SU + P(W + J) * HH(T * 16 + J) : NEXT : C(TB + I) = SU : NEXT
 5290 REM LOGITS MET DE INBEDDINGSMATRIX
 5300 MX = -1E+30
