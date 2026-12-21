@@ -1,5 +1,5 @@
 import { msxChar, msxCode } from './charset';
-import { illegalFunctionCall, typeMismatch } from './errors';
+import { illegalFunctionCall, overflow, typeMismatch } from './errors';
 import { formatNumber } from './numbers';
 
 type ArgKind = 'num' | 'str';
@@ -18,6 +18,13 @@ function asNum(v: number | string): number {
 function asStr(v: number | string): string {
   if (typeof v !== 'string') throw typeMismatch();
   return v;
+}
+
+/** Een argument van een wiskundefunctie moet eindig zijn (BR-37). */
+function finiteNum(v: number | string): number {
+  const n = asNum(v);
+  if (!Number.isFinite(n)) throw illegalFunctionCall();
+  return n;
 }
 
 const FUNCTIONS: Record<string, Fn> = {
@@ -49,6 +56,44 @@ const FUNCTIONS: Record<string, Fn> = {
       if (n < 0) throw illegalFunctionCall();
       return Math.sqrt(n);
     },
+  },
+  EXP: {
+    returns: 'num',
+    argTypes: ['num'],
+    call: ([x]) => {
+      const r = Math.exp(finiteNum(x as number | string));
+      if (!Number.isFinite(r)) throw overflow();
+      return r;
+    },
+  },
+  LOG: {
+    returns: 'num',
+    argTypes: ['num'],
+    call: ([x]) => {
+      const n = finiteNum(x as number | string);
+      if (n <= 0) throw illegalFunctionCall();
+      return Math.log(n);
+    },
+  },
+  SIN: {
+    returns: 'num',
+    argTypes: ['num'],
+    call: ([x]) => Math.sin(finiteNum(x as number | string)),
+  },
+  COS: {
+    returns: 'num',
+    argTypes: ['num'],
+    call: ([x]) => Math.cos(finiteNum(x as number | string)),
+  },
+  TAN: {
+    returns: 'num',
+    argTypes: ['num'],
+    call: ([x]) => Math.tan(finiteNum(x as number | string)),
+  },
+  ATN: {
+    returns: 'num',
+    argTypes: ['num'],
+    call: ([x]) => Math.atan(finiteNum(x as number | string)),
   },
   RND: {
     returns: 'num',

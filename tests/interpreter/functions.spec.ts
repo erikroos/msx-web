@@ -39,6 +39,31 @@ describe('functions (BR-18 + strings)', () => {
     expect(vals.size).toBeGreaterThanOrEqual(2);
   });
 
+  // Wiskundefuncties (BR-37)
+  it('EXP, LOG, SIN, COS, TAN, ATN: waarden', () => {
+    expect(call('EXP', [0])).toBe(1);
+    expect(call('LOG', [1])).toBe(0);
+    expect(call('SIN', [0])).toBe(0);
+    expect(call('COS', [0])).toBe(1);
+    expect(call('TAN', [0])).toBe(0);
+    expect(call('ATN', [0])).toBe(0);
+    expect(call('ATN', [1]) as number).toBeCloseTo(Math.PI / 4, 12);
+  });
+  it('EXP(710) -> Overflow; EXP(-1000) -> 0', () => {
+    expect(() => call('EXP', [710])).toThrow(/Overflow/);
+    expect(call('EXP', [-1000])).toBe(0);
+  });
+  it('LOG(0) en LOG(-1) -> Illegal function call', () => {
+    expect(() => call('LOG', [0])).toThrow(/Illegal function call/);
+    expect(() => call('LOG', [-1])).toThrow(/Illegal function call/);
+  });
+  it('niet-eindig argument -> Illegal function call', () => {
+    for (const f of ['EXP', 'LOG', 'SIN', 'COS', 'TAN', 'ATN']) {
+      expect(() => call(f, [Number.POSITIVE_INFINITY]), f).toThrow(/Illegal function call/);
+      expect(() => call(f, [Number.NaN]), f).toThrow(/Illegal function call/);
+    }
+  });
+
   // String-functies
   it('LEN("") -> 0', () => expect(call('LEN', [''])).toBe(0));
   it('LEN("A") -> 1', () => expect(call('LEN', ['A'])).toBe(1));
