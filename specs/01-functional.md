@@ -151,7 +151,7 @@
 - **BR-36 Arrays (slice 13).**
   - **Naam.** Zoals BR-3, met dezelfde suffixen. `A(…)` en `A` zijn verschillende variabelen; `A$(…)` is een stringrij, `A(…)`, `A%(…)`, `A!(…)` en `A#(…)` zijn dezelfde getallenrij. Het type van een element volgt de naam (BR-4).
   - **Afronden.** Grenzen en indices worden afgerond naar het dichtstbijzijnde gehele getal, x,5 naar boven (zoals `Math.round`). Dat is anders dan `INT`: `(1 - .9) * 10` (0,9999999999999998) is index 1.
-  - **`DIM`.** `DIM naam(b1[, b2 …])[, naam(…) …]`; de haakjes met minstens één grens zijn verplicht (`DIM A` en `DIM A()` → `Syntax error`). Elke grens is een getalexpressie die uitgevoerd wordt als `DIM` draait; de indices lopen van 0 t/m grens. Grens < 0 of niet eindig → `Illegal function call`. Meer dan 1.000.000 elementen in één rij, of samen meer dan 4.000.000 in alle rijen → `Out of memory`. Beginwaarde 0 of `""`. Het aantal dimensies heeft zelf geen grens. De rijen van één `DIM` ontstaan van links naar rechts; mislukt een latere, dan blijven de eerdere bestaan.
+  - **`DIM`.** `DIM naam(b1[, b2 …])[, naam(…) …]`; de haakjes met minstens één grens zijn verplicht (`DIM A` en `DIM A()` → `Syntax error`). Elke grens is een getalexpressie die uitgevoerd wordt als `DIM` draait; de indices lopen van 0 t/m grens. Grens < 0 of niet eindig → `Illegal function call`; een grens die tot 0 afrondt (−0,5 en hoger) telt als 0. Meer dan 1.000.000 elementen in één rij, of samen meer dan 4.000.000 in alle rijen → `Out of memory`. Beginwaarde 0 of `""`. Het aantal dimensies heeft zelf geen grens. De rijen van één `DIM` ontstaan van links naar rechts; mislukt een latere, dan blijven de eerdere bestaan.
   - **Gebruik.** `naam(i[, j …])` mag overal waar een variabele mag, behalve als `FOR`-teller en in `INPUT`: in uitdrukkingen, links van `=` (ook na `LET`) en als doel van `READ`. Indices zijn getalexpressies (tekst → `Type mismatch`).
   - **Volgorde.** Bij een toekenning eerst de indices van het doel (van links naar rechts), dan de rechterkant; een fout in de index komt dus vóór een fout rechts. Bij `READ` per doel: eerst de indices, dan het volgende `DATA`-item; in `READ I, A(I)` geldt de nieuwe `I`.
   - **Fouten.** Index niet eindig, buiten `0…grens`, of een ander aantal indices dan bij `DIM` → `Subscript out of range`. `DIM` op een rij die al bestaat (ook een automatisch aangemaakte) → `Redimensioned array`.
@@ -166,7 +166,7 @@
   - Een tekenreeks als argument → `Type mismatch`; een ander aantal argumenten → `Illegal function call` (zoals de andere functies).
   - De wiskundefuncties van de browser zijn niet overal bit-voor-bit gelijk; de laatste cijfers kunnen tussen browsers verschillen.
 - **BR-38 Willekeurige getallen met seed (slice 13).**
-  - `RANDOMIZE n` (getalexpressie verplicht) zet de generator in een vaste beginstand die uit `n` volgt. `RND(x)` met `x < 0` doet hetzelfde met `x` en geeft dan het eerste getal van die reeks. `n` of `x` die niet eindig is → `Illegal function call`; `-0` telt als 0.
+  - `RANDOMIZE n` (getalexpressie verplicht) zet de generator in een vaste beginstand die uit `n` volgt. `RND(x)` met `x < 0` doet hetzelfde met `x` en geeft dan het eerste getal van die reeks. `n` of `x` die niet eindig is → `Illegal function call`, ook `NaN` (bijvoorbeeld uit `(-8)^(1/3)`); `-0` telt als 0.
   - Dezelfde seed geeft in dezelfde versie van de app dezelfde reeks; andere seeds geven andere reeksen. De reeks is **niet** dezelfde als op een echte MSX.
   - De getallen liggen strikt tussen 0 en 1 (nooit precies 0), zodat `LOG(RND(1))` geen fout geeft.
   - Zonder `RANDOMIZE` of negatieve `RND` begint de generator bij het laden van de pagina met een willekeurige stand (gedrag van vóór slice 13).
@@ -589,7 +589,8 @@
 - **AC-020.18** — Given direct `DIM A(3)` en daarna `A(2) = 4` en `PRINT A(2)`, then `` ` 4 ` `` (arrays werken ook in directe modus).
 - **AC-020.19** — Given `10 DIM A(3)` / `20 FOR I = 0 TO 3 : A(I) = I * I : NEXT` / `30 FOR J = 0 TO A(2) : S = S + 1 : NEXT` / `40 IF A(3) > 8 THEN A(0) = 7 ELSE A(0) = 8` / `50 PRINT A(3); A(2); S; A(0)`, when `RUN`, then `` ` 9  4  5  7 ` ``.
 - **AC-020.20** — Given `10 DIM A(3)` / `20 A(9) = 1 / 0`, then `Subscript out of range in 20` (de index vóór de rechterkant). Given `10 DIM A(3)` / `20 READ I, A(I)` / `30 PRINT A(2)` / `40 DATA 2, 5`, then `` ` 5 ` ``.
-- **AC-020.21** — Given `10 DIM A(3), B(-1)`, then `Illegal function call in 10`; direct daarna `A(1) = 4 : PRINT A(1)` → `` ` 4 ` `` en `DIM A(5)` → `Redimensioned array` (de eerste rij bleef bestaan).
+- **AC-020.21** — Given `10 DIM A(3), B(A(1))`, then geen fout (de rijen ontstaan van links naar rechts; `A` bestaat al als `B` zijn grens uitrekent). Given `10 DIM A(3), B(-1)`, then `Illegal function call in 10`; direct daarna `A(1) = 4 : PRINT A(1)` → `` ` 4 ` `` en `DIM A(5)` → `Redimensioned array` (de eerste rij bleef bestaan). Given `DIM C(-.5)`, then geen fout (de grens rondt af tot 0).
+- **AC-020.22** — Given `10 DIM A(3)` / `20 READ A(9)` / `30 DATA "X"`, then `Subscript out of range in 20`; given dezelfde regels zonder `DATA`-regel, dan ook `Subscript out of range in 20` en niet `Out of DATA` (bij `READ` eerst de indices, dan het item).
 
 ### US-021 — Wiskundefuncties
 
@@ -619,7 +620,7 @@
 - **AC-022.5** — Given `RANDOMIZE 7 : PRINT RND(1) : PRINT RND(1)` (twee verschillende getallen; noem ze A en B) en daarna `10 PRINT RND(1)`, when `RANDOMIZE 7`, `RUN` en nogmaals `RUN`, then drukt de eerste `RUN` A af en de tweede B (`RUN` zet de generator niet terug).
 - **AC-022.6** — Met A en B als bij AC-022.5; given `10 PRINT RND(1)`, when `RANDOMIZE 7`, `RUN`, `NEW`, `10 PRINT RND(1)` en `RUN`, then drukt de tweede `RUN` B af (`NEW` zet de generator niet terug).
 - **AC-022.7** — Met A en B als bij AC-022.5; given `10 PRINT RND(1)` / `20 STOP` / `30 PRINT RND(1)`, when `RANDOMIZE 7`, `RUN` en `CONT`, then staan A en B op het scherm, in die volgorde (`CONT` zet de generator niet terug).
-- **AC-022.8** — `RANDOMIZE` zonder argument → `Syntax error`; `RANDOMIZE "A"` → `Type mismatch`; `RANDOMIZE 1E999` → `Illegal function call`; `RANDOMIZE 1.5` en `RANDOMIZE -2` zijn geldig. Given `RANDOMIZE 0 : A = RND(1) : RANDOMIZE -0 : B = RND(1) : PRINT A = B`, then `` `-1 ` ``.
+- **AC-022.8** — `RANDOMIZE` zonder argument → `Syntax error`; `RANDOMIZE "A"` → `Type mismatch`; `RANDOMIZE 1E999` → `Illegal function call`; `RANDOMIZE 1.5` en `RANDOMIZE -2` zijn geldig. `PRINT RND((-8)^(1/3))` → `Illegal function call`. Given `RANDOMIZE 0 : A = RND(1) : RANDOMIZE -0 : B = RND(1) : PRINT A = B`, then `` `-1 ` ``.
 - **AC-022.9** — Given `RANDOMIZE 7 : A = RND(1) : RANDOMIZE 7 : B = RND(0) : PRINT A = B`, then `` `-1 ` `` (`RND(0)` is het volgende getal, geen fout). Given drie keer `PRINT RND(1)` zonder `RANDOMIZE`, then blijft AC-010.19 gelden.
 
 ## Edge cases over stories heen
