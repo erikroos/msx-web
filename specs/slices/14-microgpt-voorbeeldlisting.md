@@ -1,6 +1,6 @@
 # Slice 14 — MGPT: een kleine GPT in BASIC (voorbeeld-listing)
 
-> **Status: concept** (2026-12-21). Code start pas na de spec-review door een tweede agent en na akkoord van de gebruiker op dit document, inclusief de aannames.
+> **Status: concept-r2** (2026-12-21). Spec-review verwerkt (zie onderaan). Code start pas na akkoord van de gebruiker op dit document, inclusief de aannames.
 
 ## Doel
 
@@ -11,9 +11,9 @@ De aanleiding is een idee van collega's van de gebruiker (een "MicroGPT" in MSX-
 ## Triage (CLAUDE.md)
 
 - **Fase 0:** nee. `00-product.md` noemt onder *In scope*: "Kleine datarecorder met voorbeeld-listings, eigen werk of expliciet vrij…". Dit is eigen werk. Er komt geen taalfeature bij.
-- **Fase 1:** geen nieuwe story of business rule, zoals bij slice 11. US-011 (AC-011.1, .2, .5) dekt de listing als entry. De criteria van deze slice hieronder (`AC-S14.x`) gelden alleen voor deze listing en horen in dit doc, niet in `01-functional.md`.
-- **Fase 2:** nee. Eén kleine toevoeging aan de modulelijst (`src/storage/examples/mgpt.bas`, zie aanname 11). Geen ADR: er is geen nieuwe techniekkeuze, en de scheduler blijft zoals hij is (ADR-0005, ADR-0016 *Gevolgen*). Blijkt dat laatste na meting niet houdbaar, dan stop ik en leg ik het voor (aanname 8).
-- **Fase 3:** `03-plan.md` rij 14 krijgt dit doc en de criteria.
+- **Fase 1:** geen nieuwe story of business rule, zoals bij slice 11. US-011 (AC-011.1, .2, .5) dekt de listing als entry. De criteria van deze slice (`AC-S14.x`) gelden alleen voor deze listing en horen in dit doc, niet in `01-functional.md`.
+- **Fase 2:** geen nieuwe techniekkeuze, dus geen ADR. Wel krijgt het boomoverzicht in `02-technical.md` twee regels erbij (`src/storage/examples/mgpt.bas`, `tests/reference/`; aanname 11). De scheduler blijft zoals hij is (ADR-0005, ADR-0016 *Gevolgen*). Blijkt dat na meting niet houdbaar, dan stop ik en leg ik het voor (aanname 8).
+- **Fase 3:** `03-plan.md` rij 14 verwijst naar dit doc; de kop van het plan noemt slice 14 nu "concept".
 
 ## Wat de spec zegt (geciteerd)
 
@@ -25,108 +25,153 @@ De aanleiding is een idee van collega's van de gebruiker (een "MicroGPT" in MSX-
 >
 > **`01-functional.md`, grenzen:** "Programmanaam op band: 1–6 tekens `[A-Z0-9_]`." "Source-regel max 255 tekens." "`.BAS`-upload max 64 KB." "Variabelenamen: **alle tekens significant**."
 >
-> **BR-36–38 (slice 13):** arrays tot 1.000.000 elementen per rij; `EXP`, `LOG`, `SIN`, `COS`, `TAN`, `ATN` in radialen, rekenen in 64-bits getallen; `RANDOMIZE n` en `RND(x<0)` zetten de generator vast, `NEW`, `RUN` en `CONT` raken hem niet.
+> **BR-28 (INKEY$):** "`RUN` en `CONT` legen de buffer"; alleen letters, cijfers, spatie en Enter komen erin. **BR-34:** `Esc` geeft `Break`, `CONT` hervat. **BR-36–38 (slice 13):** arrays tot 1.000.000 elementen per rij; `EXP`, `LOG`, `SIN`, `COS`, `TAN`, `ATN` in radialen, rekenen in 64-bits getallen; `RANDOMIZE n` en `RND(x<0)` zetten de generator vast, `NEW`, `RUN` en `CONT` raken hem niet.
 
 De volledige tekst staat in [`01-functional.md`](../01-functional.md).
 
+## Het model, eenduidig
+
+Dit is de enige beschrijving waar listing én referentie naar gebouwd worden. Wijkt een van beide af, dan is dit doc de waarheid.
+
+**Afmetingen.** Symbolen: 27 (0 = begin én einde, 1–26 = A–Z). Context 8 posities. Rekenbreedte `D = 8`. MLP-breedte `H = 16`. Eén laag, één kop.
+
+**Parameters, in één rij `P(0…791)`** (matrices rij na rij, `W(i, j)` staat op `beginpunt + i·kolommen + j`):
+
+| Naam | Vorm | Beginpunt | Betekenis |
+|---|---|---|---|
+| `wte` | 27 × 8 | 0 | rij = symbool; ook de uitvoermatrix (gedeeld) |
+| `wpe` | 8 × 8 | 216 | rij = positie |
+| `wq` | 8 × 8 | 280 | `y = Wq · x`: `y(i) = Σj wq(i, j)·x(j)` |
+| `wk` | 8 × 8 | 344 | idem |
+| `wv` | 8 × 8 | 408 | idem |
+| `wo` | 8 × 8 | 472 | idem |
+| `w1` | 16 × 8 | 536 | `h(i) = Σj w1(i, j)·x(j)`, `j` loopt tot 8 |
+| `w2` | 8 × 16 | 664 | `m(i) = Σj w2(i, j)·h(j)`, `j` loopt tot 16; einde 792 |
+
+**RMSNorm** (zonder parameters): `rms(x) = x / √(gem(x²) + ε)` met `ε = 1E-5` **binnen** de wortel en `gem` over de 8 getallen.
+
+**Een naam** met letters `c1 … cn` (1 ≤ n ≤ 7) wordt de tokenrij `[0, c1, …, cn, 0]`. Het aantal posities is `T = min(8, n + 1)`; invoer op positie `t` is `tok[t]`, doel is `tok[t+1]`, voor `t = 0 … T−1`. Een naam van 7 letters heeft 9 tokens en dus 8 posities. Bij het trainen wordt positie 7 alleen voor het eindteken getraind.
+
+**Voorwaarts, voor positie `t`:**
+
+1. `x0 = wte[tok[t]] + wpe[t]`
+2. `a = rms(x0)`
+3. `an = rms(a)`
+4. `q = Wq·an`, `k[t] = Wk·an`, `v[t] = Wv·an` (de sleutels en waarden van alle posities `≤ t` blijven bewaard)
+5. `s(j) = (q · k[j]) / √8` voor `j = 0 … t` (causaal masker: alleen `j ≤ t`); `p = softmax(s)`; `ctx = Σj p(j)·v[j]`
+6. `b = a + Wo·ctx` (het residu komt uit `a`, de uitvoer van stap 2)
+7. `bn = rms(b)`; `h = max(0, W1·bn)`; `c = b + W2·h`
+8. `logit(u) = Σi wte(u, i)·c(i)` voor `u = 0 … 26`; `prob = softmax(logit)`
+
+Softmax trekt eerst het maximum af. **Loss van een naam:** `(1/T) · Σt −ln(max(prob_t[doel_t], 1E-30))`. De gradiënt heeft dus de factor `1/T`.
+
+**Adam**, stap `s = 1 … S`, met gradiënt `g` (al de gradiënt van de loss van één naam): `m ← β1·m + (1−β1)·g`; `v ← β2·v + (1−β2)·g²`; `m̂ = m / (1−β1^s)`; `v̂ = v / (1−β2^s)`; `P ← P − lr_s · m̂ / (√v̂ + ε)`; met `β1 = 0,85`, `β2 = 0,99`, `ε = 1E-8` en `lr_s = LR · (1 − (s−1)/S)`, dus `LR` in stap 1 en `LR/S` in de laatste. `LR = 0,02`.
+
+**Genereren.** Begin met `[0]`. Bij elke positie: de voorwaartse stap, `logit / TE` met `TE = 0,5`, softmax, `r = RND(1) · som`, kies het kleinste symbool waarvan de oplopende som `≥ r` is. Symbool 0 beëindigt de naam; kiest de eerste trekking 0 (lege naam), dan wordt opnieuw getrokken. Na 8 letters stopt de naam. Elke naam heeft dus 1 tot 8 letters.
+
 ## Voorstudie (feiten uit een wegwerp-prototype, niet in de repo)
 
-Voordat ik aannames deed, heb ik hetzelfde model eenmalig in TypeScript gebouwd (scratchpad, 2026-12-21), met de architectuur van aanname 2:
+Voordat ik aannames deed, heb ik hetzelfde model eenmalig in TypeScript gebouwd (scratchpad, 2026-12-21), met precies bovenstaande architectuur:
 
 - **Aantal parameters:** 27·8 + 8·8 + 4·8·8 + 16·8 + 8·16 = 216 + 64 + 256 + 256 = **792**.
-- **Gradiënt:** handgeschreven backprop tegen centrale differenties (stap 1E-5), drie namen (`EMMA`, `MAARTEN`, `ZOE`): grootste absolute afwijking 3,5E-10 tot 5,1E-10, bij gradiënten tot 0,8. De afleiding klopt dus.
-- **Leren:** startloss 3,2 (ln 27 = 3,30). Met Adam, leersnelheid 0,02 lineair aflopend, 1500 stappen, drie seeds: gemiddelde loss over de laatste 200 stappen 1,73–1,79. Met 1000 stappen en 0,03: 1,82–1,93. Voorbeelden van de uitvoer: `ROBIN`, `MARIN`, `JULII`, `HANNA`, `ELLE`, `TESS`. Het zijn dus geen echte namen, maar het lijkt duidelijk op het Nederlands.
-- **Rekenwerk per stap, geschat:** ca. 14.000 vermenigvuldig-optellingen vooruit en achteruit plus 792 Adam-updates. Bij 2 à 3 statements per optelling en ca. 10 per Adam-update is dat **ca. 60.000 statements per trainstap**. Bij de gemeten 180.000 à 200.000 statements per seconde (slice 13) is dat ongeveer **0,3 seconde per stap**, dus 1000 stappen in ruim 5 minuten. Dit is een schatting; de eerste bouwstap meet het (aanname 8).
+- **Gradiënt:** handgeschreven backprop tegen centrale differenties (stap 1E-5), drie namen (`EMMA`, `MAARTEN`, `ZOE`): grootste absolute afwijking 3,5E-10 tot 5,1E-10, bij gradiënten tot 0,8.
+- **Leren, 8 seeds, lr 0,02 lineair aflopend:** startloss ≈ 3,2 (ln 27 = 3,30). Gemiddelde loss over de eerste 10 stappen 3,14–3,30, over de eerste 20 stappen 2,96–3,13. Over de laatste 50 stappen: 2,17–2,28 bij 300 stappen, **1,82–1,96 bij 1000 stappen**. (Een ander prototype, door de reviewer onafhankelijk gebouwd, gaf 1,67–1,79 bij 1000 stappen en 2,11–2,20 bij 300.) Voorbeelden van de uitvoer: `ROBIN`, `MARIN`, `JULII`, `HANNA`, `ELLE`, `TESS`. Het zijn dus geen echte namen, maar het lijkt duidelijk op het Nederlands.
+- **Rekenwerk per stap, geschat:** ca. 14.000 vermenigvuldig-optellingen vooruit en achteruit plus 792 Adam-updates; ca. **45.000 à 60.000 statements per trainstap** (de scheduler telt `FOR`, `NEXT` en de `IF`-voorwaarde elk als een statement; sprongen tellen niet). Bij de gemeten 180.000 à 200.000 statements per seconde in de browser (slice 13) is dat ongeveer **0,3 seconde per stap**, dus 1000 stappen in ruim 5 minuten. In de browser bepaalt de pauze elke 1000 statements het tempo, niet het gewicht van de statements, dus de schatting is robuust. In Node gaat dit naar verwachting ca. 4 miljoen statements per seconde. Dit blijft een schatting; de bouw meet het (aanname 8).
 
 ## Acceptance criteria (uit dit doc, hier afvinken)
 
 Bij afvinken: noem de test(s) en "handmatig" waar het ook in de browser is nagelopen.
 
-- [ ] **AC-S14.1** — `MGPT` staat in het datarecorderpaneel onder "Voorbeelden" met `eigen werk · public domain`. `LOAD "CAS:MGPT"` en `LIST` tonen alle regels; het bronbestand en `LIST` geven na het parsen dezelfde regels terug (rondreis). Elke regel is ≤ 255 tekens en het bestand ≤ 64 KB. *(Uitbreiding van `examples-source.spec.ts`.)*
-- [ ] **AC-S14.2** — De `DATA`-regels bevatten precies 64 verschillende namen, alleen hoofdletters A–Z, 2 tot 7 letters (zo past elke naam met begin- en eindteken in de context van 8). De namen staan tussen aanhalingstekens. *(Test leest de `DATA`-regels uit de listing.)*
-- [ ] **AC-S14.3** — Na de initialisatie hebben `P(0) … P(791)` gemiddelde 0 ± 0,01 en standaardafwijking 0,08 ± 0,01, de arrays voor Adam (`M`, `V`) zijn 0, en de listing meldt `792 PARAMETERS`.
-- [ ] **AC-S14.4** — *Referentie klopt met eindige differenties.* De TypeScript-referentie (`tests/reference/microgpt.ts`) geeft voor `EMMA`, `MAARTEN` en `ZOE` een gradiënt die per parameter binnen `1E-7` ligt van de centrale differentie (stap `1E-5`). Dit rechtvaardigt de referentie als maatstaf.
-- [ ] **AC-S14.5** — *Voorwaarts.* Bij dezelfde parameters geeft de BASIC-listing voor `EMMA`, `MAARTEN` en `ZOE` een loss die relatief niet meer dan `1E-9` afwijkt van de referentie.
-- [ ] **AC-S14.6** — *Achterwaarts.* Bij dezelfde parameters wijkt elke van de 792 gradiënten van de BASIC-listing voor dezelfde drie namen niet meer dan `1E-9` af van de referentie (absoluut, bij gradiënten ≤ 1).
-- [ ] **AC-S14.7** — *Adam.* Na één stap (stap 1) en na een tweede (stap 2) met dezelfde gradiënt zijn alle 792 parameters, `M` en `V` binnen `1E-9` gelijk aan de referentie, met `β1 = 0,85`, `β2 = 0,99`, `ε = 1E-8` en de leersnelheid uit aanname 4.
-- [ ] **AC-S14.8** — *Het leert.* Een training van 300 stappen met vaste seed geeft een gemiddelde loss over de eerste 20 stappen boven 3,0 en over de laatste 50 stappen onder 2,6. *(De drempels zijn een eerste inschatting uit de voorstudie; ik leg ze na de eerste meting vast, met ruime marge, en meld dat in "Werkwijze".)*
-- [ ] **AC-S14.9** — *Genereren.* Na training drukt de listing 20 namen af. Elke naam bestaat uit 1 tot 8 letters A–Z (nooit leeg, nooit langer dan de context). Dezelfde seed geeft dezelfde 20 namen. Het genereren gebruikt dezelfde voorwaartse subroutine als het trainen (één mechanisme; aanname 7).
-- [ ] **AC-S14.10** — *Stoppen.* Staat er tijdens de training een toets in de toetsenbuffer, dan stopt de training na de lopende stap, wordt de laatste loss getoond en volgt het genereren. `Esc` geeft `Break` en `CONT` gaat verder (BR-34).
-- [ ] **AC-S14.11** — *Handmatig:* in de browser draait `MGPT` van `RUN` tot de 20 namen, de loss daalt zichtbaar, en de gemeten tijd per stap en voor 1000 stappen staat in dit doc (zie aanname 8).
-- [ ] **AC-S14.12** — Alle bestaande tests blijven groen; de README noemt `MGPT`.
+- [ ] **AC-S14.1** — `MGPT` staat in het datarecorderpaneel onder "Voorbeelden" met `eigen werk · public domain`. `LOAD "CAS:MGPT"` en `LIST` tonen alle regels. De bron is geschreven in de vorm die `LIST` teruggeeft (`.02` en niet `0.02`, `1E-08`, spaties rond operatoren) en de test toetst op **tekstgelijkheid** tussen bron en `LIST`. Elke regel is ≤ 255 tekens en het bestand ≤ 64 KB, gemeten in die vorm. *(Uitbreiding van `examples-source.spec.ts`.)*
+- [ ] **AC-S14.2** — De `DATA`-regels bevatten precies 64 verschillende namen, alleen hoofdletters A–Z, 2 tot 7 letters, tussen aanhalingstekens. De listing leest ze in `NM$(0…63)`; na het inlezen is `NM$(63)` de laatste naam uit `DATA` en geen enkele is leeg. *(Test leest de `DATA`-regels uit de listing en laat het inlezen draaien.)*
+- [ ] **AC-S14.3** — Na de initialisatie (`GOSUB 1000`) hebben `P(0) … P(791)` gemiddelde 0 ± 0,01 en standaardafwijking 0,08 ± 0,01, en zijn `M` en `V` overal 0. De listing meldt `792 PARAMETERS`.
+- [ ] **AC-S14.4** — *Referentie klopt met eindige differenties.* De TypeScript-referentie (`tests/reference/microgpt.ts`) geeft voor `EMMA`, `MAARTEN` en `ZOE` een gradiënt die per parameter binnen `1E-7` ligt van de centrale differentie (stap `1E-5`).
+- [ ] **AC-S14.5** — *Voorwaarts.* Bij dezelfde parameters geeft `GOSUB 2000` voor `EMMA`, `MAARTEN` en `ZOE` een loss die relatief niet meer dan `1E-9` afwijkt van de referentie.
+- [ ] **AC-S14.6** — *Achterwaarts.* Bij dezelfde parameters wijkt elk van de 792 getallen in `G` voor dezelfde drie namen niet meer dan `1E-9` (absoluut) af van de referentie.
+- [ ] **AC-S14.7** — *Adam.* De driver zet `G(i) = ((i MOD 7) − 3) · 0,01` (vast, niet berekend) en `P` op de gedeelde beginwaarden, en roept `GOSUB 3000` aan met `ST = 1` en daarna `ST = 2`, met `S = 10` en `LR = 0,02` (dus `lr` is 0,02 en 0,018). Daarna zijn alle 792 getallen in `P`, `M` en `V` binnen `1E-9` gelijk aan de referentie.
+- [ ] **AC-S14.8** — *Het leert (de ongewijzigde listing).* `RUN` met antwoord `300` op de vraag naar het aantal stappen, `RANDOMIZE 42` uit de listing zelf: de loss-regels tonen dat het gemiddelde over de eerste 10 stappen boven 3,0 ligt en over de laatste 50 stappen onder 2,6. *(De voorstudie gaf 3,14–3,30 en 2,17–2,28; de drempels hebben ruime marge. Na de eerste meting leg ik de werkelijke waarden vast in "Werkwijze".)* Daarnaast, in de handmatige check, bij 1000 stappen de loss over de laatste 50 stappen onder 2,1.
+- [ ] **AC-S14.9** — *Genereren.* Bij vaste parameters (door de driver gezet) en `RANDOMIZE 7` geeft `GOSUB 4000` 20 keer achter elkaar dezelfde namen als de referentie met `createRng(7)` (zelfde trekkingen, zelfde regel voor lege namen). Elke naam bestaat uit 1 tot 8 letters A–Z. Bij de ongewijzigde listing (AC-S14.8) drukt `RUN` na de training exact 20 namen af.
+- [ ] **AC-S14.10** — *Stoppen.* Komt er tijdens de training een toets (letter, cijfer, spatie of Enter, BR-28) in de buffer, dan stopt de training na de lopende stap; de listing toont `GESTOPT NA STAP n  LOSS x.xx` met `n ≥ 1` en gaat genereren. *(De test stuurt de toets op het moment dat de listing de regel `TRAINING` afdrukt, dus ná de `INPUT`; `RUN` en `INPUT` legen de buffer.)* `Esc` tijdens de training geeft `Break in <regel>`; `CONT` gaat verder en de training eindigt normaal. *(De test breekt af met het `AbortSignal` zodra de eerste loss-regel verschijnt, en hervat met `resume`.)*
+- [ ] **AC-S14.11** — *Handmatig:* in de browser draait `MGPT` van `RUN` tot de 20 namen, de loss daalt zichtbaar, en de gemeten tijd per stap en voor 1000 stappen staat in dit doc (aanname 8).
+- [ ] **AC-S14.12** — Alle bestaande tests blijven groen; de README noemt `MGPT` en het advies om het tabblad op de voorgrond te houden.
 
 ### Bewust níet in deze slice
 
 - **Een snellere scheduler.** Zie aanname 8. Dat verandert het tempo van `RACE`, `CAVIA` en `BOUNCE` en vraagt een eigen besluit.
 - **Parameters bewaren of laden** (geen `SAVE` van arrays; alleen programma's staan op de band). Elke `RUN` begint opnieuw.
-- **Meer lagen, meer koppen, batches, een dropout of een leersnelheidsschema anders dan lineair aflopend.**
+- **Meer lagen, meer koppen, batches, dropout of een ander leersnelheidsschema.**
 - **Afstemmen op mooie namen.** Het model is klein; dat de namen soms vreemd zijn hoort bij het voorbeeld.
-- **Dezelfde uitkomst in elke browser.** `EXP`, `LOG` en `COS` kunnen in de laatste cijfers verschillen (zie ADR-0016); de tests lopen in Node.
-- **Taalgaten omzeilen in plaats van dichten:** `DATA` zonder aanhalingstekens (`Syntax error`), `NEXT J, I`, `IF … THEN 100` (alleen `THEN GOTO 100`), `GOTO`/`GOSUB` in directe modus, `DEF FN`, `PRINT USING`. De listing schrijft de namen tussen aanhalingstekens, gebruikt losse `NEXT`'s, rondt af met `INT` en heeft geen `DEF FN` nodig.
+- **Dezelfde uitkomst in elke browser.** `EXP`, `LOG` en `COS` kunnen in de laatste cijfers verschillen (ADR-0016); de tests lopen in Node.
+- **Taalgaten omzeilen in plaats van dichten.** De listing houdt zich aan wat er is:
+  - `DATA` zonder aanhalingstekens geeft `Syntax error`: de namen staan tussen aanhalingstekens.
+  - `NEXT J, I` en `ON … GOTO` bestaan niet: losse `NEXT`'s.
+  - `IF … THEN 100` bestaat niet, alleen `THEN GOTO 100`; `DEF FN` en `PRINT USING` bestaan niet.
+  - `GOTO` uit een `FOR` laat het frame staan en geeft later `NEXT without FOR`: de listing verlaat een lus nooit met `GOTO`, maar zet de teller op de eindwaarde (`I = 7`) en laat de lus afmaken.
+  - `GOTO`/`GOSUB` in directe modus bestaat niet; de tests gebruiken een driver in programmaregels.
+  - `FOR` en `GOSUB` mogen 16 diep (`Out of memory`); de listing komt niet boven 4.
+  - Variabelennamen mogen geen gereserveerd woord zijn: `IF`, `OR` en `TO` zijn dat; `OK`, `TE`, `LR`, `ST`, `LS`, `P`, `G`, `M`, `V`, `ID`, `AT` en `ON` zijn als naam toegestaan (door de reviewer geprobeerd).
+  - Delen door 0 en `LOG(≤ 0)` geven een fout. `RND(1)` ligt strikt tussen 0 en 1, dus Box–Muller is veilig.
 
 ### Opgemerkt, buiten deze slice
 
-- **Een tabblad op de achtergrond.** De scheduler wacht na elke 1000 statements met `setTimeout(0)` (scheduler.ts). Browsers vertragen die timers in een tabblad dat niet in beeld is tot ongeveer één per seconde, in Chrome na enkele minuten zelfs tot één per minuut. Een training in een tabblad op de achtergrond kruipt dan vooruit. Het hoort niet bij deze slice (het raakt elk lang programma); de listing en de README melden dat het tabblad op de voorgrond moet blijven. Een mogelijke latere oplossing is een ander wake-up-mechanisme in de scheduler, met een eigen slice en ADR.
-- **`PRINT` van getallen** toont tot 17 cijfers (slice 13 meldde dit al). De listing rondt de loss daarom zelf af.
+- **Een tabblad op de achtergrond** (aanname 15, ongemeten): de scheduler wacht na elke 1000 statements met `setTimeout(0)`. Dat bekende browsergedrag vertraagt timers in een tabblad dat niet in beeld is. Dat zou elk lang programma raken, dus het hoort bij een eigen slice met een ander wake-up-mechanisme in de scheduler, met ADR.
+- **`PRINT` van getallen** toont in het gewone bereik (1E-4 tot 1E15) tot 17 cijfers; `01-functional.md` regel 700 zegt "tot 15 significante cijfers". Onder 1E-4 en bij E-notatie geeft het 15 cijfers. Dat verschil bestond al (slice 13 meldde het); de listing rondt de loss zelf af.
 
 ## Aannames (ter bevestiging — niet in de spec gevonden)
 
 1. **Naam `MGPT`.** Bandnamen mogen maximaal 6 tekens zijn (`[A-Z0-9_]{1,6}`, `tape-ops.ts`), dus `MICROGPT` kan niet via `LOAD "CAS:MICROGPT"`. Alternatieven: `MICGPT` of `MINIGP`.
-2. **Architectuur.** Eén laag, één kop, rekenen met 8 getallen per token, MLP van 8 naar 16 naar 8 met ReLU, context 8, 27 symbolen (0 is begin én einde, 1–26 is A–Z), geleerde positie-embedding, gedeelde embedding voor in- en uitvoer (geen aparte uitvoermatrix), RMSNorm zonder parameters en met `ε = 1E-5` (vóór de aandacht, vóór de MLP en na het optellen van token en positie), restverbindingen, geen biases, geen laatste norm. Dat is 792 parameters (zie voorstudie). Het is de gangbare "GPT-2 in het klein"; de code is helemaal van mij.
-3. **Trainingsdata.** 64 gangbare Nederlandse voornamen (jongens en meisjes) uit eigen hoofd, 2 tot 7 letters, in `DATA`-regels. Een naam is geen auteursrechtelijk beschermd werk. Elke stap trekt één naam met `RND` (met teruglegging), geen epochs en geen batch. De loss van een stap is het gemiddelde over de posities van die naam.
-4. **Adam.** `β1 = 0,85`, `β2 = 0,99`, `ε = 1E-8`, leersnelheid 0,02 die lineair naar 0 daalt over het aantal stappen `S`; geen gradiënt-clipping. `S` vraagt de listing met `INPUT`; leeg of kleiner dan 1 wordt 1000.
-5. **Initialisatie en seed.** Normaalverdeeld met standaardafwijking 0,08 (Box–Muller met `RND`, `LOG`, `COS`). De listing begint met `RANDOMIZE 42`, zodat twee runs hetzelfde geven en je de uitkomst kunt vergelijken. Haal die regel weg (of pas hem aan) voor een andere training; een opmerking in de listing zegt dat.
-6. **Uitvoer.** Scherm 0. Bovenaan titel en `792 PARAMETERS`. Daarna elke 10 stappen één regel `STAP 120/1000   LOSS 2.43`, met het gemiddelde van de laatste 10 stappen op twee decimalen (via `INT`). Na afloop of na een toets `20 NIEUWE NAMEN:` en de namen, een per regel. De instelbare getallen (`S`-standaard, leersnelheid, temperatuur) staan in de eerste regels met een `REM`.
-7. **Genereren.** Begint met het beginteken; per positie de voorwaartse subroutine (dezelfde als bij het trainen, met de sleutel-/waardecache per positie), logits gedeeld door temperatuur 0,5, softmax, een trekking met `RND`; stopt bij het eindteken of na 8 tekens. Elke naam heeft dus 1 tot 8 letters; een trekking van het eindteken op positie 0 (lege naam) wordt opnieuw getrokken.
-8. **Tempo en de scheduler.** De scheduler blijft ongewijzigd. De eerste bouwstap meet het aantal statements en de tijd van één trainstap (in Node met `stepsPerYield` zonder pauze, en in de browser). Regel: kost een stap in de browser **meer dan 1 seconde** (1000 stappen dus meer dan een kwartier), dan bouw ik niet door maar leg ik het voor met opties (kleiner model, minder stappen of een scheduler-besluit met ADR). Bij 1 seconde of minder staat de gemeten tijd in "Handmatige check".
-9. **Numeriek.** Softmax trekt eerst het maximum af (geen `Overflow` in `EXP`). Een kans die in de loss kleiner is dan 1E-30 wordt op 1E-30 gezet, zowel in BASIC als in de referentie (zo kan `LOG(0)` niet voorkomen; de tests raken die grens niet).
-10. **De referentie** staat alleen in de tests (`tests/reference/microgpt.ts`, gewone `number`-rekenkunde, zelfde volgorde van sommeren niet vereist). De namen komen uit de listing (enige bron); de parameters komen uit de listing zelf (de test laat die uitprinten en leest ze terug; `PRINT` geeft getallen die exact terug te lezen zijn). De referentie leest de parameters dus, in plaats van ze zelf te bedenken.
-11. **Waar de listing staat.** `src/storage/examples/mgpt.bas`, geladen met `import … from './examples/mgpt.bas?raw'` (Vite, `vite/client` staat al in `tsconfig`). Reden: een bestand van ca. 250 regels leest en reviewt beter als `.bas` dan als TypeScript-tekenreeksen. De andere voorbeelden blijven in `examples-source.ts`.
-12. **Brontoeschrijving.** `bron: eigen werk`, `licentie: public domain` (AC-011.5). Verwant aan bekende "micro-GPT"-demonstraties (RMSNorm, Adam, namen als data); ik heb geen code van die bronnen gezien of overgenomen.
-13. **Opbouw van de listing met vaste regelbereiken**, omdat de tests er subroutines uit aanroepen (zie *Technische stappen*). De regelnummers en variabelenamen van die subroutines zijn dus een afspraak tussen listing en tests.
-14. **Lengte.** Doel 200 tot 300 regels, elke regel hoogstens 255 tekens (de langste regels zijn de `DATA`-regels).
+2. **Architectuur: zoals in *Het model, eenduidig*.** Het is de gangbare "GPT-2 in het klein" met een gedeelde in- en uitvoermatrix, RMSNorm zonder parameters (twee keer achter elkaar na het optellen van token en positie: een keer als "begin-norm", een keer vóór de aandacht), restverbindingen, ReLU, geen biases, geen laatste norm. De code is helemaal van mij.
+3. **Trainingsdata.** 64 gangbare Nederlandse voornamen (jongens en meisjes) uit eigen hoofd, 2 tot 7 letters. Een naam is geen auteursrechtelijk beschermd werk. Elke stap trekt één naam met `RND` (met teruglegging), geen epochs, geen batch.
+4. **Aantal stappen.** `INPUT S$` en `S = VAL(S$)`; `S < 1` (ook bij leeg antwoord, want `INPUT S` zou bij leeg antwoord `?Redo from start` geven) wordt 1000. Een `INPUT` met `Esc` volgt ADR-0015 (bij `CONT` opnieuw gevraagd).
+5. **Initialisatie en seed.** Normaalverdeeld met standaardafwijking 0,08: `0,08 · √(−2·LOG(RND(1))) · COS(2·π·RND(1))` met `π = 4·ATN(1)`. De listing begint met `RANDOMIZE 42` in het hoofdblok, zodat twee runs hetzelfde geven en je de uitkomst kunt vergelijken. Haal die regel weg voor een andere training; een `REM` zegt dat. De tests seeden zelf in hun driver.
+6. **Uitvoer.** Scherm 0. Bovenaan titel en `792 PARAMETERS`, dan de regel `TRAINING (TOETS = STOPPEN)`, dan elke 10 stappen één regel `STAP 120/1000   LOSS 2.43`: het gemiddelde van de laatste 10 stappen, afgerond op twee decimalen met `INT`. De regel verschijnt ook na de laatste stap als `S` niet deelbaar is door 10. Bij een toets (ook na minder dan 10 stappen) staat er `GESTOPT NA STAP n   LOSS x.xx` met het gemiddelde over de stappen tot dan toe. Daarna `20 NIEUWE NAMEN:` en de namen, een per regel. De instelbare getallen (`LR`, `TE`) staan met een `REM` in de eerste regels.
+7. **Eén voorwaartse subroutine** (blok 5000) voor trainen en genereren, met de sleutel-/waardecache per positie; geen tweede kopie voor het genereren.
+8. **Tempo en de scheduler.** De scheduler blijft ongewijzigd. De eerste bouwstap meet het aantal statements en de tijd van één trainstap (in Node met een hoge `stepsPerYield`, en in de browser). Regel: kost een stap in de browser **meer dan 1 seconde** (1000 stappen dus meer dan een kwartier), dan bouw ik niet door maar leg ik het voor met opties (kleiner model, minder stappen of een scheduler-besluit met ADR). Bij 1 seconde of minder staat de gemeten tijd in "Handmatige check".
+9. **Numeriek.** Softmax trekt eerst het maximum af (geen `Overflow` in `EXP`). Een kans kleiner dan 1E-30 telt als 1E-30 in de loss, in BASIC en in de referentie; de tests raken die grens niet.
+10. **Referentie en vergelijking.** De referentie staat alleen in de tests (`tests/reference/microgpt.ts`, gewone `number`-rekenkunde). De namen komen uit de listing (enige bron). De parameters komen ook uit de listing: de test laat `P` uitprinten (792 `PRINT`-regels) en leest ze terug. Dat teruglezen is niet exact: `PRINT` rondt onder 1E-4 af op 15 cijfers (relatieve fout hoogstens 5E-15; reviewer bevestigde dit op 200.000 getallen). De test leest dus met `Number(…)` (accepteert `.5`, `-.5`, `1E-05`) en **geeft dezelfde teruggelezen getallen aan de referentie**, zodat beide met dezelfde `P` rekenen; de tolerances van 1E-9 zijn ruim genoeg voor dat teruglezen.
+11. **Waar de listing staat.** `src/storage/examples/mgpt.bas`, geladen met `import … from './examples/mgpt.bas?raw'` (Vite; `vite/client` staat al in `tsconfig`; werkt onder Vitest en `tsc`, door de reviewer geprobeerd). Reden: een bestand van ca. 250 regels leest en reviewt beter als `.bas`. De andere voorbeelden blijven in `examples-source.ts`. Het bestand staat in `LIST`-vorm (AC-S14.1).
+12. **Bron en licentie.** `bron: eigen werk`, `licentie: public domain` (AC-011.5). Verwant aan bekende "micro-GPT"-demonstraties (RMSNorm, Adam, namen als data); ik heb geen code van die bronnen gezien of overgenomen.
+13. **Opbouw van de listing met vaste regelbereiken en namen**, omdat de tests er subroutines uit aanroepen (tabel in *Technische stappen*). Die regelnummers en variabelen zijn een afspraak tussen listing en tests.
+14. **Lengte.** Doel 200 tot 300 regels; de langste regels zijn de `DATA`-regels.
+15. **Achtergrondtabblad.** Dat browsers timers in een verborgen tabblad vertragen, is bekend gedrag dat ik hier niet gemeten heb. Ik meld het in de README en in een `REM`, zonder het te beloven of te verhelpen.
 
 ## Technische stappen
 
-0. **Eerst de spec:** `03-plan.md` rij 14 bijwerken (dit doc, criteria, status concept); `02-technical.md` de nieuwe map noemen. Commit apart.
-1. **De referentie en haar test** (AC-S14.4): `tests/reference/microgpt.ts` met `forward`, `backward`, `adamStep` en `sample`, plus `tests/reference/microgpt.spec.ts` met de eindige differenties. Dit eerst: pas als de referentie klopt, is zij een maatstaf.
-2. **De listing in blokken**, zodat de tests onderdelen kunnen aanroepen:
+0. **Eerst de spec:** `03-plan.md` (kop en rij 14), het boomoverzicht in `02-technical.md`. Eigen commit.
+1. **De referentie en haar test** (AC-S14.4): `tests/reference/microgpt.ts` met `forward`, `backward`, `adamStep` en `sample`, plus een test met eindige differenties. De referentie volgt *Het model, eenduidig*. Pas als die klopt, is zij een maatstaf.
+2. **Een skeleton-listing met alleen de blokkenstructuur**: de regelbereiken, `DATA` met de 64 namen, subroutines die alleen `RETURN`. Dan **alle tests schrijven en rood draaien** (AC-S14.1–.3, .5–.10), pas daarna de subroutines vullen. Een test die op het skeleton al groen is (bijvoorbeeld AC-S14.2), onderzoek ik op de verkeerde reden.
 
    | Regels | Inhoud | Afspraak met de tests |
    |---|---|---|
-   | 10–99 | titel, instelbare getallen (`LR`, `TE`, standaard-`S`), hoofdprogramma: init, trainlus, genereren | de test vervangt dit blok door een eigen driver |
-   | 1000–1999 | parameters initialiseren (`P`, `M`, `V`) | `GOSUB 1000`; vereist `RANDOMIZE` vooraf |
+   | 10–99 | titel, `RANDOMIZE 42`, instelbare getallen (`LR`, `TE`), `INPUT S$`, init, trainlus met `INKEY$`, loss-regels, genereerlus | **De ongewijzigde listing is wat AC-S14.8 t/m .10 draaien**; alleen AC-S14.3, .5–.7 en .9 vervangen dit blok door een driver (die zelf seedt) |
+   | 1000–1999 | parameters initialiseren (`P`, `M`, `V`) en de namen inlezen (`NM$`) | `GOSUB 1000`; vereist `RANDOMIZE` vooraf |
    | 2000–2999 | één naam in `N$`: voorwaarts en achterwaarts | `GOSUB 2000` geeft `LS` (loss) en `G(0…791)` |
-   | 3000–3099 | Adam-stap | `GOSUB 3000` met `ST` (stapnummer) en `LR` |
+   | 3000–3099 | Adam-stap | `GOSUB 3000` met `ST`, `S`, `LR`; werkt `P`, `M`, `V` bij |
    | 4000–4999 | één naam genereren | `GOSUB 4000` geeft `R$` |
-   | 5000–5999 | gedeelde voorwaartse stap voor positie `T` (trainen en genereren) | alleen indirect getest |
+   | 5000–5999 | gedeelde voorwaartse stap voor positie `T` (trainen en genereren) | indirect getest |
    | 9000– | `DATA` met de 64 namen | de test leest ze |
 
-   Alle parameters staan in één rij `P(791)` met vaste beginpunten per matrix; `G`, `M` en `V` hebben dezelfde vorm, zodat Adam één lus is.
-3. **Meting van de trainstap** (aanname 8) zodra voorwaarts en achterwaarts draaien, vóór Adam en de rest van de listing. Staat het resultaat boven de 1 s: stoppen en voorleggen.
-4. **De listing op de entry-lijst zetten** (`?raw`), de tests van AC-S14.1 en .2.
-5. **Tests voor AC-S14.3, .5–.10** (zie hieronder), eerst rood.
+   Alle parameters staan in één rij `P(791)` met de beginpunten uit *Het model*; `G`, `M` en `V` hebben dezelfde vorm, zodat Adam één lus is.
+3. **Meting van de trainstap** (aanname 8) zodra voorwaarts en achterwaarts draaien, vóór Adam en de rest. Staat het resultaat boven de 1 s in de browser: stoppen en voorleggen.
+4. **De listing op de entry-lijst zetten** (`?raw`), tests AC-S14.1 en .2 groen.
+5. **Mutatiecontroles** (door mij): zie *Tests*.
 6. **Handmatig in de browser:** `RUN`, kijken, tijd meten, toets, `Esc` en `CONT`.
 7. **README** (voorbeeld noemen, het achtergrondtabblad melden).
 
 ## Tests
 
-Tests komen eerst en draaien eerst rood. Zij gebruiken de bestaande runtime (`createRuntime`, `runProgram`) met een hoge `stepsPerYield`, zodat een test niet op de scheduler-pauzes wacht.
+Tests komen eerst en draaien eerst rood. Zij gebruiken de bestaande runtime (`createRuntime`, `runProgram` met een hoge `stepsPerYield`) en de bestaande testhulp `makeTestInputController` om de `INPUT` te beantwoorden.
 
-- **`tests/reference/microgpt.spec.ts`** — AC-S14.4 (eindige differenties, drie namen).
-- **`tests/storage/examples-source.spec.ts`** (uitgebreid) — AC-S14.1 (entry, bron en licentie, rondreis, regel- en bestandslengte) en AC-S14.2 (de `DATA`-namen).
-- **`tests/examples/mgpt.spec.ts`** (nieuw) — de listing wordt geladen, het hoofdblok vervangen door een driver:
-  - AC-S14.3: na `GOSUB 1000` de statistiek van `P`, `M` en `V` en de melding `792 PARAMETERS`.
-  - AC-S14.5 en .6: `P` uitprinten, in de referentie zetten, `GOSUB 2000` per naam, `LS` en `G` vergelijken.
-  - AC-S14.7: twee keer `GOSUB 3000` met vaste `G`, vergelijken met `adamStep`.
-  - AC-S14.8: 300 stappen met `RANDOMIZE 42`, gemiddelden van begin en einde. Duurt naar schatting enkele seconden (zo'n 18 miljoen statements); met ruime time-out.
-  - AC-S14.9: 20 namen, tekenset en lengte, en herhaalbaarheid met dezelfde seed.
-  - AC-S14.10: een toets in de `KeyBuffer` vóór `RUN` → de training stopt na stap 1 en de namen verschijnen.
-- **Mutatiecontroles (door mij, niet als test):** een teken omdraaien in één backprop-term (bijvoorbeeld de afgeleide van de ReLU, of het residu), een ε in RMSNorm weglaten of de factor `1/√8` in de aandacht, en bij Adam de bias-correctie weglaten. Elke mutatie moet minstens AC-S14.6 of .7 rood maken. Zo weet ik dat de vergelijking met de referentie iets bewijst.
+- **`tests/reference/microgpt.spec.ts`** — AC-S14.4.
+- **`tests/storage/examples-source.spec.ts`** (uitgebreid) — AC-S14.1 en AC-S14.2 (de namen uit de bron).
+- **`tests/examples/mgpt.spec.ts`** (nieuw):
+  - *Met driver* (het hoofdblok 10–99 vervangen, de driver zet de seed): AC-S14.3 (statistiek, `792 PARAMETERS`, inlezen van de namen), AC-S14.5 en .6 (`P` uitprinten en terugleggen, `GOSUB 2000` per naam), AC-S14.7 (vaste `G`, twee Adam-stappen), AC-S14.9 (parameters vast, `RANDOMIZE 7`, `GOSUB 4000` twintig keer, tegen `sample` met `createRng(7)`).
+  - *Ongewijzigde listing:* AC-S14.8 (antwoord `300` op de `INPUT`, de loss-regels parsen; duurt naar schatting 4 à 6 seconden, dus ruime time-out), AC-S14.9 (precies 20 namen), AC-S14.10 (toets op het moment van de regel `TRAINING`; abort na de eerste loss-regel en `CONT`).
+- **Mutatiecontroles (door mij, niet als test):** een teken omdraaien in één backprop-term (de afgeleide van de ReLU, of het residu), de `ε` in RMSNorm weglaten, de factor `1/√8` in de aandacht weglaten, het causale masker weghalen, de factor `1/T` in de gradiënt weglaten, en bij Adam de bias-correctie weglaten. Elke mutatie moet minstens AC-S14.6 of .7 rood maken. Zo weet ik dat de vergelijking met de referentie iets bewijst.
 
 ## Done wanneer
 
-- [ ] Spec-review door een tweede agent op dit slice-doc, uitkomst hieronder vastgelegd.
+- [x] Spec-review door een tweede agent op dit slice-doc, uitkomst hieronder vastgelegd.
 - [ ] Gebruikers-akkoord op dit document en de aannames.
 - [ ] Alle tests groen en Biome schoon.
 - [ ] Alle acceptance criteria hierboven afgevinkt.
@@ -135,9 +180,27 @@ Tests komen eerst en draaien eerst rood. Zij gebruiken de bestaande runtime (`cr
 - [ ] README bijgewerkt.
 - [ ] Commits met slice-nummer en criteria.
 
-## Spec-review
+## Spec-review (2026-12-21)
 
-<!-- in te vullen na de review -->
+Fresh subagent, met de spec en de code in de hand, op het concept (`707a7fb`). Zijn rapport is een claim; ik heb de blokkerende punten en de getallen zelf nagelopen (proef in Vitest, `numbers.ts`, 8 seeds in mijn prototype). De reviewer bevestigde bovendien: naamgrens, `?raw` onder Vitest en `tsc`, regel met alleen een nummer verwijdert die regel, `runProgram` neemt `stepsPerYield`, `READ`/`RESTORE`/`DATA` met aanhalingstekens, welke variabelennamen mogen, 792 parameters.
+
+| # | Bevinding | Ernst | Afhandeling |
+|---|-----------|-------|-------------|
+| 1 | AC-S14.10: een toets vóór `RUN` verdwijnt, want `RUN` leegt de buffer (BR-28) | blokkerend | Bevestigd (`runtime.ts:142`; proef gaf `[]`). De test stuurt de toets op het moment van de regel `TRAINING`; de listing drukt die regel af tussen `INPUT` en de eerste `INKEY$` (aanname 6). Toetsen beperkt tot BR-28 |
+| 2 | Een driver die het hoofdblok vervangt laat trainlus, stop, loss-regels en genereerlus buiten de tests | blokkerend | AC-S14.8–.10 draaien de ongewijzigde listing; alleen .3, .5–.7 en .9 gebruiken een driver. `Esc` plus `CONT` is nu ook een test |
+| 3 | `INPUT S` geeft bij leeg antwoord `?Redo from start`, geen 0 | belangrijk | `INPUT S$` plus `VAL` (aanname 4). Niet apart geprobeerd; deze vorm werkt ongeacht wat `INPUT S` doet |
+| 4 | "`PRINT` is exact terug te lezen" klopt alleen in [1E-4, 1E15) | belangrijk | Bevestigd in `numbers.ts` (`toPrecision(15)` onder 1E-4). Aanname 10 herschreven; beide kanten krijgen dezelfde teruggelezen `P`. Spec-regel 700 (15 cijfers) genoteerd onder "Opgemerkt" |
+| 5 | AC-S14.8: "eerste 20 stappen > 3,0" is niet veilig | belangrijk | Bevestigd: eerste 20 stappen 2,96–3,13 over 8 seeds. Nu eerste **10** stappen (3,14–3,30), laatste 50 onder 2,6 (2,17–2,28), seed genoemd |
+| 6 | Bron en `LIST` zijn niet gelijk (`.02`, `1E-08`, `3`) | belangrijk | Bevestigd met een proef. Bron in `LIST`-vorm, tekstgelijkheid getoetst (AC-S14.1, aanname 11) |
+| 7 | Het model is niet eenduidig genoeg voor twee onafhankelijke implementaties | belangrijk | Nieuwe sectie *Het model, eenduidig*: indeling van `P`, ε, residu, `1/√8`, masker, `1/T`, Adam met bias-correctie en `lr`-formule |
+| 8 | AC-S14.7: welke `lr`, en gevoeligheid bij gradiënt ≈ 0 | belangrijk | Vaste `G` door de driver, `S = 10`, `lr` 0,02 en 0,018 genoemd |
+| 9 | AC-S14.9 vergelijkt `sample` nergens met BASIC | belangrijk | Vergelijking met `createRng(7)` en `RANDOMIZE 7`; trekregel en lege naam vastgelegd |
+| 10 | Technische stappen: listing vóór tests, strijdig met "tests eerst rood" | belangrijk | Herordend: referentie, skeleton-listing, alle tests rood, dan vullen |
+| 11 | Ontbrekende taalbeperkingen (`GOTO` uit `FOR`, `ON … GOTO`, diepte 16) | belangrijk | Toegevoegd onder "Bewust níet" |
+| 12 | Formulering 8 letters / 9 tokens / 8 posities slordig | klein | Herschreven in *Het model* (positie 7 alleen voor het eindteken) |
+| 13 | Achtergrondtabblad-claim ongemeten | klein | Aanname 15, in de README zonder belofte |
+| 14 | Triage: "Fase 2: nee" tegenover een `02-technical.md`-wijziging; plankop zegt "geaccepteerd" voor slice 14 | klein | Triage en plankop gecorrigeerd. Geen ADR blijft staan |
+| 15 | Gaten: loss-regel bij `S` niet deelbaar door 10 of `S < 10`, toets na < 10 stappen, namen inlezen, `RANDOMIZE 42` in tests, `Esc` in `INPUT` | klein | Aanname 4–6 en AC-S14.2 aangevuld |
 
 ## Werkwijze
 

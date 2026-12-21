@@ -192,6 +192,9 @@ msx-web/
 │   │   ├── screen-renderer.ts     # [slice 9] canvas-render-pass: bitmap + sprites, RAF-batched (ADR-0011/0012)
 │   │   ├── sprite-state.ts        # [slice 9] DOM-vrij 16 slots + 16 patterns (BR-29/30/31)
 │   │   └── input-reader.ts        # [slice 5b] window-keydown → grid-cursor-input (BR-26)
+│   ├── storage/
+│   │   ├── examples-source.ts     # voorbeeld-listings, read-only laag [US-011, ADR-0010]
+│   │   └── examples/mgpt.bas      # [slice 14] BASIC-listing in LIST-vorm, geladen met `?raw`
 │   ├── tape/
 │   │   ├── storage.ts             # localStorage-backend; wrapper rond setItem (injecteerbaar in tests)
 │   │   └── bas.ts                 # .BAS import/export (LF/CRLF, trailing \n)
@@ -203,6 +206,8 @@ msx-web/
 │       ├── library.ts             # datarecorderpaneel [US-008]
 │       └── stop-button.ts         # [STOP]-UI + Esc-handler [BR-13]
 └── tests/
+    ├── reference/                  # [slice 14] TypeScript-referentie voor de MGPT-listing, alleen in tests
+    ├── examples/                   # [slice 14] tests die een voorbeeld-listing echt draaien
     ├── interpreter/
     │   ├── lexer.spec.ts
     │   ├── parser.spec.ts
