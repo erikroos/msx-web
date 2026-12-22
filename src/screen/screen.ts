@@ -91,6 +91,9 @@ export class ScreenState {
   get grid(): readonly Cell[][] {
     return this._grid;
   }
+  get columns(): number {
+    return this.cols;
+  }
   get cursorColumn(): number {
     return this._cursor.col - 1;
   }

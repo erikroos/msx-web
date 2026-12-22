@@ -11,6 +11,8 @@ export interface ScreenApi {
   readonly tabWidth: number;
   /** Kolom van de cursor, vanaf 0; PRINT rekent daar de tabstops vanaf. */
   readonly cursorColumn: number;
+  /** Aantal kolommen van de regel in de huidige mode (40 in SCREEN 0, 32 in SCREEN 1); voor `TAB` (BR-42). */
+  readonly columns: number;
   // Slice 8 — graphics (SCREEN 2). pset/preset/line/circle/paint
   // opereren rechtstreeks op de bitmap; clipping gebeurt daar (BR-27).
   // De runtime leest `mode`/`fg`/`bg` om kleur-defaults te bepalen.

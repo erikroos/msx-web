@@ -112,8 +112,14 @@ describe('parser — DATA', () => {
     expect(() => parseDirect('DATA 1,2,')).toThrowError(/Syntax error/);
   });
 
-  it('DATA HELLO (unquoted) → Syntax error (productkeuze 3)', () => {
-    expect(() => parseDirect('DATA HELLO')).toThrowError(/Syntax error/);
+  it('DATA HELLO (zonder aanhalingstekens) → tekst-item, bare (BR-40, slice 15)', () => {
+    // Keert slice 4, productkeuze 3 om (gebruikers-akkoord 2026-12-22).
+    expect(parseDirect('DATA HELLO')).toEqual({ kind: 'Data', items: ['HELLO'], bare: [true] });
+    expect(parseDirect('DATA "A",b')).toEqual({
+      kind: 'Data',
+      items: ['A', 'b'],
+      bare: [false, true],
+    });
   });
 
   it('DATA -5 → negatief numeriek item', () => {

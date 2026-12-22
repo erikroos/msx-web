@@ -380,6 +380,8 @@ async function executeStmt(
     case 'Input':
       await runtime.runInput(stmt.promptString, stmt.promptSeparator, stmt.vars, signal);
       return { kind: 'next' };
+    case 'Def':
+      return { kind: 'next' }; // BR-41: doet niets
     case 'Beep':
       await runtime.runBeep(signal);
       return { kind: 'next' };

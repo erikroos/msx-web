@@ -28,6 +28,10 @@ van `recepten-app`.
 - **Datarecorder:** `SAVE`/`LOAD` (ook `CSAVE`/`CLOAD`) in de opslag van de
   browser, `.BAS` uploaden en downloaden, zoeken, en voorbeeld-listings
   (onder andere een cavia-race).
+- **Klassieke listings:** `IF … THEN 100` en `ELSE 100` (naast `THEN GOTO 100`),
+  `DATA` met tekst zonder aanhalingstekens (`DATA emma,julia`), `TAB(n)` in
+  `PRINT`, en `DEFINT`/`DEFSNG`/`DEFDBL`. Een `.BAS`-bestand van een MSX-DOS-
+  of Windows-computer (regeleinden `\r\n`, afsluitend Ctrl-Z) laadt gewoon.
 - **`MSXGPT`:** een voorbeeld-listing met een kleine GPT (792 parameters, met
   handgeschreven backpropagation en Adam) die in de browser traint op 64
   Nederlandse voornamen en daarna nieuwe namen verzint. Het idee is
@@ -67,10 +71,18 @@ Dit is geen hardware-emulator, en ook geen volledige MSX-BASIC. In elk geval:
 - Rekenen gebeurt met 64-bits getallen; `EXP` geeft `Overflow` bij een te
   groot resultaat; een te grote vermenigvuldiging of macht geeft `Infinity`
   (`1/0` geeft wel `Division by 0`).
-- Variabelen die `EXP`, `LOG`, `SIN`, `COS`, `TAN`, `ATN` of `RANDOMIZE`
-  heten, kunnen niet meer: dat zijn gereserveerde woorden. Een eerder
+- Variabelen die `EXP`, `LOG`, `SIN`, `COS`, `TAN`, `ATN`, `RANDOMIZE`, `TAB`,
+  `DEFINT`, `DEFSNG`, `DEFDBL` of `DEFSTR` heten, kunnen niet meer: dat zijn gereserveerde woorden. Een eerder
   opgeslagen programma dat zo'n naam gebruikt, laadt niet meer.
-- Na `THEN` en `ELSE` staat een statement: `THEN GOTO 100`, niet `THEN 100`.
+- `IF … GOTO 100` zonder `THEN` bestaat niet; schrijf `IF … THEN 100`.
+- **`DEFINT` doet niets.** Op een echte MSX kapt `DEFINT A-Z : X=7/2` af op een
+  geheel getal (`PRINT X` geeft 3); hier rekent elke variabele met
+  64-bits getallen en geeft het 3.5. Dat geldt ook voor de suffixen `%`, `!` en
+  `#`. `DEFSTR` werkt niet.
+- `TAB(n)` werkt alleen als onderdeel van `PRINT` en telt vanaf 0:
+  `PRINT TAB(5);"B"` zet de `B` in kolom 6.
+- In `DATA` houdt een tekst zonder aanhalingstekens op bij een komma of een
+  dubbele punt; wil je die erin, zet de tekst dan tussen aanhalingstekens.
 - Geluid is alleen `BEEP`; geen `PLAY` of `SOUND`.
 - Geen `.CAS`-images en geen getokeniseerde `.BAS`-bestanden.
 
@@ -78,8 +90,8 @@ De volledige afbakening staat in [`specs/00-product.md`](specs/00-product.md).
 
 ## Status
 
-Slices 1–9 en 11–14 zijn gebouwd (laatste: `MSXGPT`, een kleine GPT in BASIC,
-2026-12-21). Slice 10 is opgegaan in slice 12.
+Slices 1–9 en 11–15 zijn gebouwd (laatste: klassieke listings laden, 2026-12-22;
+daarvoor `MSXGPT`, een kleine GPT in BASIC). Slice 10 is opgegaan in slice 12.
 
 ## Project-aanpak
 

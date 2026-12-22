@@ -1,5 +1,6 @@
 import { syntaxError } from './errors';
 import { isFunction } from './functions';
+import { NUMERIC_REGEX } from './input-controller';
 import type { Token } from './lexer';
 import { variableKey } from './variables';
 
@@ -41,8 +42,16 @@ export type ListMode = 'all' | 'single' | 'from' | 'to' | 'range';
 
 export type PrintSep = ';' | ',' | 'end';
 export interface PrintItem {
+  /** Bij `tab`: het argument van `TAB(n)` (BR-42); anders de af te drukken waarde. */
   expr: Expr;
   sep: PrintSep;
+  tab?: true;
+}
+
+/** Eén deel van een DEFINT-lijst: `X` (`to` is null) of `I-N` (BR-41). */
+export interface DefRange {
+  from: string;
+  to: string | null;
 }
 
 export interface InputVar {
@@ -70,7 +79,8 @@ export type Stmt =
       indices: Expr[];
       expr: Expr;
     }
-  | { kind: 'Goto'; target: number }
+  /** `short`: getypt als `THEN 100` / `ELSE 100` (BR-39); LIST laat dat zo. */
+  | { kind: 'Goto'; target: number; short?: true }
   | { kind: 'Gosub'; target: number }
   | { kind: 'Return' }
   | { kind: 'End' }
@@ -89,11 +99,13 @@ export type Stmt =
       promptSeparator: ',' | ';' | null;
       vars: InputVar[];
     }
-  | { kind: 'Data'; items: DataItem[] }
+  /** `bare[i]`: item i is getypt zonder aanhalingstekens (alleen tekst; BR-40, voor LIST). */
+  | { kind: 'Data'; items: DataItem[]; bare?: boolean[] }
   | { kind: 'Read'; vars: InputVar[] }
   | { kind: 'Restore'; lineNumber: number | null }
   | { kind: 'Cls' }
   | { kind: 'Beep' }
+  | { kind: 'Def'; type: 'INT' | 'SNG' | 'DBL'; ranges: DefRange[] }
   | { kind: 'Randomize'; seed: Expr }
   | { kind: 'Stop' }
   | { kind: 'Cont' }
@@ -295,6 +307,12 @@ export function parse(tokens: Token[]): ParseResult {
         case 'BEEP':
           advance();
           return { kind: 'Beep' };
+        case 'DEFINT':
+        case 'DEFSNG':
+        case 'DEFDBL':
+          return parseDef();
+        case 'DEFSTR':
+          throw syntaxError(); // gereserveerd, niet ondersteund (BR-41)
         case 'STOP':
           advance();
           return { kind: 'Stop' };
@@ -359,19 +377,64 @@ export function parse(tokens: Token[]): ParseResult {
       return { kind: 'Print', items };
     }
     while (true) {
-      const expr = parseExpr(1);
+      const isTab = peek().kind === 'KW' && (peek() as { name: string }).name === 'TAB';
+      const expr = isTab ? parseTabArg() : parseExpr(1);
       const t = peek();
       if (t.kind === 'OP' && (t.op === ';' || t.op === ',')) {
         advance();
-        items.push({ expr, sep: t.op });
+        items.push(isTab ? { expr, sep: t.op, tab: true } : { expr, sep: t.op });
         if (isEol() || isStatementEnd()) {
           return { kind: 'Print', items };
         }
         continue;
       }
-      items.push({ expr, sep: 'end' });
+      items.push(isTab ? { expr, sep: 'end', tab: true } : { expr, sep: 'end' });
       return { kind: 'Print', items };
     }
+  }
+
+  /** `TAB ( expr )` — alleen als PRINT-item (BR-42). Geeft het argument terug. */
+  function parseTabArg(): Expr {
+    advance(); // TAB
+    const open = peek();
+    if (open.kind !== 'OP' || open.op !== '(') throw syntaxError();
+    advance();
+    const arg = parseExpr(1);
+    const close = peek();
+    if (close.kind !== 'OP' || close.op !== ')') throw syntaxError();
+    advance();
+    return arg;
+  }
+
+  /** `DEFINT lijst` met letters en letterbereiken (BR-41). */
+  function parseDef(): Stmt {
+    const kw = (peek() as { name: string }).name;
+    advance();
+    const letter = (): string => {
+      const t = peek();
+      if (t.kind !== 'IDENT' || !/^[A-Za-z]$/.test(t.name)) throw syntaxError();
+      advance();
+      return t.name.toUpperCase();
+    };
+    const ranges: DefRange[] = [];
+    while (true) {
+      const from = letter();
+      let to: string | null = null;
+      const dash = peek();
+      if (dash.kind === 'OP' && dash.op === '-') {
+        advance();
+        to = letter();
+        if (to < from) throw syntaxError();
+      }
+      ranges.push({ from, to });
+      const sep = peek();
+      if (sep.kind === 'OP' && sep.op === ',') {
+        advance();
+        continue;
+      }
+      break;
+    }
+    return { kind: 'Def', type: kw.slice(3) as 'INT' | 'SNG' | 'DBL', ranges };
   }
 
   function parseInput(): Stmt {
@@ -409,40 +472,58 @@ export function parse(tokens: Token[]): ParseResult {
 
   function parseData(): Stmt {
     advance(); // DATA
-    const items: DataItem[] = [];
-    if (isEol() || isStatementEnd()) throw syntaxError();
-    while (true) {
-      items.push(parseDataItem());
-      const sep = peek();
-      if (sep.kind === 'OP' && sep.op === ',') {
-        advance();
-        // Trailing komma → Syntax error (aanname 7).
-        if (isEol() || isStatementEnd()) throw syntaxError();
-        continue;
-      }
-      break;
-    }
-    return { kind: 'Data', items };
+    const t = peek();
+    if (t.kind !== 'DATA_TEXT') throw syntaxError();
+    advance();
+    return parseDataItems(t.text);
   }
 
-  function parseDataItem(): DataItem {
-    const t = peek();
-    if (t.kind === 'STRING') {
-      advance();
-      return t.value;
+  /** BR-40: splits de ruwe DATA-tekst in items (één plek voor alle regels). */
+  function parseDataItems(text: string): Stmt {
+    const items: DataItem[] = [];
+    const bare: boolean[] = [];
+    // Splits op `,` buiten aanhalingstekens.
+    const segments: string[] = [];
+    let cur = '';
+    let quoted = false;
+    for (const ch of text) {
+      if (ch === '"') quoted = !quoted;
+      if (ch === ',' && !quoted) {
+        segments.push(cur);
+        cur = '';
+      } else {
+        cur += ch;
+      }
     }
-    if (t.kind === 'NUM') {
-      advance();
-      return t.value;
+    segments.push(cur);
+    for (const raw of segments) {
+      const seg = raw.replace(/^[ \t]+|[ \t]+$/g, '');
+      if (seg === '') throw syntaxError(); // leeg item of afsluitende komma
+      if (seg.startsWith('"')) {
+        const close = seg.indexOf('"', 1);
+        if (close < 0 || seg.slice(close + 1) !== '') throw syntaxError();
+        items.push(seg.slice(1, close));
+        bare.push(false);
+        continue;
+      }
+      if (seg.includes('"')) throw syntaxError();
+      for (const ch of seg) {
+        const code = ch.codePointAt(0) as number;
+        if (code < 32 && code !== 9) throw syntaxError();
+      }
+      // BR-40: het patroon van INPUT/VAL, met toegestane spaties na het teken.
+      const compact = seg.replace(/^([+-])[ \t]+/, '$1');
+      if (NUMERIC_REGEX.test(compact)) {
+        const n = Number(compact);
+        if (!Number.isFinite(n)) throw syntaxError();
+        items.push(n);
+        bare.push(false);
+      } else {
+        items.push(seg);
+        bare.push(true);
+      }
     }
-    if (t.kind === 'OP' && (t.op === '-' || t.op === '+')) {
-      advance();
-      const n = peek();
-      if (n.kind !== 'NUM') throw syntaxError();
-      advance();
-      return t.op === '-' ? -n.value : n.value;
-    }
-    throw syntaxError();
+    return bare.some(Boolean) ? { kind: 'Data', items, bare } : { kind: 'Data', items };
   }
 
   function parseRead(): Stmt {
@@ -710,24 +791,23 @@ export function parse(tokens: Token[]): ParseResult {
     const thenTok = peek();
     if (thenTok.kind !== 'KW' || thenTok.name !== 'THEN') throw syntaxError();
     advance();
-    // IF THEN <num> sneltoets is uit scope slice 3 (Aanname 6).
-    // Een pure NUM na THEN (zonder operator) → Syntax error.
-    const afterThen = peek();
-    if (afterThen.kind === 'NUM') {
-      throw syntaxError();
-    }
-    const thenStmts = parseBranch();
+    // BR-39: `THEN <regelnr>` en `ELSE <regelnr>` springen als GOTO; daarna alleen
+    // einde regel of ELSE (van een omsluitende IF).
+    const thenStmts = peek().kind === 'NUM' ? parseShortBranch() : parseBranch();
     let elseStmts: Stmt[] | null = null;
     if (peek().kind === 'KW' && (peek() as { name: string }).name === 'ELSE') {
       advance();
-      const afterElse = peek();
-      if (afterElse.kind === 'NUM') {
-        // Idem: ELSE <num> sneltoets uit scope.
-        throw syntaxError();
-      }
-      elseStmts = parseBranch();
+      elseStmts = peek().kind === 'NUM' ? parseShortBranch() : parseBranch();
     }
     return { kind: 'If', cond, thenStmts, elseStmts };
+  }
+
+  function parseShortBranch(): Stmt[] {
+    const target = parseLineNumber();
+    if (!isEol() && !(peek().kind === 'KW' && (peek() as { name: string }).name === 'ELSE')) {
+      throw syntaxError();
+    }
+    return [{ kind: 'Goto', target, short: true }];
   }
 
   function parseBranch(): Stmt[] {

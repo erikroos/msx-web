@@ -5,6 +5,8 @@ export type Token =
   | { kind: 'IDENT'; name: string }
   | { kind: 'NUM'; value: number }
   | { kind: 'STRING'; value: string }
+  /** Ruwe tekst na `DATA` tot de `:` buiten aanhalingstekens of het regeleinde (BR-40, ADR-0017). */
+  | { kind: 'DATA_TEXT'; text: string }
   | { kind: 'OP'; op: string }
   | { kind: 'EOL' };
 
@@ -35,6 +37,11 @@ const KEYWORDS: ReadonlySet<string> = new Set([
   'INPUT',
   'SCREEN',
   'CLS',
+  'TAB',
+  'DEFINT',
+  'DEFSNG',
+  'DEFDBL',
+  'DEFSTR',
   'LOCATE',
   'COLOR',
   'SAVE',
@@ -147,6 +154,21 @@ export function tokenize(source: string): Token[] {
         const textStart = i;
         i = n;
         tokens.push({ kind: 'STRING', value: source.slice(textStart, i) });
+        continue;
+      }
+      // DATA: de rest van het statement is vrije tekst (ADR-0017): lees tot de `:`
+      // buiten aanhalingstekens of het einde van de regel; de parser splitst de items.
+      if (suffix === '' && base === 'DATA') {
+        tokens.push({ kind: 'KW', name: 'DATA' });
+        const textStart = i;
+        let quoted = false;
+        while (i < n && (quoted || source.charAt(i) !== ':')) {
+          if (source.charAt(i) === '"') quoted = !quoted;
+          i++;
+        }
+        let text = source.slice(textStart, i);
+        if (i === n && text.endsWith('\r')) text = text.slice(0, -1); // zoals elders in de lexer
+        tokens.push({ kind: 'DATA_TEXT', text });
         continue;
       }
       // KEYWORD-check: zowel woord zonder suffix als woord met $-suffix (string-functies)

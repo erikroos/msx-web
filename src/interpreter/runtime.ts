@@ -325,10 +325,24 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
     // De regel kan nog open staan van een eerdere PRINT (BR-11).
     let column = screenApi?.cursorColumn ?? 0;
     for (const item of items) {
-      const v = evaluate(item.expr, ctx);
-      const piece = typeof v === 'number' ? formatNumber(v) : v;
-      text += piece;
-      column += piece.length;
+      if (item.tab === true) {
+        // BR-42: TAB(n) — kolom n (0 = linkerrand); zonder scherm een no-op.
+        const arg = evaluate(item.expr, ctx);
+        if (typeof arg !== 'number') throw typeMismatch();
+        const n = Math.round(arg);
+        if (screenApi != null) {
+          if (n < 0 || n > screenApi.columns - 1) throw illegalFunctionCall();
+          if (n > column) {
+            text += ' '.repeat(n - column);
+            column = n;
+          }
+        }
+      } else {
+        const v = evaluate(item.expr, ctx);
+        const piece = typeof v === 'number' ? formatNumber(v) : v;
+        text += piece;
+        column += piece.length;
+      }
       if (item.sep === ',') {
         // BR-11: tab-breedte volgt SCREEN-mode (14 in SCREEN 0, 8 in SCREEN 1).
         // Zonder gekoppelde screen (bv. unit-tests zonder DOM) is de fallback 14.
@@ -445,6 +459,8 @@ export function createRuntime(options?: CreateRuntimeOptions): Runtime {
         return null; // in directe modus doet STOP niets (BR-34)
       case 'Cont':
         throw cantContinue(); // alleen bereikbaar via een IF (BR-34)
+      case 'Def':
+        return null; // BR-41: DEFINT/DEFSNG/DEFDBL doen niets
       case 'Beep':
         // Directe modus wacht niet (BR-33); de tonen rijen zichzelf op.
         soundApi?.beep().catch(() => undefined);

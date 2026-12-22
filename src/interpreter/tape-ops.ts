@@ -72,6 +72,14 @@ function startsWithDigit(line: string): boolean {
   return first >= 48 && first <= 57;
 }
 
+/** BR-43: regeleinden `\r\n` en `\r` worden `\n`; één afsluitende `\x1A` (MSX-DOS-eindteken) vervalt. */
+function normalizeImport(source: string): string {
+  const text = source.replace(/\r\n?/g, '\n');
+  const eof = text.lastIndexOf('\x1a');
+  if (eof >= 0 && text.slice(eof + 1).trim() === '') return text.slice(0, eof);
+  return text;
+}
+
 /**
  * Parse een `.BAS`-source of tape-source naar ProgramLine-nodes.
  * Alles-of-niets: eerste fout stopt het pad en levert `ok: false` met
@@ -79,9 +87,10 @@ function startsWithDigit(line: string): boolean {
  *
  * `empty`-reason: source bevat uitsluitend whitespace/lege regels. `doLoad`
  * behandelt dit NIET als fout (tape mag leeg zijn); upload (6c) toont wel
- * een feedback-regel (AC-009.5).
+ * een feedback-regel (AC-009.5). Regeleinden en `\x1A`: zie `normalizeImport` (BR-43).
  */
-export function parseProgramLines(source: string): ParseLinesResult {
+export function parseProgramLines(rawSource: string): ParseLinesResult {
+  const source = normalizeImport(rawSource);
   const rawLines = source.length === 0 ? [''] : source.split('\n');
   const parsed: ParsedLine[] = [];
   let anyNonEmpty = false;

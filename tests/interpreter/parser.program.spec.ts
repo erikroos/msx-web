@@ -49,8 +49,19 @@ describe('parser - programmamodus (slice 3)', () => {
     expect(ifStmt.elseStmts).toBeNull();
   });
 
-  it('IF THEN NUM (sneltoets) → Syntax error (Aanname 6)', () => {
-    expect(() => parseSrc('10 IF 1 THEN 100')).toThrow(/Syntax error/);
+  it('IF THEN <regelnr> / ELSE <regelnr> → Goto-knoop met short (BR-39, slice 15)', () => {
+    const r = parseSrc('10 IF 1 THEN 100 ELSE 200');
+    if (r.kind !== 'ProgramLine') throw new Error('x');
+    const s = r.stmts[0];
+    if (s?.kind !== 'If') throw new Error('x');
+    expect(s.thenStmts).toEqual([{ kind: 'Goto', target: 100, short: true }]);
+    expect(s.elseStmts).toEqual([{ kind: 'Goto', target: 200, short: true }]);
+    // THEN GOTO blijft een gewone Goto (zonder short).
+    const g = parseSrc('10 IF 1 THEN GOTO 100');
+    if (g.kind !== 'ProgramLine') throw new Error('x');
+    const gi = g.stmts[0];
+    if (gi?.kind !== 'If') throw new Error('x');
+    expect(gi.thenStmts).toEqual([{ kind: 'Goto', target: 100 }]);
   });
 
   it('IF THEN : ELSE → Syntax error (BR-19 strict)', () => {

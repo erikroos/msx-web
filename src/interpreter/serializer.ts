@@ -14,7 +14,7 @@ export function stringifyStmt(stmt: Stmt): string {
     case 'AssignElem':
       return `${stmt.name.toUpperCase()}(${stringifyArgs(stmt.indices)}) = ${stringifyExpr(stmt.expr)}`;
     case 'Goto':
-      return `GOTO ${stmt.target}`;
+      return stmt.short === true ? `${stmt.target}` : `GOTO ${stmt.target}`;
     case 'Gosub':
       return `GOSUB ${stmt.target}`;
     case 'Return':
@@ -62,13 +62,15 @@ export function stringifyStmt(stmt: Stmt): string {
       return `INPUT "${stmt.promptString}"${stmt.promptSeparator}${varList}`;
     }
     case 'Data':
-      return `DATA ${stmt.items.map(stringifyDataItem).join(',')}`;
+      return `DATA ${stmt.items.map((it, i) => stringifyDataItem(it, stmt.bare?.[i] === true)).join(',')}`;
     case 'Read':
       return `READ ${stmt.vars.map(stringifyTarget).join(',')}`;
     case 'Restore':
       return stmt.lineNumber === null ? 'RESTORE' : `RESTORE ${stmt.lineNumber}`;
     case 'Beep':
       return 'BEEP';
+    case 'Def':
+      return `DEF${stmt.type} ${stmt.ranges.map((r) => (r.to === null ? r.from : `${r.from}-${r.to}`)).join(', ')}`;
     case 'Randomize':
       return `RANDOMIZE ${stringifyExpr(stmt.seed)}`;
     case 'Stop':
@@ -134,15 +136,15 @@ function stringifyPrint(items: readonly import('./parser').PrintItem[]): string 
   if (items.length === 0) return 'PRINT';
   let s = 'PRINT ';
   for (const item of items) {
-    s += stringifyExpr(item.expr);
+    s += item.tab === true ? `TAB(${stringifyExpr(item.expr)})` : stringifyExpr(item.expr);
     if (item.sep !== 'end') s += item.sep;
   }
   return s;
 }
 
-function stringifyDataItem(item: number | string): string {
+function stringifyDataItem(item: number | string, bare: boolean): string {
   if (typeof item === 'number') return numberLiteral(item);
-  return `"${item}"`;
+  return bare ? item : `"${item}"`;
 }
 
 const BINOP_PREC: Record<BinaryOp, number> = {
