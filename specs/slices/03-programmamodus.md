@@ -1,5 +1,7 @@
 # Slice 3 — Programmamodus + besturing + break
 
+> *Correctie 2026-12-22 (slice 15, akkoord van de gebruiker):* `IF … THEN <regelnr>` en `ELSE <regelnr>` zijn sinds slice 15 wél ondersteund (BR-39, AC-023.1–.8); de uitsluitingen in aanname 6 en de plekken waar ze staan zijn vervallen. De test in `parser.program.spec.ts` is vervangen.
+>
 > **Status: done** (2026-12-09). Bouw klaar, 269 tests groen, code-review verwerkt (optie 1: cleanups + F1 gedocumenteerd), lokaal + live Chromium + Firefox handmatig geverifieerd. ADR-0005 en ADR-0006 `geaccepteerd`.
 >
 > Verwijzingen `[tussen haakjes]` zijn naar fase 1 (`01-functional.md`), fase 2 (`02-technical.md`), fase 3 (`03-plan.md`) of eerdere slice-docs.

@@ -1,6 +1,8 @@
 # Slice 13 — Arrays, wiskundefuncties en seedbare `RND`
 
-> **Status: gebouwd en gereviewd, lokaal gecommit** (2026-12-21); nog niet gepusht. Spec-review verwerkt (zie onderaan). Gebruikers-akkoord op dit document, de 17 aannames en ADR-0016 (2026-12-21).
+> *Correctie 2026-12-22 (slice 15, akkoord van de gebruiker):* uitspraken dat `THEN 100` of `DATA` zonder aanhalingstekens niet bestaan, beschrijven de toestand van slice 13; sinds slice 15 bestaan ze (BR-39, BR-40).
+
+> **Status: gedaan en gepusht** (2026-12-21). Spec-review verwerkt (zie onderaan). Gebruikers-akkoord op dit document, de 17 aannames en ADR-0016 (2026-12-21).
 
 ## Doel
 

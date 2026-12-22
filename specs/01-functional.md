@@ -1,7 +1,7 @@
 # Functionele spec — msx-web
 
 > **Fase 1.** Gate = elk acceptance-criterium is als test te schrijven, met concrete invoer; edge cases en grenzen benoemd.
-> **Status:** geaccepteerd (2026-12-07). Bevindingen uit spec-review 2026-12-07 verwerkt (zie onderaan). Uitbreiding slice 12 (US-016–019, BR-32–35; BR-13, BR-21 en BR-28 gewijzigd; AC-002.8–9, AC-003.10–11, AC-012.9, AC-013.4–5): geaccepteerd (2026-12-20). Tijdens het bouwen toegevoegd: AC-004.8; na de code review AC-002.10, AC-003.12, AC-012.10–11 (2026-12-20). Uitbreiding slice 13 (US-020–022, BR-36–38; BR-3a, BR-8, BR-10, BR-15, BR-16 en BR-18 aangevuld; Bijlage A en B): geaccepteerd (2026-12-21).
+> **Status:** geaccepteerd (2026-12-07). Bevindingen uit spec-review 2026-12-07 verwerkt (zie onderaan). Uitbreiding slice 12 (US-016–019, BR-32–35; BR-13, BR-21 en BR-28 gewijzigd; AC-002.8–9, AC-003.10–11, AC-012.9, AC-013.4–5): geaccepteerd (2026-12-20). Tijdens het bouwen toegevoegd: AC-004.8; na de code review AC-002.10, AC-003.12, AC-012.10–11 (2026-12-20). Uitbreiding slice 13 (US-020–022, BR-36–38; BR-3a, BR-8, BR-10, BR-15, BR-16 en BR-18 aangevuld; Bijlage A en B): geaccepteerd (2026-12-21). Uitbreiding slice 15 (US-023, BR-39–43; BR-3, BR-4, BR-10, BR-11, BR-17, de import in US-009, Edge cases en Bijlage A; keert slice 3 aanname 6 en slice 4 productkeuze 3 om): geaccepteerd (2026-12-22).
 
 **Notatie in deze spec:**
 
@@ -71,7 +71,7 @@
 - **BR-1 Regelnummer-range.** Regelnummer is een integer in `[0, 65529]`. Buiten range bij invoer → `Syntax error`; de regel wordt niet toegevoegd.
 - **BR-2 Regel-invoer.** `N tekst` → vervang/voeg toe. `N` + Enter zonder tekst → verwijder (geen fout als niet bestond). Geen regelnummer → direct mode: uitvoeren.
 - **BR-3 Variabelenaamgeving.** Letter, gevolgd door 0–39 letters/cijfers, optioneel `%`, `!`, `#` of `$` als suffix. Case-insensitief. Reserved words (bijlage A) zijn geen geldige variabelenamen → `Syntax error`. **Statische** validatie één keer in de parser; runtime valideert niet opnieuw. **Dynamische** validatie (waarden die pas na expressie-evaluatie bekend zijn) is een expliciete uitzondering: zie BR-12 (`localStorage`-quota) en BR-29 (SPRITE$-stringlengte). Deze runtime-checks staan los van BR-3.
-- **BR-4 Type-conversie.** Toekennen van number aan string of andersom → `Type mismatch`. Vergelijking tussen number en string → `Type mismatch`. Alleen `$` maakt een string-variabele; `%`, `!`, `#` wijzigen type noch gedrag.
+- **BR-4 Type-conversie.** Toekennen van number aan string of andersom → `Type mismatch`. Vergelijking tussen number en string → `Type mismatch`. Alleen `$` maakt een string-variabele; `%`, `!`, `#` wijzigen type noch gedrag; hetzelfde geldt voor `DEFINT`, `DEFSNG` en `DEFDBL` (BR-41).
 - **BR-3a Assignment-statement.** `[LET] var = expr`. `LET` is optioneel; parser accepteert `A = 10` en `LET A = 10` identiek. Links van `=` moet een variabele of een array-element (BR-36) staan; rechts een expressie van het matchende type (BR-4). Een `=` elders in een expressie is altijd de vergelijkings-operator uit BR-5, nooit een toekenning.
 - **BR-5 Expressie-evaluatie.** Operator-prioriteit (hoog → laag), met associativiteit per niveau:
   1. `( … )` — groepering.
@@ -90,13 +90,14 @@
 - **BR-7 Foutmelding-formaat.** Runtime-fout in programmamodus: exact `<Foutmelding> in <regelnummer>` op een nieuwe regel. In direct mode: exact `<Foutmelding>` zonder `in …`. **Uitzondering:** `?Redo from start` (INPUT-herinvoer) krijgt géén `in <regelnummer>`-suffix en wordt in beide modes exact zo getoond; zie bijlage B.
 - **BR-8 FOR-NEXT.** `FOR V = A TO B [STEP S]`: V wordt A; na elke `NEXT` wordt V met S verhoogd (default 1); lus eindigt als `V > B` (S > 0) of `V < B` (S < 0); het statement direct na de `NEXT` wordt uitgevoerd. `V` is een gewone variabele, geen array-element (BR-36). `STEP 0` → oneindige lus (gebruiker moet breken via Esc of `[STOP]`). `NEXT` zonder matching `FOR` → `NEXT without FOR`.
 - **BR-9 GOSUB.** `GOSUB regelnr` stapelt de huidige positie en springt. `RETURN` haalt van de stack. `RETURN` zonder voorgaande `GOSUB` → `RETURN without GOSUB`. `GOSUB` naar niet-bestaand regelnummer → `Undefined line number`.
-- **BR-10 DATA/READ/RESTORE.** DATA-items staan in regelvolgorde in één gedeelde lijst. `READ V` neemt het volgende item (`V` mag een array-element zijn, BR-36); type-mismatch → `Type mismatch`. `RESTORE` zet pointer op begin; `RESTORE N` op eerste DATA ≥ regel N; `RESTORE N` waar geen DATA ≥ N bestaat → pointer na einde (volgende `READ` → `Out of DATA`). Meer `READ`s dan items → `Out of DATA`.
+- **BR-10 DATA/READ/RESTORE.** DATA-items staan in regelvolgorde in één gedeelde lijst. `READ V` neemt het volgende item (`V` mag een array-element zijn, BR-36); type-mismatch → `Type mismatch`. Tekst in `DATA` zonder aanhalingstekens: zie BR-40. `RESTORE` zet pointer op begin; `RESTORE N` op eerste DATA ≥ regel N; `RESTORE N` waar geen DATA ≥ N bestaat → pointer na einde (volgende `READ` → `Out of DATA`). Meer `READ`s dan items → `Out of DATA`.
 - **BR-11 PRINT-gedrag.**
   - `PRINT` zonder expressielijst → cursor naar nieuwe regel (één lege regel).
   - `PRINT expr` → print het resultaat gevolgd door een newline.
   - `PRINT expr;` → cursor blijft direct achter expr (geen newline).
   - `PRINT expr,` → cursor springt naar de volgende tab-kolom; geen newline. Tab-kolommen zijn **14 breed in `SCREEN 0`** (40-kolom-modus) en **8 breed in `SCREEN 1`** (32-kolom-modus). Vóór slice 5 is er alleen SCREEN 0 (vaste breedte 14). De tab-kolommen zijn die van het scherm: ook na een `PRINT` die de regel openhield telt de kolom van de cursor (slice 12).
   - Wrap bij de laatste kolom van de huidige scherm-mode; scroll op de laatste rij.
+  - `TAB(n)` is een `PRINT`-item (slice 15, BR-42).
   - **Formattering van getallen (MSX-conform):**
     - Positief of nul → leidende spatie, trailing spatie: `PRINT 4` → `` ` 4 ` `` (plus newline).
     - Negatief → geen leidende spatie (`-` neemt die plaats in), trailing spatie: `PRINT -3` → `` `-3 ` ``.
@@ -108,7 +109,7 @@
 - **BR-14 END.** `END` beëindigt `RUN` zonder foutmelding, zonder extra tekens op het scherm; variabelen en scherm-mode blijven. `END` in direct mode heeft geen effect (cursor gaat naar nieuwe regel).
 - **BR-15 NEW.** `NEW` wist het programma én de volledige runtime-state: alle variabelen en arrays, FOR-stack, GOSUB-stack, DATA-pointer. Scherm-mode en scherm-inhoud blijven ongewijzigd; cursor blijft waar hij stond.
 - **BR-16 RUN.** `RUN` resette aan het begin van elke draai de volledige runtime-state (variabelen en arrays, FOR-stack, GOSUB-stack, DATA-pointer) en start uitvoering bij het laagste regelnummer. Scherm-mode en scherm-inhoud blijven ongewijzigd (gebruiker roept zelf `CLS` aan waar nodig).
-- **BR-17 Case-insensitiviteit.** Statements, functies, reserved words en variabelenamen zijn case-insensitief. `LIST` normaliseert alle keywords en variabelenamen naar hoofdletters; stringliterals en REM-commentaar blijven letterlijk zoals getypt.
+- **BR-17 Case-insensitiviteit.** Statements, functies, reserved words en variabelenamen zijn case-insensitief. `LIST` normaliseert alle keywords en variabelenamen naar hoofdletters; stringliterals en REM-commentaar blijven letterlijk zoals getypt. Ook `DATA`-tekst (slice 15, BR-40) blijft zoals getypt (getrimd), met of zonder aanhalingstekens; `THEN 100` blijft `THEN 100` en `THEN GOTO 100` blijft `THEN GOTO 100` (BR-39).
 - **BR-18 Numerieke functies (gedrag).**
   - `INT(x)` = grootste gehele getal ≤ x (**floor**, MSX-conform). `INT(3.7)` = 3, `INT(-3.5)` = −4. Dit is wat BR-5's `\` gebruikt.
   - `ABS(x)` = |x|.
@@ -171,6 +172,11 @@
   - De getallen liggen strikt tussen 0 en 1 (nooit precies 0), zodat `LOG(RND(1))` geen fout geeft.
   - Zonder `RANDOMIZE` of negatieve `RND` begint de generator bij het laden van de pagina met een willekeurige stand (gedrag van vóór slice 13).
   - `NEW`, `RUN` en `CONT` laten de generator ongemoeid. `RND(0)` geeft, anders dan op een MSX, gewoon het volgende getal.
+- **BR-39 THEN/ELSE met regelnummer (slice 15).** `IF cond THEN <regelnr>` en `ELSE <regelnr>` springen naar dat regelnummer, als `GOTO`; het regelnummer volgt de regels van `GOTO` (BR-1; een regel die niet bestaat geeft bij uitvoeren `Undefined line number`). Elke tak mag een regelnummer of statements zijn (`IF c THEN 100 ELSE PRINT "N"`). Na `THEN <regelnr>` mag alleen het einde van de regel of `ELSE` volgen, en na `ELSE <regelnr>` alleen het einde van de regel; al het andere (`THEN 100 : PRINT 1`, `ELSE 200 ELSE 300`, `THEN 100 ELSE` zonder tak) is `Syntax error`. In directe modus doet een genomen `THEN <regelnr>` wat `GOTO` daar doet: `Syntax error`. `LIST` toont de vorm zoals getypt: `THEN 100` blijft `THEN 100` en `THEN GOTO 100` blijft `THEN GOTO 100`.
+- **BR-40 DATA zonder aanhalingstekens (slice 15).** Een `DATA`-item is een getal, een tekst tussen aanhalingstekens, of tekst zonder aanhalingstekens. Tekst zonder aanhalingstekens loopt tot de volgende `,` of `:` of het einde van de regel; spaties en tabs vooraan en achteraan vallen weg, spaties binnenin blijven, hoofd- en kleine letters blijven zoals getypt, en sleutelwoorden zijn gewone tekst (`DATA rem,print`). Een item is een getal als het (na wegtrimmen) voldoet aan `/^[+-]?\s*(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/` (de regel van `VAL`, slice 4, aanname 3, met toegestane spaties na het teken zoals tot nu toe); al het andere is tekst, ook `1.2.3`, `-`, `.`, `1E`, `&H10` en `1 2`. Een tekst die in een getalvariabele wordt gelezen geeft `Type mismatch`. Niet-ASCII-tekens zijn toegestaan in `DATA`-tekst (`DATA café`); stuurtekens (code < 32, behalve tab) zijn `Syntax error`. Een leeg item (`DATA 1,,2`), een afsluitende komma, een aanhalingsteken midden in een item zonder aanhalingstekens (`ab"c`) en rommel na een gesloten tekst (`"a"b`) zijn `Syntax error`; een `:` binnen aanhalingstekens hoort bij de tekst. `LIST` en `SAVE` geven een item terug zoals het getypt is, getrimd: een tekst zonder aanhalingstekens blijft zonder, een tekst met aanhalingstekens blijft met (zodat een regel nooit langer wordt dan hij was en opnieuw intypen altijd kan). Een `DATA` in een `IF`-tak wordt, zoals nu, niet verzameld.
+- **BR-41 DEFINT/DEFSNG/DEFDBL (slice 15).** `DEFINT lijst` (ook `DEFSNG`, `DEFDBL`), waarbij de lijst bestaat uit enkele letters en letterbereiken (`I-N`, `A-H,O-Z`, `X`, `I-I`), wordt geaccepteerd als statement en doet niets, net als de suffixen `%`, `!`, `#` (BR-4). Hoofd- en kleine letters zijn gelijk; `LIST` toont hoofdletters en `, ` tussen de delen (`DEFSNG A-H, O-Z`). Fout (`Syntax error`): geen letters, een bereik dat niet oploopt (`N-I`), een afsluitende komma, een letter met suffix (`A$`), een naam van meer dan één letter (`AB`) en cijfers. `DEFSTR` is gereserveerd, maar niet ondersteund (`Syntax error`), omdat het het type zou veranderen. **Let op:** op een echte MSX kapt `DEFINT` af op gehele getallen (`DEFINT A-Z : X=7/2 : PRINT X` geeft 3); msx-web geeft 3.5. De README en deze regel zeggen dat.
+- **BR-42 TAB(n) in PRINT (slice 15).** `TAB(n)` is een `PRINT`-item (naast uitdrukkingen, gescheiden door `;` of `,`) en zet de cursor op kolom `n` (0 is de linkerrand; `PRINT TAB(5);"B"` zet de `B` in kolom 6) door spaties af te drukken. `n` wordt afgerond op een geheel getal (`TAB(2.7)` is `TAB(3)`). Staat de cursor al op of voorbij kolom `n`, dan gebeurt er niets. `n` ligt tussen 0 en de regelbreedte min 1 (39 in `SCREEN 0`, 31 in `SCREEN 1`); daarbuiten `Illegal function call`. Een tekst als argument is `Type mismatch`. `TAB` buiten `PRINT` of als onderdeel van een uitdrukking (`A=TAB(3)`, `PRINT 1+TAB(3)`, `PRINT "A" TAB(3)`) is `Syntax error`. In `SCREEN 2` geeft elke `PRINT` al `Illegal function call` (AC-012.8). De kolom wordt bepaald uit de cursor aan het begin van de `PRINT` plus wat in dezelfde `PRINT` al is afgedrukt; regels die langer zijn dan het scherm breed is (wrap, BR-11) vallen buiten deze regel.
+- **BR-43 Import van .BAS-bestanden uit MSX-DOS en Windows (slice 15).** De import (upload, US-009) behandelt `\r\n` en een los `\r` als regeleinde en negeert één afsluitend `\x1A` (het MSX-DOS-eindteken) met eventueel regeleinden erna. Een `\r` komt daardoor nooit in `REM`-tekst, `DATA`-tekst of een stringliteral terecht. Een `\x1A` midden in het bestand blijft een fout (`Syntax error` in die regel).
 
 ## User stories
 
@@ -349,6 +355,7 @@
 - **AC-009.3** — Given een `.BAS`-bestand > 64 KB (65_536 bytes UTF-8), when ik upload, then toont de UI exact `"Bestand te groot (maximaal 64 KB)."` en wordt niets ingeladen; het actieve programma blijft ongewijzigd.
 - **AC-009.4** — Given een `.BAS`-bestand met een regel langer dan 255 tekens (code-points), when ik upload, then toont de UI exact `"Regel <N>: te lang (maximaal 255 tekens). Niets geladen."` waarbij `<N>` het 1-based bestandsregelnummer is (lege regels meegeteld), en wordt niets ingeladen (alles-of-niets).
 - **AC-009.5** — Given een `.BAS`-bestand dat leeg is of uitsluitend whitespace/lege regels bevat, when ik upload, then toont de UI exact `"Bestand bevat geen BASIC-regels."` en blijft het actieve programma **onaangeroerd**. *(Toegevoegd in slice 6c-r2 na spec-review B3: voorkomt stilzwijgende `program.clear()` op een mis-geselecteerd bestand.)*
+- *Slice 15:* regeleinden `\r\n` en `\r` en een afsluitende `\x1A` volgen BR-43 (AC-023.25 en AC-023.26).
 
 ### US-010 — Foutmeldingen in MSX-stijl, functies, break
 
@@ -623,10 +630,62 @@
 - **AC-022.8** — `RANDOMIZE` zonder argument → `Syntax error`; `RANDOMIZE "A"` → `Type mismatch`; `RANDOMIZE 1E999` → `Illegal function call`; `RANDOMIZE 1.5` en `RANDOMIZE -2` zijn geldig. `PRINT RND((-8)^(1/3))` → `Illegal function call`. Given `RANDOMIZE 0 : A = RND(1) : RANDOMIZE -0 : B = RND(1) : PRINT A = B`, then `` `-1 ` ``.
 - **AC-022.9** — Given `RANDOMIZE 7 : A = RND(1) : RANDOMIZE 7 : B = RND(0) : PRINT A = B`, then `` `-1 ` `` (`RND(0)` is het volgende getal, geen fout). Given drie keer `PRINT RND(1)` zonder `RANDOMIZE`, then blijft AC-010.19 gelden.
 
+### US-023 — Klassieke listings laden
+
+**Als** gebruiker **wil ik** een listing uit een MSX-boek of van een collega kunnen laden en draaien **zodat** ik hem niet hoef te herschrijven voor msx-web. *(Slice 15, BR-39 t/m BR-43; slice-doc `slices/15-klassieke-listings.md`.)* Alle voorbeelden draaien als programma (`RUN`), tenzij anders staat.
+
+**Acceptance criteria**
+
+**`THEN`/`ELSE` met regelnummer (BR-39)**
+
+- **AC-023.1** — Given `10 IF 1 THEN 100` / `20 PRINT "A"` / `30 END` / `100 PRINT "B"`, then verschijnt `B` (en niet `A`).
+- **AC-023.2** — Given `10 A=0` / `20 IF A THEN 100` / `30 PRINT "X"` / `40 END` / `100 PRINT "Y"`, then verschijnt `X` en niet `Y`.
+- **AC-023.3** — Given `10 A=1` / `20 IF A THEN 100 ELSE 200` / `30 END` / `100 PRINT "J" : END` / `200 PRINT "N"`, then verschijnt `J`; met `A=0` verschijnt `N`. Ook gemengd: `IF A THEN 100 ELSE PRINT "N"` en `IF A THEN PRINT "J" ELSE 200`. Een geneste `IF 1 THEN IF 0 THEN 100 ELSE 200 ELSE 300` kiest de dichtstbijzijnde `ELSE` (zoals nu bij statements).
+- **AC-023.4** — Given `10 IF 1 THEN 999`, then verschijnt `Undefined line number in 10`. Given `10 IF 0 THEN 999` / `20 PRINT "OK"`, then verschijnt `OK`.
+- **AC-023.5** — Given een regel `10 IF 1 THEN 100 : PRINT 1`, of `10 IF 1 THEN 1.5`, of `10 IF 1 THEN 70000`, of `10 IF 1 THEN -5`, of `10 IF 1 THEN 100 ELSE`, of `10 IF 1 THEN 100 ELSE 200 : PRINT 1`, of `10 IF 1 THEN 100 ELSE 200 ELSE 300`, when ik de regel invoer, then verschijnt `Syntax error` en de regel wordt niet bewaard.
+- **AC-023.6** — Given de regels `20 IF A THEN 100 ELSE 200` en `30 IF A THEN GOTO 100`, when `LIST`, then staan ze er precies zo (de vorm blijft zoals getypt); `SAVE` en `LOAD` geven hetzelfde terug. Het gedrag van `THEN GOTO 100` is ongewijzigd.
+- **AC-023.7** — Given `10 A=A+1 : IF A<20000 THEN 10` / `20 PRINT A`, when ik midden in de lus afbreek (`Break in 10`) en `CONT` geef, then eindigt het programma met `20000` (BR-13, BR-34).
+- **AC-023.8** — In directe modus geeft `IF 1 THEN 20` `Syntax error` (zoals `GOTO 20` en `IF 1 THEN GOTO 20`); `IF 0 THEN 20` doet niets.
+
+**`DATA` zonder aanhalingstekens (BR-40, ADR-0017)**
+
+- **AC-023.9** — Given `10 DATA emma,julia` / `20 READ A$,B$` / `30 PRINT A$;B$`, then verschijnt `emmajulia` (kleine letters blijven klein).
+- **AC-023.10** — Given `10 DATA   mooi weer  ,  a b ` (ook met een tab als scheiding) / `20 READ A$,B$` / `30 PRINT "[";A$;"][";B$;"]"`, then verschijnt `[mooi weer][a b]`.
+- **AC-023.11** — Given `10 DATA 1,twee,"3,4",-5,.5` / `20 READ A,B$,C$,D,E` / `30 PRINT A;B$;C$;D;E`, then verschijnt ` 1 twee3,4-5  .5 ` (getallen krijgen hun gewone `PRINT`-spaties; de aanhalingstekens beschermen de komma).
+- **AC-023.12** — Given `10 DATA a,b : PRINT "X"` / `20 READ A$,B$` / `30 PRINT A$;B$`, then verschijnt `X` en daarna `ab` (de `:` beëindigt de `DATA`). Given `10 DATA "a:b",c` / `20 READ A$,B$`, then is `A$` gelijk aan `a:b`. Een `DATA` midden in een regel (`10 PRINT "X" : DATA a`) werkt als nu.
+- **AC-023.13** — Given `10 DATA abc` / `20 READ A`, then verschijnt `Type mismatch in 20`. Idem voor `DATA &H10`, `DATA 1.2.3` en `DATA 1 2`. Given `10 DATA 1E5,+5,5.,- 5` / `20 FOR I=1 TO 4 : READ A : PRINT A; : NEXT`, then verschijnt ` 100000  5  5 -5 ` (het getalpatroon van BR-40; `- 5` blijft −5).
+- **AC-023.14** — Given `10 DATA a,` of `10 DATA 1,,2` of `10 DATA ab"c` of `10 DATA "a"b` of `10 DATA "abc`, when ik de regel invoer, then verschijnt `Syntax error`. Given `10 DATA a` + een stuurteken (code 7) in de tekst, then idem.
+- **AC-023.15** — Given `10 DATA café,Zoë`, when `RUN`, then geeft `READ` die woorden terug; tekst met niet-ASCII-tekens buiten `DATA` en buiten literals blijft `Syntax error` (`10 PRINT é`).
+- **AC-023.16** — Given `10 DATA rem,print,data` / `20 READ A$,B$,C$ : PRINT A$;B$;C$`, then verschijnt `remprintdata` (sleutelwoorden zijn tekst).
+- **AC-023.17** — Given de regels van AC-023.9, when `LIST`, then staat er `10 DATA emma,julia`; `10 DATA "a b",c` blijft zoals getypt, en `10 DATA   x  ,y` komt terug als `10 DATA x,y`. `LIST` van de teruggelezen regel is gelijk; dit geldt ook via `SAVE`/`LOAD` en download/upload van `.BAS`. Een regel van 250 tekens met losse `DATA`-tekst is na `LIST` nooit langer.
+- **AC-023.18** — Bestaand gedrag blijft: `DATA 1,2,3`, `DATA "HELLO"`, `DATA ""`, `RESTORE N` (ook naar een regel met losse `DATA`-tekst), `READ` van een tekst in een getalvariabele en de foutgevallen uit US-005; een `DATA` in een `IF`-tak wordt niet verzameld (`10 IF 1 THEN DATA 5` / `20 READ A` → `Out of DATA in 20`); `10 DATA 5 : REM hi` werkt.
+
+**`DEFINT`/`DEFSNG`/`DEFDBL` (BR-41)**
+
+- **AC-023.19** — Given `10 DEFINT I-N : K=2.7 : PRINT K` (ook `DEFSNG A-H,O-Z`, `DEFDBL X`, `DEFINT I-I`, kleine letters `defint a-c`), then verschijnt ` 2.7 ` zonder fout; in directe modus ook. `LIST` toont `10 DEFINT I-N : K = 2.7 : PRINT K` en `DEFSNG A-H, O-Z`.
+- **AC-023.20** — Given een regel `10 DEFINT N-I` of `10 DEFINT` of `10 DEFINT 5` of `10 DEFINT A,` of `10 DEFINT A$` of `10 DEFINT AB` of `10 DEFSTR A`, when ik de regel invoer, then verschijnt `Syntax error`.
+
+**`TAB` (BR-42)**
+
+- **AC-023.21** — Given `SCREEN 0` en `10 PRINT "A";TAB(5);"B"`, then staat `A` in kolom 1 en `B` in kolom 6 (vier spaties ertussen). Given `10 PRINT 7;TAB(6);"X";TAB(15);"Y"`, then staan `X` en `Y` in kolom 7 en 16. Given `PRINT "ABCDEFGH";TAB(3);"Z"`, then staat `Z` direct achter `ABCDEFGH`. `TAB(0)` doet niets; `TAB(2.7)` is `TAB(3)`. `PRINT TAB(5)` zet de cursor en geeft een nieuwe regel. `LIST` van de regel is `10 PRINT "A"; TAB(5); "B"` (de vorm die `PRINT` nu al krijgt).
+- **AC-023.22** — Given `SCREEN 0` en `10 PRINT TAB(40)`, then verschijnt `Illegal function call in 10`. Given `SCREEN 1` en `10 PRINT TAB(32)`, idem. `TAB(-1)` en `TAB(256)` idem. Given `10 PRINT TAB("a")`, then `Type mismatch in 10`.
+- **AC-023.23** — Given een regel `10 A=TAB(3)` of `10 PRINT 1+TAB(3)` of `10 PRINT "A" TAB(3)` of `10 PRINT TAB(3)+1`, when ik de regel invoer, then verschijnt `Syntax error`. Given `10 TAB=5`, then `Syntax error` (gereserveerd woord, BR-3).
+- **AC-023.24** — Given `SCREEN 2` en `10 PRINT TAB(5)`, then verschijnt `Illegal function call in 10` (AC-012.8 gaat voor).
+
+**Import (BR-43)**
+
+- **AC-023.25** — Given een `.BAS`-bestand met regeleinden `\r\n`, een laatste regel `\x1A`, en `REM`- en `DATA`-regels, when ik het upload, then worden alle regels geladen zonder foutmelding; `REM`-tekst en `DATA`-tekst bevatten geen `\r` (bijvoorbeeld `LIST` van `10 REM abc` geeft `10 REM abc`, en `READ A$` uit `DATA noor` + CRLF geeft `noor` van 4 tekens). Idem met een los `\r` als regeleinde en met `\x1A` gevolgd door regeleinden.
+- **AC-023.26** — Given een bestand met `\x1A` in het midden (voor andere regels), then geeft de import een fout met het regelnummer en laadt niets (zoals andere foute bestanden, AC-009.x); een bestand zonder `\x1A` en zonder CR laadt zoals nu.
+
+**Het eigenlijke doel en afronding**
+
+- **AC-023.27** — *Handmatig:* de `MICROGPT.BAS` van de collega (een bestand buiten de repo) laadt in msx-web via upload in het datarecorderpaneel, zonder foutmelding; ook regel voor regel invoeren geeft geen `Syntax error`. `RUN` met 100 stappen toont 100 stapregels en daarna 20 gegenereerde namen. Er is geen vaste seed (`RND(-TIME)` seedt niet, zie "Bewust níet"), dus het criterium is een steekproef: het gemiddelde van de loss over de laatste 10 stappen ligt onder dat van de eerste 10. De gemeten tijd per stap staat in dit doc.
+- **AC-023.28** — Alle bestaande tests blijven groen, behalve de twee die de omgekeerde besluiten vastlegden (`parser.program.spec.ts` rond `THEN <nummer>`/`ELSE <nummer>` en `parser.input-data.spec.ts` "DATA HELLO (unquoted) → Syntax error"), die in dezelfde commit worden vervangen door AC-023.1, AC-023.5 en AC-023.9; Biome en typecheck schoon; README en Bijlage A bijgewerkt (inclusief de waarschuwing bij `DEFINT`).
+
 ## Edge cases over stories heen
 
 - **Oneindige lus:** altijd te stoppen met `[STOP]`/Esc (US-010 AC-010.4).
-- **Niet-ASCII in source:** toegestaan in string-literals (`"café"`); buiten literals → `Syntax error`. Het teken wordt getoond zoals getypt; `ASC` volgt BR-35.
+- **Niet-ASCII in source:** toegestaan in string-literals (`"café"`) en (slice 15, BR-40) in `DATA`-tekst; elders → `Syntax error`. Het teken wordt getoond zoals getypt; `ASC` volgt BR-35.
 - **Lege regel in `LIST`:** wordt niet getoond.
 - **Case bij namen:** `Hello`, `HELLO`, `hello` refereren naar dezelfde variabele; `LIST` normaliseert naar hoofdletters (BR-17).
 - **Lege strings in `DATA`:** `DATA ""` is een geldige lege string.
@@ -643,7 +702,9 @@ Syntactisch gereserveerd; mogen niet als variabelenaam voorkomen.
 
 **Gereserveerd voor latere slices** (geen gedrag in fase 1; opname voorkomt naamconflicten met variabelen wanneer listings uit latere slices worden teruggeladen):
 
-`WHILE`, `WEND`, `TAB`, `SPC`, `USING`.
+`WHILE`, `WEND`, `SPC`, `USING`.
+
+**In scope sinds slice 15:** `TAB` (BR-42), `DEFINT`, `DEFSNG`, `DEFDBL` (BR-41) en `DEFSTR` (gereserveerd, `Syntax error`, BR-41). Ze zijn geen variabelenamen (BR-3).
 
 ## Bijlage B — Foutmeldingen
 

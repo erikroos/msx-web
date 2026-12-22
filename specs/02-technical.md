@@ -165,7 +165,7 @@ msx-web/
 │   ├── style.css
 │   ├── interpreter/
 │   │   ├── index.ts               # publiek API: parse, run, step; neemt AbortSignal
-│   │   ├── lexer.ts               # tokeniser; case-insensitief [BR-17]
+│   │   ├── lexer.ts               # tokeniser; case-insensitief [BR-17]; na `DATA` een eigen lees-modus [BR-40, ADR-0017]
 │   │   ├── parser.ts              # recursive-descent; case-insensitief
 │   │   ├── ast.ts                 # AST-node types
 │   │   ├── runtime.ts             # evaluator; direct-mode `run(line)` sync + onOutput-callback voor async RUN

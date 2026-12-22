@@ -1,5 +1,7 @@
 # Slice 12 — Joystick, BEEP, STOP/CONT en MSX-tekens
 
+> *Correctie 2026-12-22 (slice 15, akkoord van de gebruiker):* uitspraken in dit doc dat `THEN 10` een `Syntax error` geeft (bevinding B1) beschrijven de toestand van slice 12; sinds slice 15 is `THEN <regelnr>` geldig (BR-39).
+
 > **Status: done** (2026-12-20). Spec-review en code review verwerkt; gebruikers-akkoord op dit document, de 21 aannames en ADR-0013/0014/0015. Firefox-test door de gebruiker: akkoord.
 
 ## Doel

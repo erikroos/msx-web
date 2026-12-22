@@ -1,6 +1,8 @@
 # Slice 14 — MSXGPT: een kleine GPT in BASIC (voorbeeld-listing)
 
-> **Status: gedaan, lokaal gecommit; nog niet gepusht** (2026-12-21). Spec-review verwerkt (zie onderaan). Gebruikers-akkoord op dit document en de aannames, inclusief de bandnaam `MSXGPT` (2026-12-21).
+> *Correctie 2026-12-22 (slice 15, akkoord van de gebruiker):* de lijst "wat slice 14 aan de taal mist" (`DATA` zonder aanhalingstekens, `THEN 100`) beschrijft de toestand van slice 14; sinds slice 15 bestaan die onderdelen (BR-39, BR-40). `MSXGPT` zelf is niet gewijzigd.
+
+> **Status: gedaan en gepusht** (2026-12-21). Spec-review verwerkt (zie onderaan). Gebruikers-akkoord op dit document en de aannames, inclusief de bandnaam `MSXGPT` (2026-12-21).
 
 ## Doel
 

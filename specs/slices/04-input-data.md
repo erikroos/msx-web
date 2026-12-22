@@ -1,5 +1,7 @@
 # Slice 4 — INPUT, DATA/READ/RESTORE, PRINT-separators
 
+> *Correctie 2026-12-22 (slice 15, akkoord van de gebruiker):* Productkeuze 3 (alleen `"…"`-strings in `DATA`; `DATA HELLO` → `Syntax error`, bevestigd 2026-12-10) is omgekeerd: sinds slice 15 mag `DATA`-tekst zonder aanhalingstekens (BR-40, ADR-0017). De test "DATA HELLO (unquoted) → Syntax error" in `parser.input-data.spec.ts` is vervangen. De overige regels van dit doc (aanname 7, afsluitende komma) blijven gelden.
+
 > **Status: done** (2026-12-10). Gebruikers-akkoord op concept-r2, spec-review-1 verwerkt, code-review (medium, 9 findings: 7 fixed/skipped) verwerkt, Chrome + Firefox handmatig bevestigd op live Pages (incl. F9: INPUT-prompt als REPL-prefix).
 >
 > Verwijzingen `[tussen haakjes]` zijn naar fase 1 (`01-functional.md`), fase 2 (`02-technical.md`), fase 3 (`03-plan.md`) of eerdere slice-docs.

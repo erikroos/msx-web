@@ -1,6 +1,6 @@
 # Slice 15 — Klassieke listings: `THEN <regelnr>`, losse `DATA`, `DEFINT`/`DEFSNG`/`DEFDBL`, `TAB` en `.BAS`-import van MSX-DOS-bestanden
 
-> **Status: concept (r2)** (2026-12-22). Spec-review verwerkt (zie onderaan). Code start pas na akkoord van de gebruiker op dit document, inclusief de aannames en ADR-0017. De spec in `01-functional.md` verandert pas bij het bouwen (stap 0), niet nu.
+> **Status: in uitvoering** (2026-12-22). Spec-review verwerkt (zie onderaan). Gebruikers-akkoord op dit document, de aannames en ADR-0017 ("Akkoord, bouwen", 2026-12-22). Stap 0 (spec) gedaan.
 
 ## Doel
 
@@ -158,8 +158,8 @@ Tests komen eerst en draaien eerst rood. Zij gebruiken de bestaande runtime (`cr
 
 ## Done wanneer
 
-- [ ] Spec-review door een tweede agent op dit slice-doc, uitkomst hieronder vastgelegd.
-- [ ] Gebruikers-akkoord op dit document, de aannames en ADR-0017.
+- [x] Spec-review door een tweede agent op dit slice-doc, uitkomst hieronder vastgelegd.
+- [x] Gebruikers-akkoord op dit document, de aannames en ADR-0017 (2026-12-22).
 - [ ] Alle tests groen en Biome schoon.
 - [ ] Alle acceptance criteria hierboven afgevinkt.
 - [ ] Handmatige check gedaan, vóór de slice groen gemeld wordt (met tijd per stap van de collega-listing).
